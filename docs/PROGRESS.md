@@ -100,6 +100,13 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 2. Connexion Supabase et inventaire des projets.
 3. Fusion de la PR #1 sur `main` : autorisation explicite requise (§0 de `CLAUDE.md`).
 
+### Vercel (13/12)
+
+- Compte `zarclentrepreneur-2170` (plan Hobby). Projet historique `jobradar-v1-demo-7f2c` conservé tel quel (démo statique, non relié à Git, région `iad1`).
+- Nouveau projet **`jobradar`** créé (préréglage Next.js), relié à `JobRadar-CI/JobRadar`, branche de production `main`. Connexion GitHub du compte Vercel et application Vercel installées sur l’organisation par le responsable.
+- Fonctions placées à Paris (`cdg1`) via `vercel.json`.
+- PR #1 fusionnée sur `main` le 13/12 avec l’accord du responsable.
+
 ### Questions
 
 - Le brief du 13/12 demande de fusionner chaque lot une fois vert et de déployer en production, alors que la §0 de `CLAUDE.md` exige une autorisation explicite pour toute fusion qui touche la production. Tant que la §0 n’est pas modifiée, chaque fusion sur `main` est soumise au responsable.
