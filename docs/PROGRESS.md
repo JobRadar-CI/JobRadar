@@ -107,6 +107,12 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Fonctions placées à Paris (`cdg1`) via `vercel.json`.
 - PR #1 fusionnée sur `main` le 13/12 avec l’accord du responsable.
 
+### Maquettes (13/12)
+
+- Planche des 13 écrans fournie par le responsable, découpée en `docs/design/maquettes/s01…s13` (390 × 844) avec la galerie `maquettes.html`.
+- Les écrans sans maquette (connexion, profil, filtres, détail de candidature, pages légales, états, admin, versions ordinateur) sont dérivés de la planche ; liste dans `docs/design/maquettes/README.md`, validation au fil des PR.
+- La planche (s13) montre Gratuit / Pass 7 jours 1 000 FCFA / Pass Mensuel 3 000 FCFA, cohérent avec les valeurs provisoires du §12. Grille définitive toujours à confirmer.
+
 ### Questions
 
 - Le brief du 13/12 demande de fusionner chaque lot une fois vert et de déployer en production, alors que la §0 de `CLAUDE.md` exige une autorisation explicite pour toute fusion qui touche la production. Tant que la §0 n’est pas modifiée, chaque fusion sur `main` est soumise au responsable.
