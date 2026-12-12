@@ -79,3 +79,27 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - ESLint, Prettier, Vitest et Playwright sont configurés. Lint, vérification TypeScript, régression de la démo, compilation et deux scénarios navigateur locaux à 390 et 1440 px sont passés.
 - Le workflow de PR emploie un runner standard du dépôt public, en lecture et sans secrets. Le lien automatique GitHub–Vercel reste distinct de la prévisualisation manuelle, sans changement de configuration du projet en production.
 - Aucune autre branche Claude Code trouvée au contrôle des références distantes. La référence du collaborateur et les fichiers individuels des maquettes restent à recevoir. Revoir le conflit potentiel sur le layout entre la V3 existante et la migration TypeScript avant toute fusion.
+
+## 13 décembre 2026 · Reprise par Claude Code (lot 0)
+
+### Inventaire
+
+- **GitHub** `JobRadar-CI/JobRadar`, accès en écriture via `gh` (compte du responsable). Branches distantes : `main` (`457fe18`), `codex/lot-0-coordination`, `feat/1-frontend-foundation`, `feat/1-public-home-pwa`, `design/services-premium-20261212`, `refonte-v3`. PR ouvertes : #1 (lot 0, CI `checks` verte, fusionnable), #2, #3 et #5 en brouillon. Aucune ressource supprimée ni réinitialisée.
+- **Vercel** CLI installée, session non connectée sur le poste : inventaire du projet et liaison GitHub à faire après `vercel login`. Aucun contrôle Vercel n’apparaît sur la PR #1 : le dépôt de l’organisation n’est pas encore relié à un projet Vercel.
+- **Supabase** CLI non encore installée sur le poste (prévue en dépendance de développement au lot 2). Inventaire des projets à faire après connexion.
+- **Maquettes** toujours absentes du dépôt. Le responsable doit les fournir ; les écrans sans maquette seront dérivés des maquettes existantes et signalés pour validation.
+
+### Contrôles locaux sur `codex/lot-0-coordination`
+
+- `pnpm install --frozen-lockfile`, `lint`, `typecheck`, `test` et `build` réussis avec pnpm 9.15.9 (version du projet), sous Windows.
+- pnpm 12 installé globalement sur le poste ne peut pas basculer automatiquement vers 9.15.9 (erreur de chemin Windows) et applique une règle `minimumReleaseAge` qui refuse `caniuse-lite@1.0.30001833` (publié le 12/12). Contournement local : `npx pnpm@9.15.9 …`. Règle de sécurité non désactivée.
+
+### Reste à faire pour clore le lot 0
+
+1. Connexion Vercel (`vercel login`, action humaine), puis liaison du projet au dépôt et aperçu de PR vert.
+2. Connexion Supabase et inventaire des projets.
+3. Fusion de la PR #1 sur `main` : autorisation explicite requise (§0 de `CLAUDE.md`).
+
+### Questions
+
+- Le brief du 13/12 demande de fusionner chaque lot une fois vert et de déployer en production, alors que la §0 de `CLAUDE.md` exige une autorisation explicite pour toute fusion qui touche la production. Tant que la §0 n’est pas modifiée, chaque fusion sur `main` est soumise au responsable.
