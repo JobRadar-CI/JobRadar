@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* JobRadar design tokens (CLAUDE.md §6). */
+@theme {
+  --color-navy: #081d35;
+  --color-mint: #27d9a0;
+  --color-mint-600: #0e9f74;
+  /* Darker mint for small text on light backgrounds: #0E9F74 is only 3.4:1 on white. */
+  --color-mint-700: #0b7f5d;
+  --color-mint-100: #ddf8ee;
+  --color-mint-200: #b4efd9;
+  --color-blue: #2563eb;
+  --color-blue-50: #eaf1fe;
+  --color-bg: #f5f7fa;
+  --color-muted: #53647a;
+  --color-line: #dfe6ee;
+  --color-warn: #f59e0b;
+  --color-warn-50: #fff6e5;
+  --color-danger: #e5484d;
+  --color-danger-50: #fdecec;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
+
+  --radius-card: 18px;
+  --radius-field: 14px;
+
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-page-in: page-in 220ms var(--ease-soft) both;
+  --animate-rise: rise 240ms var(--ease-soft) both;
+  --animate-sweep: sweep 1.6s linear infinite;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes sweep {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html,
+  body {
+    /* Page slide-in must never widen the layout viewport on phones. */
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-bg font-sans text-base text-navy antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* Cross-document navigations (and browsers that support it) fade between pages. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  @view-transition {
+    navigation: none;
+  }
+}
