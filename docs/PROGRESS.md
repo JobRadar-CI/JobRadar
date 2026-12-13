@@ -283,3 +283,60 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 ### Questions
 
 - Le critère « CV refait en moins de 10 minutes depuis l’inscription » est tenu en démonstration. La règle « aucune information inventée sur 10 CV de test » sera vérifiée avec de vrais CV quand l’IA sera branchée. Peux-tu fournir quelques CV anonymisés ?
+
+## 15 décembre 2026 · Lot 5 · Offres : sources et pipeline (branche `feat/5-offres-pipeline`)
+
+### Fait
+
+- Interface commune `JobSourceAdapter` (`lib/jobs/types.ts`) et adaptateurs :
+  - `demo` : offres **fictives** d’entreprises inventées, au format d’une API d’emploi, identiques pour un même jour (pour tester le dédoublonnage), dont 2 offres volontairement frauduleuses ;
+  - `manual` : schéma zod des offres saisies par un admin (formulaire au lot 10).
+- Normalisation (`lib/jobs/normalize.ts`) :
+  - titres nettoyés (« (H/F) », « URGENT », majuscules) ;
+  - villes ivoiriennes et communes d’Abidjan (« Abidjan · Cocody »), télétravail ;
+  - types de contrat ;
+  - salaires en FCFA (« 450 000 - 600 000 », « 600k », « 1,5 million ») ;
+  - publication jamais dans le futur, **expiration plafonnée à 45 jours**.
+- Dédoublonnage : par source et identifiant, puis par empreinte titre + entreprise + ville, dans le lot et contre le catalogue. Une offre déjà connue et inchangée n’est ni réenrichie ni réenregistrée.
+- Enrichissement par règles (`lib/jobs/enrich.ts`, futur adaptateur `claude-haiku-5-5`) :
+  - métier (12 familles) ;
+  - niveau d’expérience ;
+  - compétences ;
+  - **détection d’arnaque** : frais demandés, promesse irréaliste, contact par numéro personnel seulement, entreprise absente. Ces signaux donnent un score de confiance et le drapeau « offre suspecte ».
+- Embeddings : interface `Embedder`, adaptateur de démonstration gratuit (sac de mots haché, 1024 dimensions) choisi par `EMBEDDINGS_PROVIDER`.
+- Route `/api/cron/jobs` (Node), protégée par `CRON_SECRET` (comparaison à temps constant) :
+  - client « service role » réservé à cette tâche ;
+  - ne renvoie que des compteurs ;
+  - le résultat de chaque passage est noté sur `job_sources` (`last_run_at`, `last_error`, `last_stats`).
+- Sources choisies par `JOBRADAR_CATALOG_SOURCE`. Par défaut `demo` partout sauf en production : **aucune offre fictive ne peut arriver en production**, même par erreur de configuration.
+- Migration `20261215000000_jobs_pipeline.sql`, appliquée sur `jobradar-dev` (tests RLS verts, types régénérés) :
+  - colonnes `category`, `experience_level`, `scam_signals`, `fingerprint`, `enriched_at` ;
+  - `embedding vector(1024)` sur `jobs` et `profiles` ;
+  - index HNSW ;
+  - **Supabase Cron toutes les 6 heures**, qui appelle la route. L’URL et le secret sont lus dans Vault ; sans eux, rien n’est appelé.
+- `pnpm jobs:probe [--source demo] [--days 7]` : nombre d’offres par jour et par ville, sans rien écrire.
+- Vérifié sur `jobradar-dev` en lançant la route en local :
+  - 1er passage : 48 offres reçues, 18 doublons, 30 enregistrées, 2 suspectes ;
+  - 2e passage : 30 inchangées, 0 doublon créé ;
+  - appel sans secret : 401.
+- Tests :
+  - Vitest (84) : normalisation, dédoublonnage, arnaques, embeddings, configuration, secret du cron ;
+  - Playwright : route cron fermée sans secret.
+
+### Décisions
+
+- **Dimension 1024** pour les embeddings, taille par défaut des fournisseurs envisagés. Changer de fournisseur demandera seulement de recalculer les vecteurs.
+- Les offres expirées ne sont pas supprimées : elles restent liées aux candidatures et aux favoris, et les listes les filtrent (`expires_at > now()`). La purge viendra avec le back-office.
+- L’adaptateur Techmap n’est **pas écrit** : CLAUDE.md impose de lire la documentation officielle à jour, et il faut un accès pour la tester.
+
+### Reste à faire
+
+- Adaptateur Techmap, puis `pnpm jobs:probe --source techmap` pour **mesurer le vrai volume ivoirien**. Critère du lot encore ouvert.
+- En production, lors de la mise en ligne : variables `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` et `JOBRADAR_CATALOG_SOURCE` dans Vercel, puis les deux secrets Vault `app_url` et `cron_secret` :
+  `select vault.create_secret('<url>', 'app_url'); select vault.create_secret('<secret>', 'cron_secret');`
+- Enrichissement par `claude-haiku-5-5` et vrai service d’embeddings : après validation du budget.
+
+### Questions
+
+- Techmap : valides-tu la prise d’un accès RapidAPI (offre et prix à choisir) pour mesurer le volume ivoirien ?
+- Service d’embeddings : lequel retenir (par exemple Voyage AI, conseillé par Anthropic) ?

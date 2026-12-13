@@ -262,6 +262,7 @@ export type Database = {
           kind: string;
           last_error: string | null;
           last_run_at: string | null;
+          last_stats: Json | null;
           name: string;
           status: string;
           updated_at: string;
@@ -273,6 +274,7 @@ export type Database = {
           kind: string;
           last_error?: string | null;
           last_run_at?: string | null;
+          last_stats?: Json | null;
           name: string;
           status?: string;
           updated_at?: string;
@@ -283,6 +285,7 @@ export type Database = {
           kind?: string;
           last_error?: string | null;
           last_run_at?: string | null;
+          last_stats?: Json | null;
           name?: string;
           status?: string;
           updated_at?: string;
@@ -292,6 +295,7 @@ export type Database = {
       jobs: {
         Row: {
           apply_url: string | null;
+          category: string | null;
           city: string | null;
           company: string | null;
           contract_type: string | null;
@@ -299,13 +303,18 @@ export type Database = {
           created_at: string;
           currency: string;
           description: string | null;
+          embedding: string | null;
+          enriched_at: string | null;
+          experience_level: string | null;
           expires_at: string | null;
           external_id: string;
+          fingerprint: string | null;
           id: string;
           is_suspicious: boolean;
           published_at: string | null;
           salary_max: number | null;
           salary_min: number | null;
+          scam_signals: string[];
           search: unknown;
           skills: string[];
           source_id: string;
@@ -316,6 +325,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           apply_url?: string | null;
+          category?: string | null;
           city?: string | null;
           company?: string | null;
           contract_type?: string | null;
@@ -323,13 +333,18 @@ export type Database = {
           created_at?: string;
           currency?: string;
           description?: string | null;
+          embedding?: string | null;
+          enriched_at?: string | null;
+          experience_level?: string | null;
           expires_at?: string | null;
           external_id: string;
+          fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
           published_at?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
+          scam_signals?: string[];
           search?: never;
           skills?: string[];
           source_id: string;
@@ -339,6 +354,7 @@ export type Database = {
         };
         Update: {
           apply_url?: string | null;
+          category?: string | null;
           city?: string | null;
           company?: string | null;
           contract_type?: string | null;
@@ -346,13 +362,18 @@ export type Database = {
           created_at?: string;
           currency?: string;
           description?: string | null;
+          embedding?: string | null;
+          enriched_at?: string | null;
+          experience_level?: string | null;
           expires_at?: string | null;
           external_id?: string;
+          fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
           published_at?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
+          scam_signals?: string[];
           search?: never;
           skills?: string[];
           source_id?: string;
@@ -553,6 +574,7 @@ export type Database = {
           consent_visibility: boolean;
           created_at: string;
           education_level: string | null;
+          embedding: string | null;
           full_name: string | null;
           id: string;
           mobility: string | null;
@@ -572,6 +594,7 @@ export type Database = {
           consent_visibility?: boolean;
           created_at?: string;
           education_level?: string | null;
+          embedding?: string | null;
           full_name?: string | null;
           id?: string;
           mobility?: string | null;
@@ -590,6 +613,7 @@ export type Database = {
           consent_visibility?: boolean;
           created_at?: string;
           education_level?: string | null;
+          embedding?: string | null;
           full_name?: string | null;
           id?: string;
           mobility?: string | null;
