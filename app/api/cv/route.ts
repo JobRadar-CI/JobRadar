@@ -11,6 +11,7 @@ import { readCvText } from "@/lib/cv/read-file";
 import { emptyCvProfile } from "@/lib/cv/schema";
 import { toJson } from "@/lib/cv/store";
 import { checkQuota } from "@/lib/payments/billing";
+import { RATE_LIMIT_MESSAGE, withinRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -26,6 +27,10 @@ export async function POST(request: NextRequest) {
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) return fail(401, "Ta session a expiré. Reconnecte-toi.");
+
+  if (!(await withinRateLimit(supabase, "cv_upload"))) {
+    return fail(429, RATE_LIMIT_MESSAGE);
+  }
 
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");

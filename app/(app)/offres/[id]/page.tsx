@@ -270,6 +270,11 @@ export default async function OfferPage({
           <p role="alert" className="mt-2 text-danger">
             La préparation n’a pas marché. Réessaie dans un instant.
           </p>
+        ) : error === "trop" ? (
+          <p role="alert" className="mt-2 text-danger">
+            Beaucoup de candidatures préparées en peu de temps. Réessaie dans un
+            moment.
+          </p>
         ) : null}
       </div>
     </>

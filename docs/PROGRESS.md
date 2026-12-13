@@ -456,3 +456,38 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Resend : quel domaine d’envoi (il faut le domaine définitif de JobRadar) ?
 - Adresse de contact à déclarer pour les notifications (`VAPID_SUBJECT`, ex. une adresse de contact de JobRadar).
+
+## 20 décembre 2026 · Lot 10 · Back-office, sécurité, observabilité (branche `feat/10-admin-securite-prod`)
+
+### Fait
+
+- Migration `20261220000000_admin_security.sql`, appliquée sur **jobradar-dev** ; tests RLS 49/49 (un candidat ne peut ni ouvrir le tableau de bord, ni lister les utilisateurs, ni écrire dans le journal, ni lire les compteurs de limitation).
+- Limitation de débit par personne et par action (`hit_rate_limit`, table privée) : Radar 12 messages/minute, dépôt de CV 10/heure, préparation de candidature 30/heure, export des données 5/heure. S’ajoute aux quotas des formules ; message clair « Doucement… réessaie dans quelques minutes ».
+- Journal d’audit : actions des admins, pass payés (formule et montant seulement), suppressions de compte (ligne anonyme).
+- Back-office `/admin` (rôle lu en base à chaque requête ; sinon « Page introuvable », sans révéler son existence) : chiffres clés, coûts IA par modèle sur 30 jours, sources d’offres (pause/relance), utilisateurs (sans e-mail, téléphone ni contenu de CV), offres signalées (« Elle est sûre » / « Retirer »), publication d’une offre à la main (même nettoyage, même détection d’arnaque), journal.
+- En-têtes de sécurité sur toutes les pages : CSP (scripts et connexions limités à JobRadar et Supabase, pas d’intégration dans un autre site), HSTS en production, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, sans `X-Powered-By`. Exception limitée à `/demo` pour ses polices Google.
+- Erreurs serveur : `instrumentation.ts` envoie chaque erreur vers `reportError`, qui retire e-mails, téléphones, identifiants et jetons. Prêt pour Sentry dès que le compte est validé. Écrans « Oups, ça n’a pas marché » (avec Réessayer) et « Page introuvable ».
+- Pages légales : `/confidentialite` complète (données, finalités, destinataires et transferts hors du pays pour l’ARTCI, durée, droits) et `/cgu`, liées depuis le pied de page et l’inscription.
+- « Télécharger mes données » dans le profil : fichier JSON de tout ce que JobRadar garde sur la personne.
+- Vérifié dans le navigateur sur jobradar-dev : tableau de bord, publication d’une offre test détectée comme suspecte, marquée sûre puis retirée, actions visibles dans le journal ; export (2 offres gardées) ; aucune page de l’app ni la démo bloquée par la CSP ; un compte non admin reçoit une 404. Données de test nettoyées (offres expirées, rôle remis à `candidate`).
+- Tests : Vitest 158, Playwright 44 (pages légales, en-têtes, 404, export protégé).
+- Lighthouse mobile en local : accueil 95 performance / 100 accessibilité / 100 bonnes pratiques. Les mesures locales sous Windows sont instables (pages sans rendu pour l’outil alors qu’elles s’affichent normalement) : mesure à refaire sur l’aperçu Vercel.
+
+### Décisions
+
+- Les coordonnées de l’éditeur (raison sociale, adresse, e-mail de contact, numéro de déclaration ARTCI) sont dans `lib/legal.ts` et affichent « communiqué avant l’ouverture au public » tant qu’elles ne sont pas fournies : rien n’est inventé.
+- Pas de Sentry tant que le compte et le DSN ne sont pas validés : les erreurs sont lisibles dans les journaux Vercel, sans données personnelles.
+- Si la vérification de limitation échoue (base indisponible), l’action est autorisée : mieux vaut un abus ponctuel qu’un blocage de tout le monde.
+
+### Reste à faire (mise en production, avec accord explicite)
+
+- Appliquer les migrations 0 à 10 sur le projet Supabase **production** (vide aujourd’hui), puis advisors et tests RLS.
+- Variables d’environnement Vercel **Production** (Supabase prod, `CRON_SECRET`, `PAYMENT_*`, VAPID…), URL de redirection de l’auth, secrets du coffre pour les tâches planifiées.
+- Nommer le premier administrateur (requête SQL ciblée, journalisée ici).
+- Domaine personnalisé.
+
+### Questions
+
+- Éditeur de JobRadar : raison sociale, adresse, e-mail de contact, numéro de déclaration ARTCI.
+- Sentry : créer le compte (offre gratuite) et fournir le DSN ?
+- Qui sera le premier administrateur ?

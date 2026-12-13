@@ -242,6 +242,10 @@ export function AuthForm({
                     className="underline underline-offset-2"
                   >
                     Confidentialité
+                  </Link>{" "}
+                  ·{" "}
+                  <Link href="/cgu" className="underline underline-offset-2">
+                    Conditions
                   </Link>
                 </span>
               </label>

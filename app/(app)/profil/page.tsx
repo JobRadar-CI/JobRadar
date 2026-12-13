@@ -99,6 +99,14 @@ export default async function ProfilePage() {
           ))}
         </nav>
 
+        <a
+          href="/api/account/export"
+          download
+          className="flex min-h-12 items-center justify-center rounded-full border-2 border-navy px-6 font-bold text-navy"
+        >
+          Télécharger mes données
+        </a>
+
         <SignOutButton />
 
         <DeleteAccount />
