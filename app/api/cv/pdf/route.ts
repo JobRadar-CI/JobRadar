@@ -3,11 +3,13 @@ import { z } from "zod";
 import { getImprovedCv } from "@/lib/cv/improved";
 import {
   isCvTemplate,
+  isPremiumTemplate,
   pdfFileName,
   type CvTemplate,
 } from "@/lib/cv/pdf/format";
 import { renderCvPdf } from "@/lib/cv/pdf/render";
 import { cvProfileSchema, type CvProfile } from "@/lib/cv/schema";
+import { getBilling } from "@/lib/payments/billing";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -31,9 +33,13 @@ type Source = {
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const applicationId = params.get("candidature");
+  // A tailored CV opened from the "Mon CV" space.
+  const documentId = params.get("document");
   const home = applicationId
     ? `/candidatures/${encodeURIComponent(applicationId)}/preparer`
-    : "/onboarding/cv-refait";
+    : documentId || params.get("depuis") === "cv"
+      ? "/profil/cv"
+      : "/onboarding/cv-refait";
   const back = (error: string) =>
     NextResponse.redirect(new URL(`${home}?erreur=${error}`, request.url), 303);
 
@@ -49,7 +55,24 @@ export async function GET(request: NextRequest) {
   }
 
   let source: Source | null = null;
-  if (applicationId) {
+  if (documentId) {
+    if (!z.uuid().safeParse(documentId).success) return back("cv");
+    const { data: doc } = await supabase
+      .from("cv_documents")
+      .select("id, structured, template, pdf_path")
+      .eq("id", documentId)
+      .eq("kind", "tailored")
+      .maybeSingle();
+    const profile = cvProfileSchema.safeParse(doc?.structured);
+    if (!doc || !profile.success) return back("cv");
+    source = {
+      docId: doc.id,
+      profile: profile.data,
+      template: isCvTemplate(doc.template) ? doc.template : "clair",
+      pdfPath: doc.pdf_path,
+      prefix: "tailored",
+    };
+  } else if (applicationId) {
     if (!z.uuid().safeParse(applicationId).success) return back("cv");
     // RLS: only the user's own application and CV are visible.
     const { data: app } = await supabase
@@ -86,7 +109,12 @@ export async function GET(request: NextRequest) {
   }
 
   const requested = params.get("modele");
-  const template = isCvTemplate(requested) ? requested : source.template;
+  let template = isCvTemplate(requested) ? requested : source.template;
+  // Premium templates need a running pass; otherwise the sober template is used.
+  if (isPremiumTemplate(template)) {
+    const billing = await getBilling(supabase, userId);
+    if (billing.plan === "free") template = "clair";
+  }
   const path = `${userId}/${source.prefix}-${source.docId}-${template}.pdf`;
   if (source.pdfPath !== path) {
     let pdf: Buffer;

@@ -65,6 +65,7 @@ export async function prepareApplication(
     .maybeSingle();
   const cvRow = {
     structured: toJson(profile),
+    title: [job.title, job.company].filter(Boolean).join(" · ").slice(0, 160),
     score: scoreAfter(profile),
     template: cv.template,
     pdf_path: null,

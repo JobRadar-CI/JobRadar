@@ -52,21 +52,26 @@ function TextArea({
 export default async function EditCvPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; depuis?: string }>;
 }) {
-  const { erreur } = await searchParams;
+  const { erreur, depuis } = await searchParams;
+  const fromSpace = depuis === "cv";
   const cv = await getImprovedCv();
   if (!cv) redirect("/onboarding/cv");
   const { profile } = cv;
 
   return (
     <>
-      <ScreenHeader title="Modifier mon CV" backHref="/onboarding/cv-refait" />
+      <ScreenHeader
+        title="Modifier mon CV"
+        backHref={fromSpace ? "/profil/cv" : "/onboarding/cv-refait"}
+      />
       <form
         action={saveEditedCv}
         className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-6"
       >
         <input type="hidden" name="cvId" value={cv.id} />
+        {fromSpace ? <input type="hidden" name="depuis" value="cv" /> : null}
         <p className="text-muted">
           Corrige ou complète ce que tu veux. Vide un titre pour retirer une
           ligne. Ce que tu écris ici remplace la version de Radar.

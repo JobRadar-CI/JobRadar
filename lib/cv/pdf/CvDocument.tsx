@@ -1,10 +1,18 @@
+import type { ReactNode } from "react";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { CvProfile } from "../schema";
-import { formatPeriod, formatPhone, type CvTemplate } from "./format";
+import {
+  formatPeriod,
+  formatPhone,
+  SECTION_ORDER,
+  type CvSection,
+  type CvTemplate,
+} from "./format";
 
 /**
  * CV templates (CLAUDE.md §11): one column, real selectable text, embedded fonts, so that
- * recruitment software (ATS) can read them. "Clair" is sober; "Moderne" adds a navy band.
+ * recruitment software (ATS) can read them. "Clair" is sober; "Moderne" adds a navy band;
+ * "Compact" fits a rich career on one dense page; "Premier emploi" puts education first.
  */
 
 const NAVY = "#081D35";
@@ -39,7 +47,21 @@ const base = StyleSheet.create({
   inline: { lineHeight: 1.5 },
 });
 
-const themes = {
+type Style = Parameters<typeof StyleSheet.create>[0][string];
+type Theme = Record<
+  | "page"
+  | "header"
+  | "body"
+  | "name"
+  | "headline"
+  | "contact"
+  | "section"
+  | "sectionTitle"
+  | "job",
+  Style
+>;
+
+const themes: Record<CvTemplate, Theme> = {
   clair: StyleSheet.create({
     page: { paddingVertical: 40, paddingHorizontal: 44 },
     header: {
@@ -47,10 +69,13 @@ const themes = {
       borderBottomColor: LINE,
       paddingBottom: 12,
     },
+    body: {},
     name: { color: NAVY },
     headline: { color: NAVY },
     contact: {},
+    section: {},
     sectionTitle: { color: BLUE },
+    job: {},
   }),
   moderne: StyleSheet.create({
     page: { paddingBottom: 40 },
@@ -59,32 +84,74 @@ const themes = {
       paddingVertical: 26,
       paddingHorizontal: 44,
     },
+    body: { paddingHorizontal: 44 },
     name: { color: "#FFFFFF" },
     headline: { color: MINT },
     contact: { color: "#C9D3DF" },
+    section: {},
     sectionTitle: {
       color: MINT_700,
       borderLeftWidth: 3,
       borderLeftColor: MINT,
       paddingLeft: 6,
     },
+    job: {},
+  }),
+  compact: StyleSheet.create({
+    page: {
+      paddingVertical: 28,
+      paddingHorizontal: 34,
+      fontSize: 9,
+      lineHeight: 1.3,
+    },
+    header: {
+      borderBottomWidth: 1,
+      borderBottomColor: NAVY,
+      paddingBottom: 6,
+    },
+    body: {},
+    name: { color: NAVY, fontSize: 17 },
+    headline: { color: NAVY, fontSize: 10 },
+    contact: { fontSize: 8.5, marginTop: 2 },
+    section: { marginTop: 8 },
+    sectionTitle: {
+      color: NAVY,
+      fontSize: 9.5,
+      marginBottom: 3,
+      borderBottomWidth: 0.5,
+      borderBottomColor: LINE,
+    },
+    job: { marginBottom: 5 },
+  }),
+  premier: StyleSheet.create({
+    page: { paddingVertical: 40, paddingHorizontal: 44 },
+    header: {
+      borderBottomWidth: 2,
+      borderBottomColor: MINT,
+      paddingBottom: 12,
+    },
+    body: {},
+    name: { color: NAVY },
+    headline: { color: MINT_700 },
+    contact: {},
+    section: {},
+    sectionTitle: { color: MINT_700 },
+    job: {},
   }),
 };
 
 function Section({
   title,
-  template,
+  theme,
   children,
 }: {
   title: string;
-  template: CvTemplate;
-  children: React.ReactNode;
+  theme: Theme;
+  children: ReactNode;
 }) {
   return (
-    <View style={base.section} wrap={false}>
-      <Text style={[base.sectionTitle, themes[template].sectionTitle]}>
-        {title}
-      </Text>
+    <View style={[base.section, theme.section]} wrap={false}>
+      <Text style={[base.sectionTitle, theme.sectionTitle]}>{title}</Text>
       {children}
     </View>
   );
@@ -106,7 +173,69 @@ export function CvDocument({
   ]
     .filter(Boolean)
     .join("  ·  ");
-  const body = template === "moderne" ? { paddingHorizontal: 44 } : {};
+
+  const sections: Record<CvSection, ReactNode> = {
+    profil: profile.summary ? (
+      <Section key="profil" title="Profil" theme={t}>
+        <Text>{profile.summary}</Text>
+      </Section>
+    ) : null,
+    experience: profile.experiences.length ? (
+      <View key="experience" style={[base.section, t.section]}>
+        <Text style={[base.sectionTitle, t.sectionTitle]}>Expérience</Text>
+        {profile.experiences.map((job, i) => (
+          <View key={i} style={[base.job, t.job]} wrap={false}>
+            <View style={base.jobHead}>
+              <Text style={base.jobTitle}>
+                {job.title}
+                {job.company ? (
+                  <Text style={base.company}> · {job.company}</Text>
+                ) : null}
+                {job.city ? (
+                  <Text style={base.company}>, {job.city}</Text>
+                ) : null}
+              </Text>
+              <Text style={base.period}>{formatPeriod(job)}</Text>
+            </View>
+            {job.bullets.map((b, j) => (
+              <View key={j} style={base.bullet}>
+                <Text style={base.dot}>•</Text>
+                <Text style={base.bulletText}>{b}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    ) : null,
+    formation: profile.education.length ? (
+      <Section key="formation" title="Formation" theme={t}>
+        {profile.education.map((e, i) => (
+          <Text key={i} style={{ marginBottom: 2 }}>
+            <Text style={base.jobTitle}>{e.degree}</Text>
+            {e.school ? ` · ${e.school}` : ""}
+            {e.year ? ` · ${e.year}` : ""}
+          </Text>
+        ))}
+      </Section>
+    ) : null,
+    competences: profile.skills.length ? (
+      <Section key="competences" title="Compétences" theme={t}>
+        <Text style={base.inline}>{profile.skills.join("  ·  ")}</Text>
+      </Section>
+    ) : null,
+    langues: profile.languages.length ? (
+      <Section key="langues" title="Langues" theme={t}>
+        <Text>{profile.languages.join("  ·  ")}</Text>
+      </Section>
+    ) : null,
+    certifications: profile.certifications.length ? (
+      <Section key="certifications" title="Certifications" theme={t}>
+        {profile.certifications.map((c, i) => (
+          <Text key={i}>{c}</Text>
+        ))}
+      </Section>
+    ) : null,
+  };
 
   return (
     <Document
@@ -128,75 +257,8 @@ export function CvDocument({
             <Text style={[base.contact, t.contact]}>{contact}</Text>
           ) : null}
         </View>
-
-        <View style={body}>
-          {profile.summary ? (
-            <Section title="Profil" template={template}>
-              <Text>{profile.summary}</Text>
-            </Section>
-          ) : null}
-
-          {profile.experiences.length ? (
-            <View style={base.section}>
-              <Text style={[base.sectionTitle, t.sectionTitle]}>
-                Expérience
-              </Text>
-              {profile.experiences.map((job, i) => (
-                <View key={i} style={base.job} wrap={false}>
-                  <View style={base.jobHead}>
-                    <Text style={base.jobTitle}>
-                      {job.title}
-                      {job.company ? (
-                        <Text style={base.company}> · {job.company}</Text>
-                      ) : null}
-                      {job.city ? (
-                        <Text style={base.company}>, {job.city}</Text>
-                      ) : null}
-                    </Text>
-                    <Text style={base.period}>{formatPeriod(job)}</Text>
-                  </View>
-                  {job.bullets.map((b, j) => (
-                    <View key={j} style={base.bullet}>
-                      <Text style={base.dot}>•</Text>
-                      <Text style={base.bulletText}>{b}</Text>
-                    </View>
-                  ))}
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          {profile.education.length ? (
-            <Section title="Formation" template={template}>
-              {profile.education.map((e, i) => (
-                <Text key={i} style={{ marginBottom: 2 }}>
-                  <Text style={base.jobTitle}>{e.degree}</Text>
-                  {e.school ? ` · ${e.school}` : ""}
-                  {e.year ? ` · ${e.year}` : ""}
-                </Text>
-              ))}
-            </Section>
-          ) : null}
-
-          {profile.skills.length ? (
-            <Section title="Compétences" template={template}>
-              <Text style={base.inline}>{profile.skills.join("  ·  ")}</Text>
-            </Section>
-          ) : null}
-
-          {profile.languages.length ? (
-            <Section title="Langues" template={template}>
-              <Text>{profile.languages.join("  ·  ")}</Text>
-            </Section>
-          ) : null}
-
-          {profile.certifications.length ? (
-            <Section title="Certifications" template={template}>
-              {profile.certifications.map((c, i) => (
-                <Text key={i}>{c}</Text>
-              ))}
-            </Section>
-          ) : null}
+        <View style={t.body}>
+          {SECTION_ORDER[template].map((key) => sections[key])}
         </View>
       </Page>
     </Document>

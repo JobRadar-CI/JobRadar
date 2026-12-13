@@ -223,6 +223,8 @@ function parseEducation(lines: string[]) {
   return items.slice(0, 15);
 }
 
+const PAGE_NUMBER = /^(page )?\d{1,2} ?(of|sur|de|\/) ?\d{1,2}$/i;
+
 /** Reads the raw text of a CV into a structured profile. */
 export function parseCvText(raw: string): CvProfile {
   const profile = emptyCvProfile();
@@ -230,7 +232,8 @@ export function parseCvText(raw: string): CvProfile {
     .replace(/\r/g, "")
     .split("\n")
     .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
+    // Page numbers printed by PDF tools ("1 of 1", "Page 2 sur 3", "1/2") are not content.
+    .filter((l) => l && !PAGE_NUMBER.test(l));
   if (!lines.length) return profile;
 
   const sections: Record<Section, string[]> = {

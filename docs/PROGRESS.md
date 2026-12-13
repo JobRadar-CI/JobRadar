@@ -600,3 +600,18 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Reste / questions**
 - Le test « changer la ville fait bouger les scores » tourne en local contre dev (la CI n’a pas de base Supabase) ; couvert aussi en test unitaire.
 - Liste des métiers suggérés à enrichir avec le responsable.
+
+## 14 décembre 2026 · M3 · Espace « Mon CV »
+
+**Fait (branche `feat/m3-mon-cv`)**
+- `/profil/cv` : carte du CV actuel (score, modèle, date, « Partagé jusqu’au »), aperçu, Télécharger, Modifier un passage, Changer de modèle, Partager, Refaire avec Radar. Deux colonnes sur ordinateur (aperçu à gauche).
+- « Améliorer encore » : les critères du score non atteints (`lib/cv/score`), du plus rentable au moins rentable, chacun avec l’action qui corrige (la question de Radar correspondante, ouverte directement, retour sur « Mon CV » ; l’éditeur si le CV a été modifié à la main).
+- Versions : original (fichier déposé, ouvert par URL signée 10 min), CV refait, CV adaptés (nommés d’après l’offre), suppression d’un CV adapté avec confirmation.
+- Modèles : Clair, Moderne + **Compact** (une page dense, réservé aux pass) + **Premier emploi** (formation en tête). Galerie avec miniature du CV de l’utilisateur. Ligne « Modèles de CV » ajoutée aux formules (`plans.features`).
+- Partage : lien aléatoire (43 caractères), valable 7 jours, révocable, e-mail et téléphone masqués par défaut (retirés côté base par `shared_cv`). Page publique `/cv/[token]` non indexée, PDF généré à la volée ; lien inconnu, expiré ou retiré → « Lien expiré ».
+- Photo / PDF scanné : écran explicite « On ne lit pas encore les photos », la photo reste dans le compte.
+- Migration `20261224000000_m3_cv_space.sql` (dev) ; tests RLS 70/70. Les 4 modèles PDF sont relus par notre lecteur de CV dans `tests/unit/pdf.test.ts`.
+
+**Questions**
+- Quels modèles réserver aux pass ? Proposition actuelle : seul « Compact ». Un CV au modèle Compact repasse en Clair au téléchargement si le pass a expiré.
+- L’avertissement Supabase « fonction appelable sans compte » sur `shared_cv` est voulu (page publique du lien partagé).

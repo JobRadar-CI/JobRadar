@@ -87,7 +87,7 @@ export default async function RewrittenCvPage({
             <p className="text-navy">
               Ton nom n’apparaît pas encore.{" "}
               <Link
-                href="/profil"
+                href="/profil/informations"
                 className="font-semibold text-blue underline"
               >
                 Complète ton profil

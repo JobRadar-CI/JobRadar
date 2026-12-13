@@ -112,11 +112,11 @@ export async function POST(request: NextRequest) {
       source: kind === "pdf" || kind === "docx" ? kind : ("image" as const),
       verdict:
         kind === "jpeg" || kind === "png"
-          ? "Photo bien reçue"
+          ? "On ne lit pas encore les photos"
           : "Texte illisible",
       verdictDetail:
         kind === "jpeg" || kind === "png"
-          ? "La lecture des photos arrive bientôt. En attendant, réponds à 8 questions et Radar construit ton CV."
+          ? "Pas de souci : réponds à 8 questions et Radar construit ton CV. Ta photo est gardée dans ton compte pour plus tard."
           : "Ton fichier ne contient pas de texte lisible (c’est peut-être un scan). Réponds à 8 questions et Radar construit ton CV.",
     };
   }

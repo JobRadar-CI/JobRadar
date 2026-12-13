@@ -201,6 +201,7 @@ export async function resetDemoAccount(
           user_id: userId,
           kind: "tailored",
           job_id: match.job_id,
+          title: [job.title, job.company].filter(Boolean).join(" · "),
           structured: toJson(tailored),
           score: scoreAfter(tailored),
         })
