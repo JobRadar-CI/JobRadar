@@ -54,8 +54,6 @@ export async function requestCode(
     };
   }
   const input = parsed.data;
-  const supabase = await createClient();
-  if (!supabase) return UNAVAILABLE;
 
   const metadata =
     input.mode === "signup"
@@ -81,6 +79,8 @@ export async function requestCode(
         field: "contact",
       };
     }
+    const supabase = await createClient();
+    if (!supabase) return UNAVAILABLE;
     const { error } = await supabase.auth.signInWithOtp({
       phone,
       options: { shouldCreateUser, data: metadata, channel: "sms" },
@@ -102,6 +102,8 @@ export async function requestCode(
       field: "contact",
     };
   }
+  const supabase = await createClient();
+  if (!supabase) return UNAVAILABLE;
   const origin = await siteOrigin();
   const { error } = await supabase.auth.signInWithOtp({
     email: email.data,

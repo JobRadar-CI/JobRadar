@@ -47,7 +47,9 @@ select is_empty($$ select 1 from public.saved_jobs $$, 'Koffi cannot see Aya''s 
 select is_empty($$ select 1 from public.conversations $$, 'Koffi cannot see Aya''s conversations');
 select is_empty($$ select 1 from public.messages $$, 'Koffi cannot see Aya''s messages');
 select is_empty($$ select 1 from public.payments $$, 'Koffi cannot see Aya''s payments');
-select is((select count(*)::int from public.jobs), 1, 'signed-in users can read the job catalogue');
+select is(
+  (select count(*)::int from public.jobs where id = '44444444-4444-4444-8444-444444444444'),
+  1, 'signed-in users can read the job catalogue');
 
 select throws_ok(
   $$ insert into public.applications (user_id, status) values ('11111111-1111-4111-8111-111111111111', 'prepared') $$,
