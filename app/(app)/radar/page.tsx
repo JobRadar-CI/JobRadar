@@ -1,12 +1,54 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/features/ComingSoon";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { RadarChat } from "@/components/features/radar/RadarChat";
+import { RadarMark } from "@/components/ui/Logo";
+import { findConversation, loadHistory } from "@/lib/agent/conversation";
+import { chatContextSchema, type ChatContext } from "@/lib/agent/types";
+import { userSession } from "@/lib/applications/queries";
 
 export const metadata: Metadata = { title: "Radar" };
 
-export default function Page() {
+const OPENERS: Record<NonNullable<ChatContext["sujet"]>, string> = {
+  relance: "Aide-moi à relancer le recruteur",
+  entretien: "J’ai un entretien, tu peux m’aider ?",
+  lettre: "Aide-moi avec ma lettre de motivation",
+};
+
+export default async function RadarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sujet?: string; candidature?: string }>;
+}) {
+  const s = await userSession();
+  if (!s) redirect("/connexion?next=/radar");
+  const parsed = chatContextSchema.safeParse(await searchParams);
+  const context: ChatContext = parsed.success ? parsed.data : {};
+  const conversationId = await findConversation(s.db);
+  const history = conversationId ? await loadHistory(s.db, conversationId) : [];
+
   return (
-    <ComingSoon title="Radar arrive bientôt" backHref="/accueil">
-      Tu pourras poser toutes tes questions à ton coach emploi.
-    </ComingSoon>
+    <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white px-2 py-2">
+        <Link
+          href="/accueil"
+          aria-label="Retour"
+          className="grid size-11 place-items-center rounded-full text-navy hover:bg-bg"
+        >
+          <ArrowLeft aria-hidden="true" size={22} />
+        </Link>
+        <RadarMark size={40} />
+        <div>
+          <h1 className="font-bold leading-tight text-navy">Radar</h1>
+          <p className="text-sm text-muted">Ton coach emploi</p>
+        </div>
+      </header>
+      <RadarChat
+        initial={history}
+        context={context}
+        opener={context.sujet ? OPENERS[context.sujet] : null}
+      />
+    </div>
   );
 }

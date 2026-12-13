@@ -7,6 +7,8 @@ test.describe("Authentification", () => {
     "/accueil",
     "/offres",
     "/offres/00000000-0000-4000-8000-000000000000",
+    "/candidatures",
+    "/candidatures/00000000-0000-4000-8000-000000000000/preparer",
     "/profil",
     "/radar",
     "/admin",

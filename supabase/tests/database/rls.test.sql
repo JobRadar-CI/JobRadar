@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -86,6 +86,9 @@ select throws_ok(
 select lives_ok(
   $$ insert into public.job_matches (user_id, job_id, score) values ('22222222-2222-4222-8222-222222222222', '44444444-4444-4444-8444-444444444444', 50) $$,
   'a user can store his own matches');
+select throws_ok(
+  $$ insert into public.messages (conversation_id, role, content) values ('55555555-5555-4555-8555-555555555555', 'user', '{"text":"intrus"}') $$,
+  '42501', null, 'Koffi cannot write in Aya''s conversation with Radar');
 
 -- ── As Aya ──
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
@@ -95,6 +98,11 @@ select ok(
   exists (select 1 from public.match_jobs('11111111-1111-4111-8111-111111111111', 200)
           where job_id = '44444444-4444-4444-8444-444444444444'),
   'Aya gets the offers closest to her profile');
+update public.applications set status_changed_at = now() - interval '3 days';
+update public.applications set status = 'sent', sent_at = now();
+select ok(
+  (select status_changed_at > now() - interval '1 minute' from public.applications limit 1),
+  'changing the status of an application records when it changed');
 
 -- ── Anonymous ──
 reset role;

@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { RadarMark } from "./Logo";
 
-/** Floating "Demander à Radar" button, above the tab bar. */
+/** Floating "Demander à Radar" button, above the tab bar (hidden in the chat itself). */
 export function Fab() {
+  const pathname = usePathname();
+  if (pathname === "/radar" || pathname.startsWith("/radar/")) return null;
   return (
     <Link
       href="/radar"

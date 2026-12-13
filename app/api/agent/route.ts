@@ -1,0 +1,122 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { demoAgent } from "@/lib/agent/demo";
+import {
+  dailyAllowance,
+  getOrCreateConversation,
+  loadHistory,
+  saveMessage,
+} from "@/lib/agent/conversation";
+import {
+  chatRequestSchema,
+  type AgentEvent,
+  type MessageContent,
+} from "@/lib/agent/types";
+import { userSession } from "@/lib/applications/queries";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const DEMO_MODEL = "demo";
+
+/**
+ * Chat with Radar (CLAUDE.md §9): checks the session and the daily allowance, saves the
+ * user's message, runs the agent with the user's own tools, and streams the answer word
+ * by word as JSON lines. The browser never talks to the AI provider.
+ */
+export async function POST(request: NextRequest) {
+  const s = await userSession();
+  if (!s)
+    return NextResponse.json(
+      { error: "Connecte-toi pour parler à Radar." },
+      { status: 401 },
+    );
+
+  const body = chatRequestSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!body.success) {
+    return NextResponse.json(
+      { error: "Message vide ou trop long." },
+      { status: 400 },
+    );
+  }
+
+  const { used, limit } = await dailyAllowance(s.db);
+  if (used >= limit) {
+    return NextResponse.json(
+      {
+        error: `Tu as utilisé tes ${limit} messages du jour. Reviens demain, ou passe au Pass pour continuer.`,
+      },
+      { status: 429 },
+    );
+  }
+
+  const conversationId = await getOrCreateConversation(s.db, s.userId);
+  if (!conversationId) {
+    return NextResponse.json(
+      { error: "Radar est indisponible. Réessaie." },
+      { status: 503 },
+    );
+  }
+  const history = await loadHistory(s.db, conversationId, 4);
+  const last =
+    [...history].reverse().find((m) => m.role === "assistant")?.content ?? null;
+  const saved = await saveMessage(s.db, conversationId, "user", {
+    text: body.data.message,
+  });
+  if (!saved) {
+    return NextResponse.json(
+      { error: "Radar est indisponible. Réessaie." },
+      { status: 503 },
+    );
+  }
+
+  // The demo agent answers at once; the model will stream its tokens through the same events.
+  let answer: MessageContent;
+  try {
+    answer = await demoAgent(
+      { db: s.db, userId: s.userId, context: body.data.context },
+      body.data.message,
+      last,
+    );
+  } catch (error) {
+    console.warn(
+      `[agent] failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`,
+    );
+    return NextResponse.json(
+      { error: "Radar n’a pas pu répondre. Réessaie dans un instant." },
+      { status: 500 },
+    );
+  }
+  const stored = await saveMessage(s.db, conversationId, "assistant", answer, {
+    model: DEMO_MODEL,
+  });
+  const message = stored ?? {
+    id: crypto.randomUUID(),
+    role: "assistant" as const,
+    content: answer,
+  };
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: AgentEvent) =>
+        controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      // Word-by-word, like the model will (CLAUDE.md §20).
+      for (const word of answer.text.split(/(?<=\s)/)) {
+        send({ t: "delta", v: word });
+        await new Promise((r) => setTimeout(r, 12));
+      }
+      send({ t: "done", message });
+      controller.close();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

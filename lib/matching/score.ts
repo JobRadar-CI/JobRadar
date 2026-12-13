@@ -70,7 +70,7 @@ export function baseCity(city: string | null): string | null {
   return n.split(/[·,;(]/)[0]!.trim() || null;
 }
 
-const sameSkill = (a: string, b: string) => {
+export const sameSkill = (a: string, b: string) => {
   const x = fold(a);
   const y = fold(b);
   return (
