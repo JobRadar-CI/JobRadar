@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(55);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -166,6 +166,25 @@ reset role;
 set local role anon;
 select throws_ok($$ select 1 from public.jobs $$, '42501', null, 'anonymous visitors cannot read jobs');
 select is((select count(*)::int from public.plans), 3, 'anonymous visitors can read the price list');
+
+-- ── Shared demo account: Koffi becomes the demo account ──
+reset role;
+update public.profiles set is_demo = true where user_id = '22222222-2222-4222-8222-222222222222';
+insert into public.jobs (id, source_id, external_id, title, demo_only)
+values ('66666666-6666-4666-8666-666666666666', '33333333-3333-4333-8333-333333333333', 'demo-1', 'Offre de démonstration', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is((select count(*)::int from public.jobs where demo_only), 1, 'the demo account sees the demo offers');
+select throws_ok($$ select public.delete_my_account() $$, '42501', null, 'the demo account cannot be deleted by a visitor');
+select throws_ok($$ select * from public.start_payment('week', 'demo', 'wave') $$, '42501', null, 'the demo account cannot pay');
+select throws_ok($$ update public.profiles set is_demo = false where user_id = '22222222-2222-4222-8222-222222222222' $$,
+  '42501', null, 'a visitor cannot remove the demo flag');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('cv', '22222222-2222-4222-8222-222222222222/vrai-cv.pdf') $$,
+  '42501', null, 'the demo account cannot upload a CV file');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select is((select count(*)::int from public.jobs where demo_only), 0, 'real users never see the demo offers');
 
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;

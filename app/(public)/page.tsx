@@ -1,3 +1,4 @@
+import { DemoButton } from "@/components/features/demo/DemoButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { RadarPreview } from "@/components/features/landing/RadarPreview";
 
@@ -32,6 +33,7 @@ export default function HomePage() {
             Je recrute
           </ButtonLink>
         </div>
+        <DemoButton className="mx-auto mt-4 max-w-xs lg:mx-0" />
       </section>
       <div className="mx-auto w-full max-w-md lg:max-w-none">
         <RadarPreview />

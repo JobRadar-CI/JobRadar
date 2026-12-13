@@ -519,3 +519,17 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Supabase prod › Authentication › URL Configuration : Site URL `https://jobradar-iota-five.vercel.app`, Redirect URL `https://jobradar-iota-five.vercel.app/**` (le tableau de bord demande la connexion du responsable).
 - Envoi des e-mails de connexion : le service d’e-mail par défaut de Supabase n’envoie qu’aux membres de l’équipe Supabase (environ 2 par heure). Pour ouvrir l’inscription au public, il faut un service d’envoi (SMTP, ex. Resend) avec un domaine vérifié.
+
+## 13 décembre 2026 · « Visiter en démo » (branche `feat/demo-visite`)
+
+### Fait
+
+- Bouton « Visiter en démo, sans compte » sur l’accueil et la page de connexion : ouvre un compte partagé déjà rempli (CV fictif d’Aya Koné, CV refait, ~30 offres recommandées, 2 offres gardées, 2 candidatures dont un entretien). Le mot de passe reste sur le serveur (`DEMO_ACCOUNT_PASSWORD`) ; le bouton n’apparaît pas s’il n’est pas défini.
+- Migration `20261221000000_demo_account.sql` (dev ; tests RLS 55/55) : `profiles.is_demo` (non modifiable par l’utilisateur) ; le compte démo ne peut ni payer, ni enregistrer un appareil, ni déposer un fichier CV, ni être supprimé ; `jobs.demo_only` : en production, les offres fictives ne sont visibles et recommandées qu’au compte démo.
+- Remise à zéro : `/api/cron/demo?mode=full` chaque nuit à 01 h 30 (avant le calcul des correspondances), `?mode=password` chaque heure (si un visiteur change le mot de passe).
+- Bandeau « Mode démo » sur toutes les pages connectées ; pas de bouton de suppression du compte ; dépôt de CV refusé avec un message clair.
+- Vérifié en local contre jobradar-dev : création du compte (28 correspondances), clic sur le bouton → tableau de bord rempli, offres, candidatures, CV refait, dépôt refusé (403).
+
+### Limite connue
+
+- Compte partagé : un visiteur voit ce que le précédent a modifié dans la journée.
