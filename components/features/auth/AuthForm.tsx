@@ -16,6 +16,8 @@ import { Stepper } from "@/components/ui/Stepper";
 import { cn } from "@/lib/ui/cn";
 
 const RESEND_SECONDS = 60;
+/** Each page's own default destination: not carried over to the other page. */
+const DEFAULT_NEXT = ["/accueil", "/onboarding/cv"];
 
 function useCountdown(sentAt: number | null) {
   const [now, setNow] = useState(() => Date.now());
@@ -271,7 +273,7 @@ export function AuthForm({
               <p className="text-center text-sm text-muted">
                 {signup ? "Déjà un compte ? " : "Pas encore de compte ? "}
                 <Link
-                  href={`${signup ? "/connexion" : "/inscription"}${next !== "/accueil" ? `?next=${encodeURIComponent(next)}` : ""}`}
+                  href={`${signup ? "/connexion" : "/inscription"}${DEFAULT_NEXT.includes(next) ? "" : `?next=${encodeURIComponent(next)}`}`}
                   className="inline-flex min-h-11 items-center font-bold text-navy underline underline-offset-4"
                 >
                   {signup ? "Me connecter" : "Créer mon compte"}

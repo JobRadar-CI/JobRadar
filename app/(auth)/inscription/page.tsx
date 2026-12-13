@@ -18,7 +18,7 @@ export default async function SignUpPage({
       <AuthForm
         mode="signup"
         phoneEnabled={isPhoneAuthEnabled()}
-        next={safeNextPath(next, "/accueil")}
+        next={safeNextPath(next, "/onboarding/cv")}
       />
     </>
   );
