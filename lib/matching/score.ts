@@ -10,8 +10,10 @@ import type { ContractType, ExperienceLevel } from "@/lib/jobs/types";
 export type MatchProfile = {
   headline: string | null;
   city: string | null;
-  /** Free text from the profile, e.g. "Toute la Côte d’Ivoire". */
+  /** Mobility code from the profile (commune, abidjan, cote_ivoire, etranger). */
   mobility: string | null;
+  /** Up to 3 job titles the user is looking for. */
+  targetRoles: string[];
   yearsExperience: number | null;
   contracts: ContractType[];
   skills: string[];
@@ -70,6 +72,19 @@ export function baseCity(city: string | null): string | null {
   return n.split(/[·,;(]/)[0]!.trim() || null;
 }
 
+/** "Abidjan · Cocody" → "cocody"; "Yopougon" → "yopougon"; other cities → null. */
+export function commune(city: string | null): string | null {
+  if (!city || baseCity(city) !== "abidjan") return null;
+  const last = fold(city.split(/[·,]/).pop() ?? "").trim();
+  return last && last !== "abidjan" ? last : null;
+}
+
+/** Ready to work anywhere in the country (or abroad). Old free-text values kept working. */
+const isMobile = (mobility: string | null) =>
+  mobility === "cote_ivoire" ||
+  mobility === "etranger" ||
+  (!!mobility && /toute|partout|national|demenag|mobile/.test(fold(mobility)));
+
 export const sameSkill = (a: string, b: string) => {
   const x = fold(a);
   const y = fold(b);
@@ -97,12 +112,20 @@ function cityPart(
         .map((s) => s.trim())
         .join(", ")
     : jobCity!;
-  if (mine === theirs)
+  if (mine === theirs) {
+    const myCommune = commune(profile.city);
+    const theirCommune = commune(jobCity);
+    if (
+      profile.mobility === "commune" &&
+      myCommune &&
+      theirCommune &&
+      myCommune !== theirCommune
+    ) {
+      return [14, { ok: false, text: `À ${where} : hors de ta commune` }];
+    }
     return [20, { ok: true, text: `À ${where}, dans ta ville` }];
-  if (
-    profile.mobility &&
-    /toute|partout|national|demenag|mobile/.test(fold(profile.mobility))
-  ) {
+  }
+  if (isMobile(profile.mobility)) {
     return [14, { ok: true, text: `À ${where} : tu es prêt(e) à bouger` }];
   }
   return [

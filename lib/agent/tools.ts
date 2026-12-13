@@ -5,6 +5,7 @@ import { getApplication, listApplications } from "@/lib/applications/queries";
 import { applicationStatusSchema } from "@/lib/applications/schema";
 import { getImprovedCv } from "@/lib/cv/improved";
 import { getOffers } from "@/lib/matching/queries";
+import { mobilityLabel } from "@/lib/profile/options";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Db = SupabaseClient<Database>;
@@ -26,7 +27,9 @@ export async function getProfile(ctx: ToolContext) {
   const [{ data: account }, cv] = await Promise.all([
     ctx.db
       .from("profiles")
-      .select("full_name, city, target_role, mobility, salary_expectation_fcfa")
+      .select(
+        "full_name, city, target_role, target_roles, contract_types, mobility, salary_expectation_fcfa",
+      )
       .eq("user_id", ctx.userId)
       .maybeSingle(),
     getImprovedCv(),
@@ -38,6 +41,9 @@ export async function getProfile(ctx: ToolContext) {
       null,
     city: account?.city ?? cv?.profile.identity.city ?? null,
     targetRole: account?.target_role ?? cv?.profile.headline ?? null,
+    otherTargetRoles: account?.target_roles?.slice(1) ?? [],
+    contracts: account?.contract_types ?? [],
+    mobility: mobilityLabel(account?.mobility ?? null),
     salaryExpectation: account?.salary_expectation_fcfa ?? null,
     cvScore: cv?.scoreAfter ?? null,
     hasCv: cv !== null,

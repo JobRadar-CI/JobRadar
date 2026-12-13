@@ -1,6 +1,7 @@
 import { cvProfileSchema } from "@/lib/cv/schema";
 import { CONTRACT_TYPES } from "@/lib/jobs/types";
 import { createClient } from "@/lib/supabase/server";
+import { needsRefresh } from "./freshness";
 import { groupSameOffers } from "./group";
 import {
   loadMatchInputs,
@@ -11,7 +12,6 @@ import {
 import type { MatchReason } from "./score";
 
 const DAY = 86_400_000;
-const REFRESH_AFTER_MS = DAY;
 
 const JOB_CARD_FIELDS =
   "id, title, company, city, contract_type, salary_min, salary_max, published_at, expires_at, is_suspicious, skills, experience_level" as const;
@@ -55,7 +55,7 @@ export async function ensureFreshMatches(): Promise<
   const [{ data: profile }, { count }, { data: cv }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("updated_at")
+      .select("updated_at, matches_refreshed_at, prefs_updated_at")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase.from("job_matches").select("id", { count: "exact", head: true }),
@@ -68,11 +68,12 @@ export async function ensureFreshMatches(): Promise<
       .maybeSingle(),
   ]);
   if (!cv) return "no-cv";
-  const computedAt = profile ? Date.parse(profile.updated_at) : 0;
-  const stale =
-    !count ||
-    Date.parse(cv.updated_at) > computedAt ||
-    Date.now() - computedAt > REFRESH_AFTER_MS;
+  const stale = needsRefresh({
+    hasMatches: !!count,
+    refreshedAt: profile?.matches_refreshed_at ?? profile?.updated_at ?? null,
+    cvUpdatedAt: cv.updated_at,
+    prefsUpdatedAt: profile?.prefs_updated_at ?? null,
+  });
   if (!stale) return "ok";
   const result = await refreshMatches(supabase, userId);
   if (result.status === "error")

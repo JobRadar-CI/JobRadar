@@ -54,12 +54,3 @@ export const verifyCodeSchema = z.object({
   phone: z.string().regex(/^\+225\d{10}$/),
   token: z.string().regex(/^\d{6}$/, { error: "Le code contient 6 chiffres." }),
 });
-
-export const profileSchema = z.object({
-  fullName,
-  city: z
-    .string()
-    .trim()
-    .max(80, { error: "Nom de ville trop long." })
-    .optional(),
-});

@@ -32,6 +32,7 @@ const aya: MatchProfile = {
   mobility: null,
   yearsExperience: 5,
   contracts: [],
+  targetRoles: [],
   skills: ["SAP", "Excel avancé", "Gestion des stocks"],
 };
 

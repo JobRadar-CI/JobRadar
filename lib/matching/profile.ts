@@ -1,13 +1,20 @@
 import type { CvProfile } from "@/lib/cv/schema";
 import { monthsOfExperience } from "@/lib/cv/score";
+import { CONTRACT_TYPES, type ContractType } from "@/lib/jobs/types";
 import type { MatchProfile } from "./score";
 
 export type AccountFields = {
   city: string | null;
   mobility: string | null;
   targetRole: string | null;
+  /** Search preferences (M2): they win over what the CV suggests. */
+  targetRoles?: string[];
+  contracts?: string[];
   yearsExperience: number | null;
 };
+
+const isContract = (c: string): c is ContractType =>
+  (CONTRACT_TYPES as readonly string[]).includes(c);
 
 /** What matching knows about the user: profile fields first, then the (improved) CV. */
 export function buildMatchProfile(
@@ -17,15 +24,21 @@ export function buildMatchProfile(
   now?: string,
 ): MatchProfile {
   const months = cv ? monthsOfExperience(cv, now) : 0;
+  const targetRoles = (account.targetRoles ?? []).filter(Boolean);
   return {
     headline:
-      account.targetRole ?? cv?.headline ?? cv?.experiences[0]?.title ?? null,
+      targetRoles[0] ??
+      account.targetRole ??
+      cv?.headline ??
+      cv?.experiences[0]?.title ??
+      null,
     city: account.city ?? cv?.identity.city ?? answers.city ?? null,
     mobility: account.mobility,
     yearsExperience:
       account.yearsExperience ??
       (cv && cv.experiences.length ? Math.floor(months / 12) : null),
-    contracts: [],
+    contracts: (account.contracts ?? []).filter(isContract),
+    targetRoles,
     skills: cv?.skills ?? [],
   };
 }
@@ -39,6 +52,7 @@ export function profileEmbeddingText(
   return [
     match.headline ?? "",
     match.headline ?? "",
+    match.targetRoles.slice(1).join(", "),
     match.skills.join(", "),
     ...jobs.flatMap((e) => [e.title, ...e.bullets.slice(0, 4)]),
     cv?.summary ?? "",

@@ -4,15 +4,19 @@ import { redirect } from "next/navigation";
 import { Lightbulb } from "lucide-react";
 import { JobRow } from "@/components/features/jobs/JobCard";
 import { NotificationBell } from "@/components/features/notifications/NotificationBell";
+import { CompletenessCard } from "@/components/features/profile/CompletenessCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Wordmark } from "@/components/ui/Logo";
+import { userSession } from "@/lib/applications/queries";
 import { dashboardHeadline } from "@/lib/matching/group";
 import {
   ensureFreshMatches,
   getDashboard,
   type Dashboard,
 } from "@/lib/matching/queries";
+import { COMPLETE_ENOUGH } from "@/lib/profile/completeness";
+import { getProfileOverview } from "@/lib/profile/queries";
 
 export const metadata: Metadata = { title: "Accueil" };
 
@@ -35,14 +39,17 @@ function nextAction(d: Dashboard): { text: string; href: string } {
   }
   return {
     text: "complète ton profil pour recevoir de meilleures offres.",
-    href: "/profil",
+    href: "/profil/recherche",
   };
 }
 
 export default async function DashboardPage() {
   await ensureFreshMatches();
-  const d = await getDashboard();
-  if (!d) redirect("/connexion?next=/accueil");
+  const [d, s] = await Promise.all([getDashboard(), userSession()]);
+  if (!d || !s) redirect("/connexion?next=/accueil");
+  const { completeness } = await getProfileOverview(s.db, s.userId, {
+    avatar: false,
+  });
   const action = nextAction(d);
   const progress = Math.min(1, d.applications / WEEKLY_GOAL);
 
@@ -63,6 +70,18 @@ export default async function DashboardPage() {
           {dashboardHeadline(d.best.length, d.newListed)}
         </h1>
       </div>
+
+      {completeness.percent < COMPLETE_ENOUGH ? (
+        <CompletenessCard
+          percent={completeness.percent}
+          href={
+            completeness.missing.find((m) => m.href === "/profil/recherche")
+              ?.href ??
+            completeness.missing[0]?.href ??
+            "/profil/recherche"
+          }
+        />
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section
