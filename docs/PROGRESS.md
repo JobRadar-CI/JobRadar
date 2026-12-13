@@ -506,3 +506,16 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Étape 2 : variables Vercel **Production** (URL et clé publique Supabase prod, clé service, `CRON_SECRET`, VAPID, `PAYMENT_PROVIDER` en démonstration), URL de redirection de l’auth prod, secrets du coffre pour les tâches planifiées.
 - Étape 3 : premier administrateur.
 - Étape 4 : domaine.
+
+## 13 décembre 2026 · Mise en production · étape 2 : réglages
+
+### Fait (accord du responsable : « Oui, étape 2 »)
+
+- Variables Vercel **Production** : URL et clé publique Supabase prod, `NEXT_PUBLIC_APP_URL`, clé service (secret), `CRON_SECRET` (secret, généré), paire VAPID (générée ; `VAPID_SUBJECT` = URL du site en attendant une adresse de contact). Pas de `PAYMENT_PROVIDER` : la production ne vend rien tant que l’agrégateur n’est pas choisi.
+- Coffre (Vault) de la base prod : `app_url` et `cron_secret`, les tâches planifiées sont actives.
+- Site redéployé : `/api/offline` et `/api/account/export` répondent 401 (base reliée) au lieu de 503.
+
+### Reste à faire (actions du responsable)
+
+- Supabase prod › Authentication › URL Configuration : Site URL `https://jobradar-iota-five.vercel.app`, Redirect URL `https://jobradar-iota-five.vercel.app/**` (le tableau de bord demande la connexion du responsable).
+- Envoi des e-mails de connexion : le service d’e-mail par défaut de Supabase n’envoie qu’aux membres de l’équipe Supabase (environ 2 par heure). Pour ouvrir l’inscription au public, il faut un service d’envoi (SMTP, ex. Resend) avec un domaine vérifié.
