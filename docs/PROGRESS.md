@@ -471,7 +471,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - « Télécharger mes données » dans le profil : fichier JSON de tout ce que JobRadar garde sur la personne.
 - Vérifié dans le navigateur sur jobradar-dev : tableau de bord, publication d’une offre test détectée comme suspecte, marquée sûre puis retirée, actions visibles dans le journal ; export (2 offres gardées) ; aucune page de l’app ni la démo bloquée par la CSP ; un compte non admin reçoit une 404. Données de test nettoyées (offres expirées, rôle remis à `candidate`).
 - Tests : Vitest 158, Playwright 44 (pages légales, en-têtes, 404, export protégé).
-- Lighthouse mobile en local : accueil 95 performance / 100 accessibilité / 100 bonnes pratiques. Les mesures locales sous Windows sont instables (pages sans rendu pour l’outil alors qu’elles s’affichent normalement) : mesure à refaire sur l’aperçu Vercel.
+- Lighthouse mobile sur la production (après le correctif PR #18) : accueil 95, connexion 99, inscription 90 à 99, confidentialité 99, CGU 97 en performance ; 100 en accessibilité, bonnes pratiques et référencement partout. Le correctif : l’animation d’entrée partait d’une opacité 0, et les écrans de connexion et d’inscription, entièrement animés, n’étaient pas comptés comme affichés.
 
 ### Décisions
 
@@ -491,3 +491,45 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Éditeur de JobRadar : raison sociale, adresse, e-mail de contact, numéro de déclaration ARTCI.
 - Sentry : créer le compte (offre gratuite) et fournir le DSN ?
 - Qui sera le premier administrateur ?
+
+## 13 décembre 2026 · Mise en production · étape 1 : base de données
+
+### Fait (accord du responsable : « Oui, installe »)
+
+- Les 12 migrations (lots 0 à 10) appliquées sur le projet Supabase **production** (`tutbelavrzxcsvwerddp`, Irlande), après un essai à blanc. Aucune donnée fictive (`seed.sql` non chargé).
+- Contrôles : 16 tables, toutes avec RLS ; tests RLS 49/49 (dans une transaction annulée) ; espace de stockage `cv` privé ; schéma identique à jobradar-dev (types générés sans aucune différence).
+- Les 3 tâches planifiées existent mais ne font rien tant que les secrets `app_url` et `cron_secret` ne sont pas dans le coffre (Vault).
+- Advisors : mêmes avertissements que sur dev (fonctions à droits élevés appelables par un utilisateur connecté, toutes vérifiées) + `rls_auto_enable`, fonction d’événement créée par Supabase à la création du projet (active RLS automatiquement sur les nouvelles tables) : pas appelable par l’API, laissée en place.
+
+### Reste à faire (chaque étape avec accord)
+
+- Étape 2 : variables Vercel **Production** (URL et clé publique Supabase prod, clé service, `CRON_SECRET`, VAPID, `PAYMENT_PROVIDER` en démonstration), URL de redirection de l’auth prod, secrets du coffre pour les tâches planifiées.
+- Étape 3 : premier administrateur.
+- Étape 4 : domaine.
+
+## 13 décembre 2026 · Mise en production · étape 2 : réglages
+
+### Fait (accord du responsable : « Oui, étape 2 »)
+
+- Variables Vercel **Production** : URL et clé publique Supabase prod, `NEXT_PUBLIC_APP_URL`, clé service (secret), `CRON_SECRET` (secret, généré), paire VAPID (générée ; `VAPID_SUBJECT` = URL du site en attendant une adresse de contact). Pas de `PAYMENT_PROVIDER` : la production ne vend rien tant que l’agrégateur n’est pas choisi.
+- Coffre (Vault) de la base prod : `app_url` et `cron_secret`, les tâches planifiées sont actives.
+- Site redéployé : `/api/offline` et `/api/account/export` répondent 401 (base reliée) au lieu de 503.
+
+### Reste à faire (actions du responsable)
+
+- Supabase prod › Authentication › URL Configuration : Site URL `https://jobradar-iota-five.vercel.app`, Redirect URL `https://jobradar-iota-five.vercel.app/**` (le tableau de bord demande la connexion du responsable).
+- Envoi des e-mails de connexion : le service d’e-mail par défaut de Supabase n’envoie qu’aux membres de l’équipe Supabase (environ 2 par heure). Pour ouvrir l’inscription au public, il faut un service d’envoi (SMTP, ex. Resend) avec un domaine vérifié.
+
+## 13 décembre 2026 · « Visiter en démo » (branche `feat/demo-visite`)
+
+### Fait
+
+- Bouton « Visiter en démo, sans compte » sur l’accueil et la page de connexion : ouvre un compte partagé déjà rempli (CV fictif d’Aya Koné, CV refait, ~30 offres recommandées, 2 offres gardées, 2 candidatures dont un entretien). Le mot de passe reste sur le serveur (`DEMO_ACCOUNT_PASSWORD`) ; le bouton n’apparaît pas s’il n’est pas défini.
+- Migration `20261221000000_demo_account.sql` (dev ; tests RLS 55/55) : `profiles.is_demo` (non modifiable par l’utilisateur) ; le compte démo ne peut ni payer, ni enregistrer un appareil, ni déposer un fichier CV, ni être supprimé ; `jobs.demo_only` : en production, les offres fictives ne sont visibles et recommandées qu’au compte démo.
+- Remise à zéro : `/api/cron/demo?mode=full` chaque nuit à 01 h 30 (avant le calcul des correspondances), `?mode=password` chaque heure (si un visiteur change le mot de passe).
+- Bandeau « Mode démo » sur toutes les pages connectées ; pas de bouton de suppression du compte ; dépôt de CV refusé avec un message clair.
+- Vérifié en local contre jobradar-dev : création du compte (28 correspondances), clic sur le bouton → tableau de bord rempli, offres, candidatures, CV refait, dépôt refusé (403).
+
+### Limite connue
+
+- Compte partagé : un visiteur voit ce que le précédent a modifié dans la journée.

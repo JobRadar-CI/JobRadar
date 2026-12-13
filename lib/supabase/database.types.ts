@@ -317,6 +317,7 @@ export type Database = {
           country: string;
           created_at: string;
           currency: string;
+          demo_only: boolean;
           description: string | null;
           embedding: string | null;
           enriched_at: string | null;
@@ -347,6 +348,7 @@ export type Database = {
           country?: string;
           created_at?: string;
           currency?: string;
+          demo_only?: boolean;
           description?: string | null;
           embedding?: string | null;
           enriched_at?: string | null;
@@ -376,6 +378,7 @@ export type Database = {
           country?: string;
           created_at?: string;
           currency?: string;
+          demo_only?: boolean;
           description?: string | null;
           embedding?: string | null;
           enriched_at?: string | null;
@@ -605,6 +608,7 @@ export type Database = {
           embedding: string | null;
           full_name: string | null;
           id: string;
+          is_demo: boolean;
           mobility: string | null;
           notify_email: boolean;
           notify_new_jobs: boolean;
@@ -628,6 +632,7 @@ export type Database = {
           embedding?: string | null;
           full_name?: string | null;
           id?: string;
+          is_demo?: boolean;
           mobility?: string | null;
           notify_email?: boolean;
           notify_new_jobs?: boolean;
@@ -650,6 +655,7 @@ export type Database = {
           embedding?: string | null;
           full_name?: string | null;
           id?: string;
+          is_demo?: boolean;
           mobility?: string | null;
           notify_email?: boolean;
           notify_new_jobs?: boolean;

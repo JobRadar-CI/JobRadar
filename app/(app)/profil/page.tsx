@@ -9,6 +9,7 @@ import {
   ProfileForm,
 } from "@/components/features/profile/ProfileForms";
 import { Card } from "@/components/ui/Card";
+import { isDemoEmail } from "@/lib/demo/config";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Profil" };
@@ -27,6 +28,7 @@ export default async function ProfilePage() {
     .maybeSingle();
   const email =
     typeof claims.claims.email === "string" ? claims.claims.email : null;
+  const demo = isDemoEmail(email);
   const firstName = profile?.full_name?.split(" ")[0];
 
   return (
@@ -109,7 +111,14 @@ export default async function ProfilePage() {
 
         <SignOutButton />
 
-        <DeleteAccount />
+        {demo ? (
+          <p className="text-center text-sm text-muted">
+            Le compte démo ne peut pas être supprimé : il est remis à zéro
+            chaque nuit.
+          </p>
+        ) : (
+          <DeleteAccount />
+        )}
       </div>
     </>
   );
