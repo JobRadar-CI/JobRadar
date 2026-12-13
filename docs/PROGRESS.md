@@ -21,19 +21,19 @@
 
 Ordre provisoire à confronter au cahier des charges et à la numérotation de Claude Code dès réception.
 
-| Lot | Périmètre | Critère de sortie |
-| --- | --- | --- |
-| 0 | Sources, accès, branches, référentiel des décisions et coordination | Documents et 13 maquettes inventoriés, `AGENTS.md` dérivé de `CLAUDE.md`, base compilée et accès en écriture vérifié. |
-| 1 | Design system, navigation et écrans adaptatifs | Maquettes reliées aux écrans, revue ordinateur et smartphone, contrôle clavier et réduction des mouvements. |
-| 2 | Catalogue, recherche, filtres et détail | Recherche testée avec données de démonstration, filtres conservés au retour, états vides et erreurs vérifiés. |
-| 3 | Supabase, authentification et séparation des données | Tests anon et deux comptes isolés, droits par ligne vérifiés en environnement de test. |
-| 4 | Profil candidat, CV et données de préférence | Création, modification et persistance vérifiées pour un compte de test. |
-| 5 | Recommandations et compatibilité | Facteurs de score explicables, données manquantes et mode simulé clairement indiqués. |
-| 6 | Favoris et suivi des candidatures | Scénarios de sauvegarde, changement de statut et relance vérifiés. |
-| 7 | Alertes et filtres enregistrés | Critères, activation, désactivation et fréquence vérifiés avant envoi réel. |
-| 8 | Assistant et préparation aux entretiens | Réponse contextualisée vérifiée, avec gestion d’indisponibilité. Décision fournisseur requise pour une intégration réelle. |
-| 9 | Abonnement, administration et supervision | Rôles et accès testés. Tarifs et éventuelle facturation soumis à validation. |
-| 10 | Recette, performance, accessibilité et préparation de mise en ligne | Tests de bout en bout et prévisualisation revus. Toute promotion en production reste soumise à autorisation. |
+| Lot | Périmètre                                                           | Critère de sortie                                                                                                          |
+| --- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Sources, accès, branches, référentiel des décisions et coordination | Documents et 13 maquettes inventoriés, `AGENTS.md` dérivé de `CLAUDE.md`, base compilée et accès en écriture vérifié.      |
+| 1   | Design system, navigation et écrans adaptatifs                      | Maquettes reliées aux écrans, revue ordinateur et smartphone, contrôle clavier et réduction des mouvements.                |
+| 2   | Catalogue, recherche, filtres et détail                             | Recherche testée avec données de démonstration, filtres conservés au retour, états vides et erreurs vérifiés.              |
+| 3   | Supabase, authentification et séparation des données                | Tests anon et deux comptes isolés, droits par ligne vérifiés en environnement de test.                                     |
+| 4   | Profil candidat, CV et données de préférence                        | Création, modification et persistance vérifiées pour un compte de test.                                                    |
+| 5   | Recommandations et compatibilité                                    | Facteurs de score explicables, données manquantes et mode simulé clairement indiqués.                                      |
+| 6   | Favoris et suivi des candidatures                                   | Scénarios de sauvegarde, changement de statut et relance vérifiés.                                                         |
+| 7   | Alertes et filtres enregistrés                                      | Critères, activation, désactivation et fréquence vérifiés avant envoi réel.                                                |
+| 8   | Assistant et préparation aux entretiens                             | Réponse contextualisée vérifiée, avec gestion d’indisponibilité. Décision fournisseur requise pour une intégration réelle. |
+| 9   | Abonnement, administration et supervision                           | Rôles et accès testés. Tarifs et éventuelle facturation soumis à validation.                                               |
+| 10  | Recette, performance, accessibilité et préparation de mise en ligne | Tests de bout en bout et prévisualisation revus. Toute promotion en production reste soumise à autorisation.               |
 
 ## Reprise avec Claude Code
 
@@ -52,19 +52,19 @@ Indiquer la branche et le dernier commit de ses travaux, puis joindre les réfé
 
 Ce plan reprend la numérotation du dossier technique et remplace le tableau provisoire.
 
-| Lot | Livrable |
-| --- | --- |
-| 0 | Fondations, accès, TypeScript strict, pnpm, outillage de qualité et de tests, CI, prévisualisation et conservation de la démo. |
-| 1 | Design system, navigation, accueil et socle PWA. Vérification mobile et ordinateur. |
-| 2 | Supabase, migrations, RLS, authentification et profil de base, d’abord en environnement isolé. |
-| 3 | Dépôt, extraction et analyse du CV, puis questions ciblées. |
-| 4 | CV réécrit avec comparaison avant/après et génération PDF après validation. |
-| 5 | Catalogue et pipeline d’offres. Tester d’abord avec un adaptateur factice et faire valider la source avant utilisation réelle. |
-| 6 | Matching expliqué, tableau de bord, liste, fiche et favoris. Conserver la démo jusqu’à autorisation explicite. |
-| 7 | Assistant Radar, préparation des candidatures et suivi. Utiliser des simulations tant que le fournisseur et les dépenses ne sont pas validés. |
-| 8 | Quotas et paiement en mode test sous réserve de validation des tarifs, du prestataire et des frais. |
-| 9 | Accès hors ligne et notifications avec consentement. |
-| 10 | Administration, sécurité, observabilité et recette. Toute mise en production exige une autorisation explicite. |
+| Lot | Livrable                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Fondations, accès, TypeScript strict, pnpm, outillage de qualité et de tests, CI, prévisualisation et conservation de la démo.                |
+| 1   | Design system, navigation, accueil et socle PWA. Vérification mobile et ordinateur.                                                           |
+| 2   | Supabase, migrations, RLS, authentification et profil de base, d’abord en environnement isolé.                                                |
+| 3   | Dépôt, extraction et analyse du CV, puis questions ciblées.                                                                                   |
+| 4   | CV réécrit avec comparaison avant/après et génération PDF après validation.                                                                   |
+| 5   | Catalogue et pipeline d’offres. Tester d’abord avec un adaptateur factice et faire valider la source avant utilisation réelle.                |
+| 6   | Matching expliqué, tableau de bord, liste, fiche et favoris. Conserver la démo jusqu’à autorisation explicite.                                |
+| 7   | Assistant Radar, préparation des candidatures et suivi. Utiliser des simulations tant que le fournisseur et les dépenses ne sont pas validés. |
+| 8   | Quotas et paiement en mode test sous réserve de validation des tarifs, du prestataire et des frais.                                           |
+| 9   | Accès hors ligne et notifications avec consentement.                                                                                          |
+| 10  | Administration, sécurité, observabilité et recette. Toute mise en production exige une autorisation explicite.                                |
 
 ### Coordination sur GitHub
 
@@ -233,3 +233,53 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 ### Questions
 
 - Valides-tu l’usage de l’API Anthropic (clé, budget mensuel) pour la vraie lecture des CV ?
+
+## 14 décembre 2026 · Lot 4 · CV refait et PDF (branche `feat/4-cv-refait-pdf`)
+
+### Fait
+
+- `/onboarding/cv-refait` (maquette 6) :
+  - score avant/après ;
+  - choix du modèle « Clair » ou « Moderne » ;
+  - aperçu du CV avec **ce que Radar a ajouté surligné en vert** et pastilles « ✦ Profil ajouté », « ✦ Résultats chiffrés »… qui apparaissent une à une (coupées avec `prefers-reduced-motion`) ;
+  - boutons « Télécharger le PDF » et « Modifier un passage ».
+- Réécriture `lib/cv/rewrite.ts` : uniquement à partir du CV d’origine et des réponses, sans rien inventer.
+  - Les chiffres donnés deviennent la première puce du poste concerné.
+  - Les trous expliqués deviennent une ligne datée.
+  - Ajouts possibles : premier emploi, diplôme, compétences, langues, poste visé.
+  - Le profil en tête est rédigé avec des faits déjà connus.
+  - Chaque ajout est listé (`changes[]`) pour être surligné.
+  - Les réponses privées (salaire, raison d’une pause…) ne vont jamais sur le CV.
+- `lib/cv/improved.ts` : le CV refait est enregistré (`kind = 'improved'`, `based_on` = CV d’origine) et recalculé à chaque visite pour suivre les nouvelles réponses, sauf si l’utilisateur l’a modifié lui-même.
+- `/onboarding/cv-refait/modifier` : l’utilisateur corrige chaque passage. Le formulaire est validé par zod côté serveur. « Revenir à la version de Radar » annule ses modifications.
+- PDF avec `@react-pdf/renderer` côté serveur (`GET /api/cv/pdf?modele=clair|moderne`) :
+  - A4, une colonne, texte sélectionnable, polices Inter et Poppins embarquées ;
+  - titres sans espacement de lettres, pour que les logiciels de recrutement (ATS) les lisent ;
+  - rangé dans `cv/{user_id}/improved-{id}-{modele}.pdf` puis ouvert par une **URL signée de 10 minutes** ;
+  - le PDF est réutilisé tant que le contenu ne change pas.
+- Migration `20261214010000_improved_cv.sql` (`based_on` unique, `changes`, `user_edited`) appliquée sur `jobradar-dev`. Tests RLS verts, types régénérés.
+- Vérifié en local avec le compte de test :
+  - score 56 → 91 ;
+  - surlignages et pastilles conformes ;
+  - PDF Clair et Moderne téléchargés (environ 18 Ko chacun) ;
+  - modification puis retour à la version de Radar.
+- Tests :
+  - Vitest (63) : réécriture sans invention, PDF relu et reconnu par notre propre lecteur de CV, formulaire de modification ;
+  - Playwright (24) : pages protégées, PDF jamais servi à un visiteur.
+
+### Décisions
+
+- **Réécriture de démonstration par règles**, sans IA ni dépense, derrière la même logique que le futur adaptateur Anthropic (`effort: high`).
+- La formulation reste sobre : Radar n’ajoute que des faits. Le style plus travaillé viendra avec l’IA.
+- Un seul CV refait par CV d’origine (`based_on` unique) : pas d’historique de versions au MVP.
+- Les dates d’expérience ne se modifient pas dans « Modifier un passage » : elles viennent du CV ou des réponses.
+
+### Reste à faire
+
+- Adaptateur Anthropic pour une réécriture plus riche. **À valider : clé API et budget.**
+- CV adapté à une offre (`kind = 'tailored'`) : lot 7.
+- Consultation du dernier CV hors ligne : lot 9.
+
+### Questions
+
+- Le critère « CV refait en moins de 10 minutes depuis l’inscription » est tenu en démonstration. La règle « aucune information inventée sur 10 CV de test » sera vérifiée avec de vrais CV quand l’IA sera branchée. Peux-tu fournir quelques CV anonymisés ?

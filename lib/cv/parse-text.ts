@@ -100,7 +100,7 @@ function findCity(text: string): string | null {
 }
 
 /** "Responsable entrepôt — Lagune Logistique, Abidjan" → title, company, city. */
-function splitRole(
+export function splitRole(
   text: string,
 ): Pick<CvExperience, "title" | "company" | "city"> {
   const parts = text

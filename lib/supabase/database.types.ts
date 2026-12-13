@@ -133,6 +133,8 @@ export type Database = {
           analysis: Json | null;
           analyzed_at: string | null;
           answers: NonNullable<Json>;
+          based_on: string | null;
+          changes: Json | null;
           created_at: string;
           extracted_text: string | null;
           id: string;
@@ -144,6 +146,7 @@ export type Database = {
           structured: Json | null;
           template: string | null;
           updated_at: string;
+          user_edited: boolean;
           user_id: string;
           version: number;
         };
@@ -152,6 +155,8 @@ export type Database = {
           analysis?: Json | null;
           analyzed_at?: string | null;
           answers?: NonNullable<Json>;
+          based_on?: string | null;
+          changes?: Json | null;
           created_at?: string;
           extracted_text?: string | null;
           id?: string;
@@ -163,6 +168,7 @@ export type Database = {
           structured?: Json | null;
           template?: string | null;
           updated_at?: string;
+          user_edited?: boolean;
           user_id: string;
           version?: number;
         };
@@ -170,6 +176,8 @@ export type Database = {
           analysis?: Json | null;
           analyzed_at?: string | null;
           answers?: NonNullable<Json>;
+          based_on?: string | null;
+          changes?: Json | null;
           created_at?: string;
           extracted_text?: string | null;
           id?: string;
@@ -181,10 +189,18 @@ export type Database = {
           structured?: Json | null;
           template?: string | null;
           updated_at?: string;
+          user_edited?: boolean;
           user_id?: string;
           version?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: "cv_documents_based_on_fkey";
+            columns: ["based_on"];
+            isOneToOne: true;
+            referencedRelation: "cv_documents";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "cv_documents_job_id_fkey";
             columns: ["job_id"];

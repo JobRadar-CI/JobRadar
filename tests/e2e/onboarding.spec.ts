@@ -8,6 +8,7 @@ test.describe("Onboarding CV", () => {
     "/onboarding/analyse",
     "/onboarding/questions",
     "/onboarding/cv-refait",
+    "/onboarding/cv-refait/modifier",
   ]) {
     test(`${path} exige d’être connecté`, async ({ page }) => {
       await page.goto(path);
@@ -28,5 +29,16 @@ test.describe("Onboarding CV", () => {
     // 401 without a session; 503 when Supabase is not configured (CI).
     expect([401, 503]).toContain(response.status());
     expect((await response.json()).error).toBeTruthy();
+  });
+
+  test("le PDF du CV n’est jamais servi à un visiteur", async ({ request }) => {
+    const response = await request.get("/api/cv/pdf?modele=clair", {
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(303);
+    // To the login page with a session missing; back to the CV page (no service) in CI.
+    expect(response.headers().location).toMatch(
+      /\/connexion\?next=|\/onboarding\/cv-refait\?erreur=service/,
+    );
   });
 });

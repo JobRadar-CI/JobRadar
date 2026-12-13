@@ -11,27 +11,37 @@ import type { CvProfile, CvQuestion } from "./schema";
 const WHY_METRIC =
   "Un chiffre rend ton expérience bien plus parlante pour un recruteur.";
 
-type MetricTemplate = { test: RegExp; ask: string; replies: string[] };
+/** `label` is how the answer appears on the rewritten CV: "Commandes traitées par jour : 100 à 200". */
+type MetricTemplate = {
+  test: RegExp;
+  ask: string;
+  replies: string[];
+  label: string;
+};
 
 const METRIC_TEMPLATES: MetricTemplate[] = [
   {
     test: /logisti|entrepot|stock|magasin|commande|approvision|transport|livraison|supply/,
     ask: "combien de commandes gérais-tu en moyenne par jour ?",
+    label: "Commandes traitées par jour en moyenne",
     replies: ["Moins de 50", "50 à 100", "100 à 200", "Plus de 200"],
   },
   {
     test: /commerc|vente|vendeu|sales|client|business|marketing|caiss/,
     ask: "combien de clients suivais-tu en moyenne par mois ?",
+    label: "Clients suivis par mois",
     replies: ["Moins de 20", "20 à 50", "50 à 100", "Plus de 100"],
   },
   {
     test: /compta|financ|audit|tresor|fiscal|paie|banque|credit/,
     ask: "combien de dossiers ou d'opérations traitais-tu par mois ?",
+    label: "Dossiers ou opérations traités par mois",
     replies: ["Moins de 100", "100 à 500", "500 à 1 000", "Plus de 1 000"],
   },
   {
     test: /enseign|professeur|formateur|instituteur/,
     ask: "combien d'élèves ou d'apprenants avais-tu en charge ?",
+    label: "Élèves ou apprenants encadrés",
     replies: ["Moins de 20", "20 à 40", "40 à 80", "Plus de 80"],
   },
 ];
@@ -39,6 +49,7 @@ const METRIC_TEMPLATES: MetricTemplate[] = [
 const DEFAULT_METRIC: MetricTemplate = {
   test: /.*/,
   ask: "combien de personnes travaillaient sous ta responsabilité ?",
+  label: "Personnes encadrées",
   replies: [
     "Personne, je travaillais seul(e)",
     "2 à 5",
@@ -127,14 +138,27 @@ function targetRoleQuestion(latestTitle: string | null): CvQuestion {
   };
 }
 
+export function metricTemplateFor(title: string): MetricTemplate {
+  return (
+    METRIC_TEMPLATES.find((t) => t.test.test(normalize(title))) ??
+    DEFAULT_METRIC
+  );
+}
+
+/** The 3 most recent jobs: `metric-1` is asked about the first one, and so on. */
+export function recentExperiences(profile: CvProfile) {
+  return profile.experiences
+    .map((job, index) => ({ ...job, index }))
+    .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""))
+    .slice(0, 3);
+}
+
 function metricQuestion(
   index: number,
   title: string,
   company: string | null,
 ): CvQuestion {
-  const template =
-    METRIC_TEMPLATES.find((t) => t.test.test(normalize(title))) ??
-    DEFAULT_METRIC;
+  const template = metricTemplateFor(title);
   const where = company ?? title;
   return {
     id: `metric-${index}`,
@@ -198,9 +222,7 @@ export function buildQuestions(profile: CvProfile, gaps: Gap[]): CvQuestion[] {
     return questionsWithoutCv();
   }
   const questions: CvQuestion[] = [];
-  const recent = [...profile.experiences]
-    .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""))
-    .slice(0, 3);
+  const recent = recentExperiences(profile);
 
   recent.forEach((job, i) => {
     if (!job.bullets.some(hasMetric))
