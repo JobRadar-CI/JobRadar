@@ -23,6 +23,8 @@ export async function prepareApplicationAction(formData: FormData) {
   const result = await prepareApplication(s.db, s.userId, jobId.data);
   if (!result.ok) {
     if (result.reason === "no-cv") redirect("/onboarding/cv");
+    if (result.reason === "quota")
+      redirect("/profil/abonnement?limite=lettres");
     redirect(`/offres/${jobId.data}?erreur=${result.reason}`);
   }
   revalidatePath("/candidatures");

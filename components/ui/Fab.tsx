@@ -7,7 +7,12 @@ import { RadarMark } from "./Logo";
 /** Floating "Demander à Radar" button, above the tab bar (hidden in the chat itself). */
 export function Fab() {
   const pathname = usePathname();
-  if (pathname === "/radar" || pathname.startsWith("/radar/")) return null;
+  // Hidden where it would cover the screen's own main action.
+  if (
+    pathname.startsWith("/radar") ||
+    pathname.startsWith("/profil/abonnement")
+  )
+    return null;
   return (
     <Link
       href="/radar"

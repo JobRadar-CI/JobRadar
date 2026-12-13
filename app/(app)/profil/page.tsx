@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, LogOut } from "lucide-react";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import {
   DeleteAccount,
@@ -53,12 +54,41 @@ export default async function ProfilePage() {
           />
         </Card>
 
-        <Card tone="tip">
-          <p className="text-navy">
-            Ton CV, ton abonnement et tes réglages arrivent ici dans les
-            prochaines étapes.
-          </p>
-        </Card>
+        <nav aria-label="Mon espace" className="flex flex-col gap-2">
+          {[
+            {
+              href: "/profil/abonnement",
+              label: "Mon abonnement",
+              hint: "Gratuit ou pass, et ce que tu as utilisé",
+            },
+            {
+              href: "/onboarding/cv-refait",
+              label: "Mon CV",
+              hint: "Le relire, le modifier, le télécharger",
+            },
+            {
+              href: "/candidatures",
+              label: "Mes candidatures",
+              hint: "Suivi et relances",
+            },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-line bg-white px-4 py-3 hover:border-navy"
+            >
+              <span>
+                <span className="block font-bold text-navy">{item.label}</span>
+                <span className="block text-sm text-muted">{item.hint}</span>
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                size={20}
+                className="text-muted"
+              />
+            </Link>
+          ))}
+        </nav>
 
         <form action={signOut}>
           <Button type="submit" variant="secondary" block>

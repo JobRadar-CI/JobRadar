@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { demoAgent } from "@/lib/agent/demo";
+import { checkQuota } from "@/lib/payments/billing";
 import {
-  dailyAllowance,
   getOrCreateConversation,
   loadHistory,
   saveMessage,
@@ -41,11 +41,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { used, limit } = await dailyAllowance(s.db);
-  if (used >= limit) {
+  // Counted before any answer (CLAUDE.md §9): free plan 30 a day, pass 300 a day.
+  const quota = await checkQuota(s.db, "agent_messages");
+  if (!quota.allowed) {
     return NextResponse.json(
       {
-        error: `Tu as utilisé tes ${limit} messages du jour. Reviens demain, ou passe au Pass pour continuer.`,
+        error: `Tu as utilisé tes ${quota.limit} messages du jour avec Radar. Reviens demain, ou prends un pass pour continuer tout de suite.`,
+        upgrade: quota.plan === "free",
       },
       { status: 429 },
     );

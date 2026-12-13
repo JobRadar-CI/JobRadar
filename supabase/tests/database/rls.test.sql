@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(42);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -89,6 +89,48 @@ select lives_ok(
 select throws_ok(
   $$ insert into public.messages (conversation_id, role, content) values ('55555555-5555-4555-8555-555555555555', 'user', '{"text":"intrus"}') $$,
   '42501', null, 'Koffi cannot write in Aya''s conversation with Radar');
+
+-- Quotas and payments (lot 8).
+select throws_ok(
+  $$ select * from public.start_payment('free', 'demo', 'wave') $$,
+  '22023', null, 'the free plan cannot be bought');
+select lives_ok(
+  $$ select * from public.start_payment('week', 'demo', 'wave') $$,
+  'a user can start paying for a pass');
+select is(
+  (select amount_fcfa from public.payments where user_id = '22222222-2222-4222-8222-222222222222'),
+  1000, 'the price comes from the plans table, not from the user');
+select is(public.demo_settle_payment('ref-1', 'paid'), false, 'Koffi cannot settle Aya''s payment');
+select throws_ok(
+  $$ select public.activate_payment('ref-1', '{}'::jsonb) $$,
+  '42501', null, 'only the webhook can activate a pass');
+select is(
+  (select count(*)::int from generate_series(1, 3) g,
+     lateral public.use_quota('cover_letters', g < 0) q where (q ->> 'allowed')::boolean),
+  3, 'the free plan allows 3 letters a month');
+select is((public.use_quota('cover_letters') ->> 'allowed')::boolean, false,
+  'the 4th letter of the month is refused on the free plan');
+
+-- The webhook (service role) activates Koffi's pass, once.
+reset role;
+select is(
+  public.activate_payment(
+    (select provider_ref from public.payments where user_id = '22222222-2222-4222-8222-222222222222'),
+    '{"status":"ACCEPTED"}'::jsonb),
+  'activated', 'a checked payment activates the pass');
+select is(
+  public.activate_payment(
+    (select provider_ref from public.payments where user_id = '22222222-2222-4222-8222-222222222222'),
+    '{"status":"ACCEPTED"}'::jsonb),
+  'already', 'a repeated notification changes nothing (idempotent)');
+select is(
+  (select count(*)::int from public.subscriptions
+   where user_id = '22222222-2222-4222-8222-222222222222'
+     and ends_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour'),
+  1, 'the 7-day pass lasts 7 days');
+set local role authenticated;
+select is((public.use_quota('cover_letters', true) ->> 'allowed')::boolean, true,
+  'with a pass, the monthly letter limit no longer applies');
 
 -- ── As Aya ──
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
