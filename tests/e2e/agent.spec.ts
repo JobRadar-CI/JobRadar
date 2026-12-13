@@ -14,7 +14,11 @@ test.describe("Radar et candidatures", () => {
       "/api/cv/pdf?candidature=00000000-0000-4000-8000-000000000000",
       { maxRedirects: 0 },
     );
+    // To the login page, or to an error page when the database is not configured (CI):
+    // never to a file.
     expect(response.status()).toBe(303);
-    expect(response.headers().location).toContain("/connexion");
+    const location = response.headers().location ?? "";
+    expect(location).not.toContain("/storage/");
+    expect(location).toMatch(/\/connexion|erreur=/);
   });
 });
