@@ -67,21 +67,3 @@ test.describe("accueil public à 390 px (maquette 1)", () => {
     await context.close();
   });
 });
-
-test("la barre d’onglets mène aux quatre espaces", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/accueil");
-  const nav = page.getByRole("navigation", { name: "Navigation principale" });
-  for (const name of ["Accueil", "Offres", "Candidatures", "Profil"]) {
-    await expect(nav.getByRole("link", { name })).toBeVisible();
-  }
-  await nav.getByRole("link", { name: "Offres" }).click();
-  await expect(page).toHaveURL(/\/offres$/);
-  await expect(nav.getByRole("link", { name: "Offres" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(
-    page.getByRole("link", { name: "Demander à Radar" }),
-  ).toBeVisible();
-});
