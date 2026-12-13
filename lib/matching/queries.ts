@@ -1,6 +1,7 @@
 import { cvProfileSchema } from "@/lib/cv/schema";
 import { CONTRACT_TYPES } from "@/lib/jobs/types";
 import { createClient } from "@/lib/supabase/server";
+import { groupSameOffers } from "./group";
 import {
   loadMatchInputs,
   refreshMatches,
@@ -28,6 +29,8 @@ export type JobCard = {
   score: number | null;
   reasons: MatchReason[];
   saved: boolean;
+  /** Other cities of the same offer (same title + company), shown on one card. */
+  otherCities: string[];
 };
 
 async function session() {
@@ -107,12 +110,14 @@ const toCard = (
   score: job.is_suspicious ? null : score,
   reasons,
   saved,
+  otherCities: [],
 });
 
 export type Dashboard = {
   firstName: string | null;
   hasCv: boolean;
-  newCount: number;
+  /** How many of the listed cards were never opened. */
+  newListed: number;
   applications: number;
   interviews: number;
   cvScore: number | null;
@@ -125,46 +130,35 @@ export async function getDashboard(): Promise<Dashboard | null> {
   const { supabase, userId } = s;
   const weekAgo = new Date(Date.now() - 7 * DAY).toISOString();
   const now = new Date().toISOString();
-  const [profile, matches, unseen, apps, interviews, cvs, saved] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("user_id", userId)
-        .maybeSingle(),
-      supabase
-        .from("job_matches")
-        .select(`score, reasons, job:jobs!inner(${JOB_CARD_FIELDS})`)
-        .is("dismissed_at", null)
-        .gt("job.expires_at", now)
-        .order("score", { ascending: false })
-        .limit(3),
-      supabase
-        .from("job_matches")
-        .select("id, job:jobs!inner(expires_at)", {
-          count: "exact",
-          head: true,
-        })
-        .is("seen_at", null)
-        .is("dismissed_at", null)
-        .gte("score", 60)
-        .gt("job.expires_at", now),
-      supabase
-        .from("applications")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", weekAgo),
-      supabase
-        .from("applications")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "interview"),
-      supabase
-        .from("cv_documents")
-        .select("kind, score, structured")
-        .in("kind", ["improved", "original"])
-        .order("updated_at", { ascending: false })
-        .limit(4),
-      supabase.from("saved_jobs").select("job_id"),
-    ]);
+  const [profile, matches, apps, interviews, cvs, saved] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("job_matches")
+      .select(`score, reasons, seen_at, job:jobs!inner(${JOB_CARD_FIELDS})`)
+      .is("dismissed_at", null)
+      .gt("job.expires_at", now)
+      .order("score", { ascending: false })
+      .limit(12),
+    supabase
+      .from("applications")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", weekAgo),
+    supabase
+      .from("applications")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "interview"),
+    supabase
+      .from("cv_documents")
+      .select("kind, score, structured")
+      .in("kind", ["improved", "original"])
+      .order("updated_at", { ascending: false })
+      .limit(4),
+    supabase.from("saved_jobs").select("job_id"),
+  ]);
   const improved = cvs.data?.find((c) => c.kind === "improved");
   const cvRow = improved ?? cvs.data?.find((c) => c.kind === "original");
   const cvProfile = cvRow ? cvProfileSchema.safeParse(cvRow.structured) : null;
@@ -172,14 +166,11 @@ export async function getDashboard(): Promise<Dashboard | null> {
     profile.data?.full_name ??
     (cvProfile?.success ? cvProfile.data.identity.fullName : null);
   const savedIds = new Set((saved.data ?? []).map((r) => r.job_id));
-  return {
-    firstName: fullName?.split(" ")[0] ?? null,
-    hasCv: Boolean(cvs.data?.length),
-    newCount: unseen.count ?? 0,
-    applications: apps.count ?? 0,
-    interviews: interviews.count ?? 0,
-    cvScore: cvRow?.score ?? null,
-    best: (matches.data ?? []).map((m) =>
+  const unseenIds = new Set(
+    (matches.data ?? []).filter((m) => !m.seen_at).map((m) => m.job.id),
+  );
+  const best = groupSameOffers(
+    (matches.data ?? []).map((m) =>
       toCard(
         m.job,
         m.score,
@@ -187,6 +178,15 @@ export async function getDashboard(): Promise<Dashboard | null> {
         savedIds.has(m.job.id),
       ),
     ),
+  ).slice(0, 3);
+  return {
+    firstName: fullName?.split(" ")[0] ?? null,
+    hasCv: Boolean(cvs.data?.length),
+    applications: apps.count ?? 0,
+    interviews: interviews.count ?? 0,
+    cvScore: cvRow?.score ?? null,
+    newListed: best.filter((c) => unseenIds.has(c.id)).length,
+    best,
   };
 }
 
@@ -267,7 +267,12 @@ export async function getOffers(
   if (filters.tri !== "recent") {
     cards.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   }
-  return { total: count ?? cards.length, jobs: cards, personalised };
+  const grouped = groupSameOffers(cards);
+  return {
+    total: (count ?? cards.length) - (cards.length - grouped.length),
+    jobs: grouped,
+    personalised,
+  };
 }
 
 export type OfferDetail = JobCard & {

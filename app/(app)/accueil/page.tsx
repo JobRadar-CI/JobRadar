@@ -3,9 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lightbulb } from "lucide-react";
 import { JobRow } from "@/components/features/jobs/JobCard";
+import { NotificationBell } from "@/components/features/notifications/NotificationBell";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Wordmark } from "@/components/ui/Logo";
+import { dashboardHeadline } from "@/lib/matching/group";
 import {
   ensureFreshMatches,
   getDashboard,
@@ -46,8 +48,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-3">
-      <header className="flex min-h-14 items-center justify-between border-b border-line pb-3 lg:hidden">
-        <Wordmark size={34} />
+      <header className="flex min-h-14 items-center justify-between border-b border-line pb-3 lg:justify-end lg:border-b-0 lg:pb-0">
+        <div className="lg:hidden">
+          <Wordmark size={34} />
+        </div>
+        <NotificationBell />
       </header>
 
       <div>
@@ -55,11 +60,7 @@ export default async function DashboardPage() {
           Bonjour{d.firstName ? ` ${d.firstName}` : ""} 👋
         </p>
         <h1 className="font-display text-[26px] leading-tight font-extrabold text-navy">
-          {d.newCount > 0
-            ? `${d.newCount} nouvelle${d.newCount > 1 ? "s" : ""} offre${d.newCount > 1 ? "s" : ""} pour toi`
-            : d.best.length
-              ? "Tes meilleures offres du moment"
-              : "Bienvenue sur JobRadar"}
+          {dashboardHeadline(d.best.length, d.newListed)}
         </h1>
       </div>
 

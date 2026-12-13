@@ -9,6 +9,7 @@ const PROTECTED = [
   "/candidatures",
   "/profil",
   "/radar",
+  "/notifications",
   "/onboarding",
   "/admin",
 ];
