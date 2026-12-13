@@ -33,14 +33,21 @@ export function QuestionFlow({
   cvId,
   questions,
   initialAnswers,
+  startId,
+  doneHref = "/onboarding/cv-refait",
 }: {
   cvId: string;
   questions: CvQuestion[];
   initialAnswers: CvAnswers;
+  /** Opens this question first (from "Améliorer encore"). */
+  startId?: string;
+  doneHref?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const firstOpen = questions.findIndex((q) => !initialAnswers[q.id]);
+  const asked = startId ? questions.findIndex((q) => q.id === startId) : -1;
+  const firstOpen =
+    asked !== -1 ? asked : questions.findIndex((q) => !initialAnswers[q.id]);
   const [index, setIndex] = useState(firstOpen === -1 ? 0 : firstOpen);
   const [answers, setAnswers] = useState<CvAnswers>(initialAnswers);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +61,7 @@ export function QuestionFlow({
     setError(null);
     if (next >= total) {
       toast("Réponses enregistrées");
-      router.push("/onboarding/cv-refait");
+      router.push(doneHref);
     } else setIndex(next);
   };
 

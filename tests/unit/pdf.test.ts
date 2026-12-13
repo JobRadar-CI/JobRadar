@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { analyzeCv } from "@/lib/cv/analyze";
 import { parseCvText } from "@/lib/cv/parse-text";
+import { CV_TEMPLATES } from "@/lib/cv/pdf/format";
 import { renderCvPdf } from "@/lib/cv/pdf/render";
 import { readCvText } from "@/lib/cv/read-file";
 import { rewriteCv } from "@/lib/cv/rewrite";
@@ -23,7 +24,7 @@ const { profile } = rewriteCv({
 });
 
 describe("renderCvPdf", () => {
-  for (const template of ["clair", "moderne"] as const) {
+  for (const template of CV_TEMPLATES) {
     it(`${template}: one page, selectable text, accents kept`, async () => {
       const pdf = await renderCvPdf(profile, template);
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");

@@ -29,9 +29,15 @@ export default async function AnalysisPage() {
           )}
           <div>
             <h2 className="font-display text-xl font-bold text-navy">
-              {a.verdict}
+              {a.source === "image"
+                ? "On ne lit pas encore les photos"
+                : a.verdict}
             </h2>
-            <p className="mt-1 text-muted">{a.verdictDetail}</p>
+            <p className="mt-1 text-muted">
+              {a.source === "image"
+                ? "Pas de souci : réponds à 8 questions et Radar construit ton CV. Ta photo est gardée dans ton compte pour plus tard."
+                : a.verdictDetail}
+            </p>
           </div>
         </Card>
 

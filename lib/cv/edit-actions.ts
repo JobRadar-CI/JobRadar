@@ -10,6 +10,10 @@ import { toJson } from "./store";
 
 const PAGE = "/onboarding/cv-refait";
 
+/** Where to go after saving: back to "Mon CV" when the edit started there. */
+const doneUrl = (form: FormData) =>
+  form.get("depuis") === "cv" ? "/profil/cv?ok=modifie" : PAGE;
+
 /** Saves the user's own edits to their improved CV; Radar no longer rewrites it. */
 export async function saveEditedCv(form: FormData) {
   const cvId = z.uuid().safeParse(form.get("cvId"));
@@ -40,7 +44,7 @@ export async function saveEditedCv(form: FormData) {
     })
     .eq("id", cvId.data);
   if (error) redirect(`${PAGE}/modifier?erreur=1`);
-  redirect(PAGE);
+  redirect(doneUrl(form));
 }
 
 /** Drops the user's edits: Radar rebuilds the CV from the original and the answers. */
@@ -54,5 +58,5 @@ export async function resetEditedCv(form: FormData) {
     .update({ user_edited: false, pdf_path: null })
     .eq("id", cvId.data)
     .eq("kind", "improved");
-  redirect(PAGE);
+  redirect(doneUrl(form));
 }

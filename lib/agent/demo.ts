@@ -415,7 +415,7 @@ export async function demoAgent(
             `Ton CV refait a un score de ${profile.cvScore ?? "–"}/100. Tu peux le relire, le modifier ou le télécharger en PDF. Pour une offre précise, je l’adapte quand tu prépares ta candidature.`,
             {
               links: [
-                { href: "/onboarding/cv-refait", label: "Voir mon CV" },
+                { href: "/profil/cv", label: "Voir mon CV" },
                 { href: "/api/cv/pdf", label: "Télécharger en PDF" },
               ],
             },

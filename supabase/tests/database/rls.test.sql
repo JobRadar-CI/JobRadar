@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(70);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -28,6 +28,12 @@ insert into public.jobs (id, source_id, external_id, title)
 insert into public.applications (user_id, job_id, status)
   values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 'prepared');
 insert into public.cv_documents (user_id, kind) values ('11111111-1111-4111-8111-111111111111', 'original');
+insert into public.cv_documents (user_id, kind, structured, template, share_token, share_expires_at, share_hide_contact) values
+  ('11111111-1111-4111-8111-111111111111', 'improved',
+   '{"identity": {"fullName": "Aya", "email": "aya@exemple.ci", "phone": "+2250708123456", "city": "Abidjan"}}',
+   'clair', 'shareAyaValid0123456789abcdefghijklmnopqrstu', now() + interval '7 days', true),
+  ('11111111-1111-4111-8111-111111111111', 'tailored', '{"identity": {"fullName": "Aya"}}',
+   'clair', 'shareAyaOld0123456789abcdefghijklmnopqrstuvwx', now() - interval '1 day', true);
 insert into public.saved_jobs (user_id, job_id)
   values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444');
 insert into public.conversations (id, user_id) values ('55555555-5555-4555-8555-555555555555', '11111111-1111-4111-8111-111111111111');
@@ -194,6 +200,12 @@ reset role;
 set local role anon;
 select throws_ok($$ select 1 from public.jobs $$, '42501', null, 'anonymous visitors cannot read jobs');
 select is((select count(*)::int from public.plans), 3, 'anonymous visitors can read the price list');
+select throws_ok($$ select 1 from public.cv_documents $$, '42501', null, 'anonymous visitors cannot read CVs directly');
+select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') ->> 'status', 'ok', 'a shared CV opens with its link');
+select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') #>> '{cv,identity,fullName}', 'Aya', 'the shared CV shows its content');
+select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') #>> '{cv,identity,phone}', null, 'hidden contact details are never sent');
+select is(public.shared_cv('shareAyaOld0123456789abcdefghijklmnopqrstuvwx') ->> 'status', 'expired', 'an expired link no longer opens');
+select is(public.shared_cv('nobodyknowsthis0123456789abcdefghijklmnopq') ->> 'status', 'expired', 'an unknown link opens nothing');
 
 -- ── Shared demo account: Koffi becomes the demo account ──
 reset role;

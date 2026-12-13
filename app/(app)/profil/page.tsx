@@ -39,9 +39,9 @@ const ITEMS: Item[] = [
     icon: UserRound,
   },
   {
-    href: "/onboarding/cv-refait",
+    href: "/profil/cv",
     label: "Mon CV",
-    hint: "Le relire, le modifier, le télécharger",
+    hint: "Télécharger, modifier, partager, versions",
     icon: FileText,
   },
   {

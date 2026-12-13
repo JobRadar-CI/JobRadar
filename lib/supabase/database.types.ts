@@ -154,9 +154,13 @@ export type Database = {
           kind: string;
           pdf_path: string | null;
           score: number | null;
+          share_expires_at: string | null;
+          share_hide_contact: boolean;
+          share_token: string | null;
           source_path: string | null;
           structured: Json | null;
           template: string | null;
+          title: string | null;
           updated_at: string;
           user_edited: boolean;
           user_id: string;
@@ -176,9 +180,13 @@ export type Database = {
           kind: string;
           pdf_path?: string | null;
           score?: number | null;
+          share_expires_at?: string | null;
+          share_hide_contact?: boolean;
+          share_token?: string | null;
           source_path?: string | null;
           structured?: Json | null;
           template?: string | null;
+          title?: string | null;
           updated_at?: string;
           user_edited?: boolean;
           user_id: string;
@@ -197,9 +205,13 @@ export type Database = {
           kind?: string;
           pdf_path?: string | null;
           score?: number | null;
+          share_expires_at?: string | null;
+          share_hide_contact?: boolean;
+          share_token?: string | null;
           source_path?: string | null;
           structured?: Json | null;
           template?: string | null;
+          title?: string | null;
           updated_at?: string;
           user_edited?: boolean;
           user_id?: string;
@@ -936,6 +948,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
       };
+      shared_cv: { Args: { p_token: string }; Returns: Json };
       start_payment: {
         Args: { p_operator: string; p_plan: string; p_provider: string };
         Returns: {
