@@ -58,9 +58,12 @@ export function cleanTitle(value: unknown): string | null {
   let title = text
     .split("\n")[0]!
     .replace(/\((h|f)\s*\/\s*(f|h)\)|\b(h|f)\s*\/\s*(f|h)\b/gi, "")
+    // "URGENT" anywhere; "Recrutement", "Avis de recrutement"… only as a leading label,
+    // so "Chargé de recrutement" keeps its last word.
+    .replace(/[-–—:|]*\s*\burgent\b\s*!*/gi, " ")
     .replace(
-      /[-–—:|]*\s*\b(urgent|recrutement|offre d'emploi|avis de recrutement)\b\s*!*/gi,
-      " ",
+      /^\s*(avis de recrutement|recrutement|offre d['’]emploi|on recrute)\s*(de|d['’]|:|-|–)?\s*/i,
+      "",
     )
     .replace(/^\s*[-–—:|]+|[-–—:|]+\s*$/g, "")
     .replace(/\s+/g, " ")
@@ -69,6 +72,7 @@ export function cleanTitle(value: unknown): string | null {
   if (title.length > 4 && title === title.toUpperCase()) {
     title = title.charAt(0) + title.slice(1).toLowerCase();
   }
+  title = title.charAt(0).toUpperCase() + title.slice(1);
   return title.length >= 2 ? title.slice(0, 200) : null;
 }
 
@@ -117,7 +121,7 @@ export function parseSalaryFcfa(value: unknown): {
   if (typeof value === "number")
     return plausible(value) ? { min: value, max: value } : none;
   if (typeof value !== "string") return none;
-  const text = fold(value).replace(/(\d)[\s.  ](?=\d{3}\b)/g, "$1");
+  const text = fold(value).replace(/(\d)[\s.](?=\d{3}\b)/g, "$1");
   const amounts = [...text.matchAll(/(\d+(?:,\d+)?)\s*(k|m|millions?)?\b/g)]
     .map(([, num, unit]) => {
       const n = Number(num!.replace(",", "."));

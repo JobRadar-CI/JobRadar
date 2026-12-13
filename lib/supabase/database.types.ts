@@ -745,6 +745,13 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      match_jobs: {
+        Args: { p_job_ids?: string[]; p_limit?: number; p_user_id: string };
+        Returns: {
+          job_id: string;
+          similarity: number;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

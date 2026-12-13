@@ -1,0 +1,249 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { Check, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
+import { z } from "zod";
+import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
+import { CompanyBadge } from "@/components/features/jobs/CompanyBadge";
+import { SaveButton } from "@/components/features/jobs/SaveButton";
+import { ShareButton } from "@/components/features/jobs/ShareButton";
+import { ButtonLink, buttonClasses } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { RadarMark } from "@/components/ui/Logo";
+import { ScoreRing } from "@/components/ui/ScoreRing";
+import { publishedLabel, salaryLabel } from "@/lib/jobs/display";
+import { getOffer, type OfferDetail } from "@/lib/matching/queries";
+import { verdictFor } from "@/lib/matching/score";
+import { getUserId } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Détail de l’offre" };
+
+const PREVIEW_CHARS = 280;
+
+/** Short, factual advice from the offer's own data (no AI call). */
+function radarTip(job: OfferDetail): string {
+  if (job.isSuspicious) {
+    return "Ne paie jamais pour postuler et ne donne pas tes papiers avant d’avoir rencontré l’entreprise dans ses locaux.";
+  }
+  const hours = job.publishedAt
+    ? (Date.now() - Date.parse(job.publishedAt)) / 3_600_000
+    : null;
+  if (hours !== null && hours < 48)
+    return "Offre toute récente : les premiers candidats sont les plus lus. Postule vite.";
+  if (
+    job.expiresAt &&
+    Date.parse(job.expiresAt) - Date.now() < 5 * 86_400_000
+  ) {
+    return "Cette offre expire bientôt : ne la laisse pas filer.";
+  }
+  const missing = job.reasons.find((r) => !r.ok);
+  if (missing)
+    return `Point à préparer : ${missing.text.charAt(0).toLowerCase()}${missing.text.slice(1)}.`;
+  return "Adapte ton CV à cette offre : mets en avant les compétences demandées.";
+}
+
+export default async function OfferPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const job = await getOffer(id);
+  if (job === null) {
+    if (!(await getUserId())) redirect(`/connexion?next=/offres/${id}`);
+    notFound();
+  }
+
+  const where = [
+    job.company ?? "Recruteur non identifié",
+    job.city
+      ?.split("·")
+      .reverse()
+      .map((s) => s.trim())
+      .join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const description = job.description ?? "";
+  const long = description.length > PREVIEW_CHARS;
+  const published = publishedLabel(job.publishedAt);
+
+  return (
+    <>
+      <ScreenHeader
+        title=""
+        backHref="/offres"
+        actions={
+          <>
+            <SaveButton jobId={job.id} saved={job.saved} />
+            <ShareButton title={job.title} />
+          </>
+        }
+      />
+      <article className="flex flex-col gap-4 px-4 pt-4 pb-4">
+        <header className="flex items-start gap-3">
+          <CompanyBadge company={job.company} size={56} />
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl leading-tight font-extrabold text-navy">
+              {job.title}
+            </h1>
+            <p className="text-muted">{where}</p>
+          </div>
+        </header>
+
+        <div className="flex flex-wrap gap-2">
+          {job.contractType ? <Chip>{job.contractType}</Chip> : null}
+          <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
+          {published ? <Chip>Publiée {published}</Chip> : null}
+          {!job.isSuspicious && job.trustScore >= 80 && job.company ? (
+            <Chip tone="blue">
+              <ShieldCheck aria-hidden="true" size={14} />
+              Entreprise identifiée
+            </Chip>
+          ) : null}
+        </div>
+
+        {job.isSuspicious ? (
+          <section
+            role="alert"
+            className="rounded-card border border-danger/40 bg-danger-50 p-4 text-[#7a1a1e]"
+          >
+            <h2 className="flex items-center gap-2 font-bold">
+              <ShieldAlert aria-hidden="true" size={20} />
+              Offre suspecte : prudence
+            </h2>
+            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+              {job.scamSignals.map((signal) => (
+                <li key={signal}>{signal}</li>
+              ))}
+            </ul>
+          </section>
+        ) : job.score !== null ? (
+          <Card className="border border-line">
+            <div className="flex items-center gap-4">
+              <ScoreRing score={job.score} size={72} />
+              <div>
+                <h2 className="font-display text-lg leading-snug font-bold text-navy">
+                  {verdictFor(job.score)}
+                </h2>
+                <p className="text-sm text-muted">
+                  Calculée à partir de ton CV et de tes préférences
+                </p>
+              </div>
+            </div>
+            {job.reasons.length ? (
+              <ul className="mt-4 flex flex-col gap-2 border-t border-dashed border-line pt-4">
+                {job.reasons.map((reason) => (
+                  <li
+                    key={reason.text}
+                    className="flex items-start gap-2 text-navy"
+                  >
+                    {reason.ok ? (
+                      <Check
+                        aria-label="Atout"
+                        size={20}
+                        className="mt-0.5 shrink-0 text-mint-700"
+                      />
+                    ) : (
+                      <span
+                        aria-label="À noter"
+                        className="w-5 shrink-0 text-center font-bold text-[#9a5b00]"
+                      >
+                        !
+                      </span>
+                    )}
+                    <span>{reason.text}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
+        ) : (
+          <Card tone="tip">
+            <p className="text-navy">
+              Dépose ton CV pour voir ton score sur cette offre.{" "}
+              <a
+                href="/onboarding/cv"
+                className="font-semibold text-blue underline"
+              >
+                Commencer
+              </a>
+            </p>
+          </Card>
+        )}
+
+        {description ? (
+          <Card className="border border-line">
+            <h2 className="mb-2 font-bold text-navy">Le poste</h2>
+            {long ? (
+              <details className="group">
+                <summary className="cursor-pointer list-none text-muted [&::-webkit-details-marker]:hidden">
+                  <p className="whitespace-pre-line group-open:hidden">
+                    {description.slice(0, PREVIEW_CHARS).trimEnd()}…
+                  </p>
+                  <span className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue group-open:hidden">
+                    Lire toute l’offre
+                  </span>
+                </summary>
+                <p className="whitespace-pre-line text-muted">{description}</p>
+              </details>
+            ) : (
+              <p className="whitespace-pre-line text-muted">{description}</p>
+            )}
+            {job.skills.length ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {job.skills.map((skill) => (
+                  <Chip key={skill} tone="mint">
+                    {skill}
+                  </Chip>
+                ))}
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
+
+        <Card tone="tip" className="flex items-start gap-3">
+          <RadarMark size={36} className="shrink-0" />
+          <p className="text-navy">
+            <strong>Conseil de Radar :</strong> {radarTip(job)}
+          </p>
+        </Card>
+      </article>
+
+      <div className="px-4">
+        <div className="flex max-w-xl gap-3">
+          {job.isSuspicious ? (
+            <ButtonLink href="/offres" variant="secondary" block>
+              Retour aux offres
+            </ButtonLink>
+          ) : (
+            <>
+              <SaveButton
+                jobId={job.id}
+                saved={job.saved}
+                variant="later"
+                className="shrink-0"
+              />
+              {job.applyUrl ? (
+                <a
+                  href={job.applyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className={buttonClasses("primary", "md", "flex-1")}
+                >
+                  Postuler sur le site
+                  <ExternalLink aria-hidden="true" size={18} />
+                </a>
+              ) : (
+                <ButtonLink href="/radar" block className="flex-1">
+                  Demander à Radar
+                </ButtonLink>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

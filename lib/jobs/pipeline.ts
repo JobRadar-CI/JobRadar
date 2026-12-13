@@ -121,16 +121,20 @@ export async function runJobsPipeline({
     // 3. Deduplicate inside the batch, then against the catalogue.
     const { kept, duplicates } = dedupeBatch(valid);
     stats.duplicates = duplicates;
-    const known = new Map<string, string>(); // external id → fingerprint (this source)
+    // external id → fingerprint + title already saved for this source. A cleaner title
+    // (normalisation improved) is saved again even when the fingerprint is the same.
+    const known = new Map<string, string>();
+    const keyOf = (fp: string | null, title: string) =>
+      `${fp ?? ""}\u0000${title}`;
     const printsElsewhere = new Set<string>(); // fingerprints of other live offers
     for (const ids of chunks(kept.map((j) => j.externalId))) {
       const { data } = await db
         .from("jobs")
-        .select("external_id, fingerprint")
+        .select("external_id, fingerprint, title")
         .eq("source_id", sourceRow.id)
         .in("external_id", ids);
       for (const row of data ?? [])
-        known.set(row.external_id, row.fingerprint ?? "");
+        known.set(row.external_id, keyOf(row.fingerprint, row.title));
     }
     for (const prints of chunks([...new Set(kept.map((j) => j.fingerprint))])) {
       const { data } = await db
@@ -148,7 +152,7 @@ export async function runJobsPipeline({
       }
     }
     const fresh = kept.filter((job) => {
-      if (known.get(job.externalId) === job.fingerprint) {
+      if (known.get(job.externalId) === keyOf(job.fingerprint, job.title)) {
         stats.unchanged++;
         return false;
       }

@@ -53,6 +53,13 @@ describe("normalisation", () => {
     );
     expect(cleanTitle("COMMERCIAL TERRAIN")).toBe("Commercial terrain");
     expect(cleanTitle("<b>Comptable</b>")).toBe("Comptable");
+    expect(cleanTitle("Chargé(e) de recrutement")).toBe(
+      "Chargé(e) de recrutement",
+    );
+    expect(cleanTitle("URGENT recrutement agents logistique")).toBe(
+      "Agents logistique",
+    );
+    expect(cleanTitle("Avis de recrutement : Comptable")).toBe("Comptable");
     expect(cleanTitle("  ")).toBeNull();
   });
 

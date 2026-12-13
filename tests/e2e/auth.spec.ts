@@ -3,7 +3,14 @@ import { expect, test } from "@playwright/test";
 test.use({ viewport: { width: 390, height: 844 } });
 
 test.describe("Authentification", () => {
-  for (const path of ["/accueil", "/offres", "/profil", "/radar", "/admin"]) {
+  for (const path of [
+    "/accueil",
+    "/offres",
+    "/offres/00000000-0000-4000-8000-000000000000",
+    "/profil",
+    "/radar",
+    "/admin",
+  ]) {
     test(`${path} exige d’être connecté`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(
