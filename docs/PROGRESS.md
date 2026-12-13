@@ -185,7 +185,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Fournisseur SMS/WhatsApp et budget ?
 - Clé Resend pour le SMTP (domaine d’envoi à choisir) ?
 
-## 14 décembre 2026 · Lot 3 · CV : dépôt, lecture, analyse, questions (branche `feat/3-cv-analyse`)
+## 13 décembre 2026 · Lot 3 · CV : dépôt, lecture, analyse, questions (branche `feat/3-cv-analyse`)
 
 ### Fait
 
@@ -234,7 +234,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Valides-tu l’usage de l’API Anthropic (clé, budget mensuel) pour la vraie lecture des CV ?
 
-## 14 décembre 2026 · Lot 4 · CV refait et PDF (branche `feat/4-cv-refait-pdf`)
+## 13 décembre 2026 · Lot 4 · CV refait et PDF (branche `feat/4-cv-refait-pdf`)
 
 ### Fait
 
@@ -284,7 +284,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Le critère « CV refait en moins de 10 minutes depuis l’inscription » est tenu en démonstration. La règle « aucune information inventée sur 10 CV de test » sera vérifiée avec de vrais CV quand l’IA sera branchée. Peux-tu fournir quelques CV anonymisés ?
 
-## 15 décembre 2026 · Lot 5 · Offres : sources et pipeline (branche `feat/5-offres-pipeline`)
+## 13 décembre 2026 · Lot 5 · Offres : sources et pipeline (branche `feat/5-offres-pipeline`)
 
 ### Fait
 
@@ -341,7 +341,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Techmap : valides-tu la prise d’un accès RapidAPI (offre et prix à choisir) pour mesurer le volume ivoirien ?
 - Service d’embeddings : lequel retenir (par exemple Voyage AI, conseillé par Anthropic) ?
 
-## 16 décembre 2026 · Lot 6 · Matching, liste et détail des offres (branche `feat/6-matching-offres`)
+## 13 décembre 2026 · Lot 6 · Matching, liste et détail des offres (branche `feat/6-matching-offres`)
 
 ### Fait
 
@@ -368,7 +368,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - La démo `/demo` (CLAUDE.md §5 et lot 6) : la garde-t-on encore comme référence, ou acceptes-tu sa suppression ? Rien n’est supprimé sans ton accord écrit.
 
-## 17 décembre 2026 · Lot 7 · Agent Radar et candidatures (branche `feat/7-agent-candidatures`)
+## 13 décembre 2026 · Lot 7 · Agent Radar et candidatures (branche `feat/7-agent-candidatures`)
 
 ### Fait
 
@@ -395,7 +395,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Clé Anthropic et budget mensuel : quand veux-tu activer la vraie IA pour Radar ?
 
-## 18 décembre 2026 · Lot 8 · Quotas et paiement (branche `feat/8-quotas-paiement`)
+## 13 décembre 2026 · Lot 8 · Quotas et paiement (branche `feat/8-quotas-paiement`)
 
 ### Fait
 
@@ -427,7 +427,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Fournisseur Mobile Money : CinetPay ou un autre ? Il faut ouvrir un compte marchand (pièces de l’entreprise) pour obtenir les clés de test.
 - Grille définitive : Pass 7 jours / Mensuel (plan) ou Premium 2 000 / Pro 5 000 (charte) ?
 
-## 19 décembre 2026 · Lot 9 · Hors ligne et notifications (branche `feat/9-pwa-notifications`)
+## 13 décembre 2026 · Lot 9 · Hors ligne et notifications (branche `feat/9-pwa-notifications`)
 
 ### Fait
 
@@ -457,7 +457,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Resend : quel domaine d’envoi (il faut le domaine définitif de JobRadar) ?
 - Adresse de contact à déclarer pour les notifications (`VAPID_SUBJECT`, ex. une adresse de contact de JobRadar).
 
-## 20 décembre 2026 · Lot 10 · Back-office, sécurité, observabilité (branche `feat/10-admin-securite-prod`)
+## 13 décembre 2026 · Lot 10 · Back-office, sécurité, observabilité (branche `feat/10-admin-securite-prod`)
 
 ### Fait
 
@@ -533,3 +533,28 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 ### Limite connue
 
 - Compte partagé : un visiteur voit ce que le précédent a modifié dans la journée.
+
+## 13 décembre 2026 · M0 · Corrections et dette visible (branche `feat/m0-corrections`)
+
+Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_CONSTRUIRE.md` (modules M0 à M13).
+
+### Fait
+
+- **B1** : le titre de l’accueil compte exactement les cartes affichées dessous (« 3 offres pour toi aujourd’hui », ou « 3 nouvelles offres pour toi » si aucune n’a été ouverte). Fonction `dashboardHeadline`, testée.
+- **B2** : une même offre (même titre + même entreprise) publiée dans plusieurs villes s’affiche en une seule carte : « 2 villes : Abobo, Korhogo », avec le meilleur score. Accueil et liste des offres. La base n’est pas modifiée (`groupSameOffers`, testée).
+- **B3** : cloche de notifications sur l’accueil (téléphone et ordinateur) → nouvelle page `/notifications` (état vide pour l’instant ; remplie au module M6). Pastille de non-lues prête dans le composant.
+- **B6** : les titres du journal datés du 14 au 20 décembre (dans le futur) sont ramenés au 13 décembre 2026, date réelle des lots 3 à 10. Les noms des fichiers de migration (`20261214…` à `20261221…`) restent tels quels : ils sont déjà appliqués en dev et en production, les renommer casserait l’historique des migrations.
+- **B7** : le bouton « Demander à Radar » est masqué sur les écrans qui ont déjà leur action principale en bas (détail d’offre, préparation et suivi d’une candidature, chat, pass, onboarding). Règle `hideFab`, testée.
+
+### B8 · Branches et PR non fusionnées (rien n’est supprimé sans accord)
+
+| Branche | PR | Contenu | Proposition |
+| --- | --- | --- | --- |
+| `design/services-premium-20261212` | #5 (brouillon) | page `/services` de Codex (récit en 3 temps « opportunités / candidatures / le prochain pas ») | reprendre les idées dans l’accueil enrichi (M11), puis fermer |
+| `feat/1-frontend-foundation` | #2 (brouillon) | socle front Codex, remplacé par les lots 1 à 10 | fermer |
+| `feat/1-public-home-pwa` | #3 (brouillon) | accueil public Codex, remplacé par le lot 1 | fermer |
+| `refonte-v3` | — | ancienne « V3 » importée avant les lots | garder comme archive ou supprimer, au choix du responsable |
+
+### Points ouverts
+
+- Les maquettes des modules (`m00-…` à `m12-…`, `planche-modules.png`) ne sont pas sur ce poste : le cahier les place dans `/mnt/project-files/jobradar/maquettes/modules/`. À déposer dans `docs/design/maquettes/modules/` pour les comparaisons des modules suivants.

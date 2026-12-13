@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Check, TriangleAlert } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
 import { ScoreRing } from "@/components/ui/ScoreRing";
-import { publishedLabel, salaryLabel, shortCity } from "@/lib/jobs/display";
+import { publishedLabel, salaryLabel } from "@/lib/jobs/display";
+import { citiesLabel } from "@/lib/matching/group";
 import type { JobCard as JobCardData } from "@/lib/matching/queries";
 import { cn } from "@/lib/ui/cn";
 import { CompanyBadge } from "./CompanyBadge";
@@ -15,7 +16,7 @@ export function JobCard({
   job: JobCardData;
   index?: number;
 }) {
-  const where = [job.company ?? "Recruteur non identifié", shortCity(job.city)]
+  const where = [job.company ?? "Recruteur non identifié", citiesLabel(job)]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -36,7 +37,7 @@ export function JobCard({
             <h3 className="font-display text-lg leading-snug font-bold text-navy">
               {job.title}
             </h3>
-            <p className="truncate text-sm text-muted">{where}</p>
+            <p className="text-sm text-muted">{where}</p>
           </div>
           {job.isSuspicious ? (
             <Chip tone="danger" className="shrink-0">
@@ -92,7 +93,7 @@ export function JobCard({
 
 /** Compact version for the dashboard (maquette 7). */
 export function JobRow({ job }: { job: JobCardData }) {
-  const meta = [job.company, shortCity(job.city), job.contractType]
+  const meta = [job.company, citiesLabel(job), job.contractType]
     .filter(Boolean)
     .join(" · ");
   return (
