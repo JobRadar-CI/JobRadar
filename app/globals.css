@@ -32,9 +32,12 @@
   --animate-rise: rise 240ms var(--ease-soft) both;
   --animate-sweep: sweep 1.6s linear infinite;
 
+  /* Starts at 0.01, not 0: browsers do not count fully transparent content as
+     painted, so pages whose whole content slides in (sign-in, sign-up) would
+     report no first contentful paint. Visually identical. */
   @keyframes page-in {
     from {
-      opacity: 0;
+      opacity: 0.01;
       transform: translateX(12px);
     }
     to {
