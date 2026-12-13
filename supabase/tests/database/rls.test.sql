@@ -185,7 +185,7 @@ insert into public.jobs (id, source_id, external_id, title, demo_only)
 values ('66666666-6666-4666-8666-666666666666', '33333333-3333-4333-8333-333333333333', 'demo-1', 'Offre de démonstration', true);
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
-select is((select count(*)::int from public.jobs where demo_only), 1, 'the demo account sees the demo offers');
+select ok(exists (select 1 from public.jobs where id = '66666666-6666-4666-8666-666666666666'), 'the demo account sees the demo offers');
 select throws_ok($$ select public.delete_my_account() $$, '42501', null, 'the demo account cannot be deleted by a visitor');
 select throws_ok($$ select * from public.start_payment('week', 'demo', 'wave') $$, '42501', null, 'the demo account cannot pay');
 select throws_ok($$ update public.profiles set is_demo = false where user_id = '22222222-2222-4222-8222-222222222222' $$,

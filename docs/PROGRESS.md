@@ -578,3 +578,8 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Grille de prix définitive (Annexe B, question 1) : il suffira de modifier la table `plans` (M10 ajoutera l’écran d’administration).
 - La liste d’attente sera visible et exportable dans le back-office au module M10.
 - Comparaison côte à côte avec la maquette `m01-*` : à faire quand les maquettes des modules seront dans le dépôt.
+
+## 14 décembre 2026 · M1 en production
+
+- Migration `20261222000000_m1_passes.sql` appliquée en production, PR #21 fusionnée. Page des pass vérifiée en ligne : page complète, « Me prévenir à l’ouverture », compte démo bloqué avec message clair.
+- Tests RLS en production : 58/59 au premier passage. Le test « le compte démo voit les offres de démo » comptait toutes les offres fictives (31 en production, où les vraies offres de démo existent) au lieu de vérifier l’offre du test : corrigé (branche `fix/rls-test-demo-offers`). Aucun problème d’accès : les vrais utilisateurs ne voient toujours aucune offre fictive.
