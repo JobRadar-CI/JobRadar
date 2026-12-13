@@ -113,6 +113,30 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Les écrans sans maquette (connexion, profil, filtres, détail de candidature, pages légales, états, admin, versions ordinateur) sont dérivés de la planche ; liste dans `docs/design/maquettes/README.md`, validation au fil des PR.
 - La planche (s13) montre Gratuit / Pass 7 jours 1 000 FCFA / Pass Mensuel 3 000 FCFA, cohérent avec les valeurs provisoires du §12. Grille définitive toujours à confirmer.
 
+## 13 décembre 2026 · Lot 1 · Design system et squelette (branche `feat/1-design-system`)
+
+### Fait
+
+- Tailwind CSS v4 + tokens §6 (`app/globals.css`), polices Poppins (700–900) et Inter via `next/font`.
+- Logo radar en SVG clair et sombre (`public/brand/`), favicon, icône Apple, icônes PWA 192/512 + maskable.
+- Primitives `components/ui/` : `Button`/`ButtonLink` (taille `compact` pour deux pilules côte à côte), `Card`, `Chip`, `ScoreRing` (remplissage animé), `Input`, `OtpInput`, `TabBar`, `Fab`, `Stepper`, `Skeleton`, `Toast`, `EmptyState`. Inventaire visuel sur `/kit` (non indexé).
+- Accueil public fidèle à la maquette 1 : bandeau d’installation (`beforeinstallprompt` Android, instructions iPhone), en-tête, accroche, deux actions, conversation Radar en cascade. Mise en page deux colonnes sur ordinateur.
+- Layouts `(public)` et `(app)` : barre d’onglets en bas sur téléphone, rail latéral dès 1024 px, bouton « Demander à Radar ». Pages d’attente pour inscription, connexion, recruteurs, accueil, offres, candidatures, profil, radar.
+- Manifest (`app/manifest.ts`) et service worker minimal (`public/sw.js`, enregistré en production). Le cache hors ligne arrive au lot 9.
+- Animations CSS 150–250 ms, transitions de page (glissement + View Transitions entre documents), toutes neutralisées par `prefers-reduced-motion`.
+- Tests : Vitest (score, manifeste), Playwright 390 px (accroche, cibles 44 px, absence de défilement horizontal, manifeste, réduction des animations, barre d’onglets).
+- `/` sert désormais le nouvel accueil ; la démo reste sur `/demo`. Le composant `Prototype` (ancienne démo sur `/`) est retiré.
+
+### Décisions
+
+- Petit texte vert : nouveau token `--color-mint-700` (#0B7F5D, 5:1 sur blanc) car `--mint-600` n’atteint que 3,4:1 (AA impossible sous 24 px). `--mint-600` reste utilisé pour les grands titres (« Radar »).
+- Corps de texte gardé à 16 px (accessibilité) même si la maquette est plus dense.
+- Les PR #2 et #3 de Codex sont remplacées par ce lot : le commit « landing et PWA » de la PR #3 est vide sur GitHub (le travail est resté dans la copie locale de Codex). Leur fermeture est à décider par le responsable.
+
+### Reste à faire
+
+- Vérifier l’installation sur un vrai téléphone Android et mesurer le JS du premier chargement (budget 200 Ko) sur l’aperçu Vercel.
+
 ### Questions
 
 - Le brief du 13/12 demande de fusionner chaque lot une fois vert et de déployer en production, alors que la §0 de `CLAUDE.md` exige une autorisation explicite pour toute fusion qui touche la production. Tant que la §0 n’est pas modifiée, chaque fusion sur `main` est soumise au responsable.
