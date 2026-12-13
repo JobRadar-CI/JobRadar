@@ -1,124 +1,162 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import {
+  Bell,
+  ChevronRight,
+  CircleHelp,
+  CreditCard,
+  FileText,
+  Search,
+  ShieldCheck,
+  UserRound,
+  WifiOff,
+  type LucideIcon,
+} from "lucide-react";
 import { SignOutButton } from "@/components/features/auth/SignOutButton";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
-import {
-  DeleteAccount,
-  ProfileForm,
-} from "@/components/features/profile/ProfileForms";
+import { Avatar, CompletenessBar } from "@/components/features/profile/Avatar";
 import { Card } from "@/components/ui/Card";
-import { isDemoEmail } from "@/lib/demo/config";
-import { createClient } from "@/lib/supabase/server";
+import { userSession } from "@/lib/applications/queries";
+import { COMPLETE_ENOUGH } from "@/lib/profile/completeness";
+import { getProfileOverview } from "@/lib/profile/queries";
 
 export const metadata: Metadata = { title: "Profil" };
 
-export default async function ProfilePage() {
-  const supabase = await createClient();
-  if (!supabase) redirect("/connexion?next=/profil");
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId) redirect("/connexion?next=/profil");
+type Item = { href: string; label: string; hint: string; icon: LucideIcon };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, city, phone")
-    .eq("user_id", userId)
-    .maybeSingle();
-  const email =
-    typeof claims.claims.email === "string" ? claims.claims.email : null;
-  const demo = isDemoEmail(email);
-  const firstName = profile?.full_name?.split(" ")[0];
+const ITEMS: Item[] = [
+  {
+    href: "/profil/recherche",
+    label: "Ma recherche",
+    hint: "Postes, contrats, villes, salaire, disponibilité",
+    icon: Search,
+  },
+  {
+    href: "/profil/informations",
+    label: "Mes informations",
+    hint: "Nom, téléphone, ville, photo",
+    icon: UserRound,
+  },
+  {
+    href: "/onboarding/cv-refait",
+    label: "Mon CV",
+    hint: "Le relire, le modifier, le télécharger",
+    icon: FileText,
+  },
+  {
+    href: "/profil/abonnement",
+    label: "Mon abonnement",
+    hint: "Gratuit ou pass, et ce que tu as utilisé",
+    icon: CreditCard,
+  },
+  {
+    href: "/profil/notifications",
+    label: "Notifications",
+    hint: "Nouvelles offres et rappels de relance",
+    icon: Bell,
+  },
+  {
+    href: "/profil/confidentialite",
+    label: "Confidentialité",
+    hint: "Analyse par Radar, visibilité, tes données",
+    icon: ShieldCheck,
+  },
+  {
+    href: "/hors-ligne",
+    label: "Hors ligne",
+    hint: "Tes offres gardées et ton CV, même sans réseau",
+    icon: WifiOff,
+  },
+  {
+    href: "/radar",
+    label: "Aide",
+    hint: "Une question ? Demande à Radar",
+    icon: CircleHelp,
+  },
+];
+
+export default async function ProfilePage() {
+  const s = await userSession();
+  if (!s) redirect("/connexion?next=/profil");
+  const { profile, completeness, avatarUrl } = await getProfileOverview(
+    s.db,
+    s.userId,
+  );
+  const roles = profile?.target_roles?.length
+    ? profile.target_roles
+    : profile?.target_role
+      ? [profile.target_role]
+      : [];
+  const next = completeness.missing[0];
 
   return (
     <>
       <ScreenHeader title="Ton profil" backHref="/accueil" />
-      <div className="flex flex-col gap-5 px-4 pt-5 pb-8">
-        <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-mint-700 uppercase">
-            Mon compte
-          </p>
-          <h2 className="font-display text-2xl font-extrabold text-navy">
-            {firstName ? `Salut ${firstName} 👋` : "Salut 👋"}
-          </h2>
-          <p className="text-muted">{email ?? profile?.phone}</p>
-        </div>
-
-        <Card>
-          <h3 className="mb-3 font-display text-lg font-bold text-navy">
-            Mes informations
-          </h3>
-          <ProfileForm
-            fullName={profile?.full_name ?? ""}
-            city={profile?.city ?? ""}
-          />
+      <div className="flex flex-col gap-5 px-4 pt-5 pb-8 lg:grid lg:grid-cols-[minmax(0,380px)_1fr] lg:items-start lg:gap-8 lg:px-8">
+        <Card className="flex flex-col gap-4 lg:sticky lg:top-20">
+          <div className="flex items-center gap-4">
+            <Avatar name={profile?.full_name} url={avatarUrl} size={64} />
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-extrabold text-navy">
+                {profile?.full_name || "Ton profil"}
+              </h2>
+              <p className="text-muted">
+                {roles.length ? roles.join(" · ") : "Poste visé à préciser"}
+              </p>
+            </div>
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm font-semibold text-navy">
+              Profil complété
+            </p>
+            <CompletenessBar percent={completeness.percent} />
+            {next ? (
+              <p className="mt-2 text-sm text-muted">
+                {completeness.percent < COMPLETE_ENOUGH
+                  ? "Complète ta recherche pour des offres plus justes. Prochaine étape : "
+                  : "Encore un détail : "}
+                <Link
+                  href={next.href}
+                  className="font-semibold text-blue underline"
+                >
+                  {next.label}
+                </Link>
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-mint-700">
+                Ton profil est complet : Radar te propose les offres les plus
+                justes.
+              </p>
+            )}
+          </div>
         </Card>
 
-        <nav aria-label="Mon espace" className="flex flex-col gap-2">
-          {[
-            {
-              href: "/profil/abonnement",
-              label: "Mon abonnement",
-              hint: "Gratuit ou pass, et ce que tu as utilisé",
-            },
-            {
-              href: "/onboarding/cv-refait",
-              label: "Mon CV",
-              hint: "Le relire, le modifier, le télécharger",
-            },
-            {
-              href: "/candidatures",
-              label: "Mes candidatures",
-              hint: "Suivi et relances",
-            },
-            {
-              href: "/profil/notifications",
-              label: "Notifications",
-              hint: "Nouvelles offres et rappels de relance",
-            },
-            {
-              href: "/hors-ligne",
-              label: "Hors ligne",
-              hint: "Tes offres gardées et ton CV, même sans réseau",
-            },
-          ].map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-line bg-white px-4 py-3 hover:border-navy"
-            >
-              <span>
-                <span className="block font-bold text-navy">{item.label}</span>
-                <span className="block text-sm text-muted">{item.hint}</span>
-              </span>
-              <ChevronRight
-                aria-hidden="true"
-                size={20}
-                className="text-muted"
-              />
-            </Link>
-          ))}
-        </nav>
-
-        <a
-          href="/api/account/export"
-          download
-          className="flex min-h-12 items-center justify-center rounded-full border-2 border-navy px-6 font-bold text-navy"
-        >
-          Télécharger mes données
-        </a>
-
-        <SignOutButton />
-
-        {demo ? (
-          <p className="text-center text-sm text-muted">
-            Le compte démo ne peut pas être supprimé : il est remis à zéro
-            chaque nuit.
-          </p>
-        ) : (
-          <DeleteAccount />
-        )}
+        <div className="flex flex-col gap-5">
+          <nav aria-label="Mon espace" className="grid gap-2 md:grid-cols-2">
+            {ITEMS.map(({ href, label, hint, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-white px-4 py-3 hover:border-navy"
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-bg text-navy">
+                  <Icon aria-hidden="true" size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold text-navy">{label}</span>
+                  <span className="block text-sm text-muted">{hint}</span>
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  size={20}
+                  className="text-muted"
+                />
+              </Link>
+            ))}
+          </nav>
+          <SignOutButton />
+        </div>
       </div>
     </>
   );

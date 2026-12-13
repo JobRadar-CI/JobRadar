@@ -21,7 +21,9 @@ export async function loadMatchInputs(db: Db, userId: string) {
   const [{ data: account }, { data: cvs }] = await Promise.all([
     db
       .from("profiles")
-      .select("city, mobility, target_role, years_experience")
+      .select(
+        "city, mobility, target_role, target_roles, contract_types, years_experience",
+      )
       .eq("user_id", userId)
       .maybeSingle(),
     db
@@ -50,6 +52,8 @@ export async function loadMatchInputs(db: Db, userId: string) {
         city: account?.city ?? null,
         mobility: account?.mobility ?? null,
         targetRole: account?.target_role ?? null,
+        targetRoles: account?.target_roles ?? [],
+        contracts: account?.contract_types ?? [],
         yearsExperience: account?.years_experience ?? null,
       },
       answers,
@@ -118,7 +122,10 @@ export async function refreshMatches(
     ]);
     const { error: embedError } = await db
       .from("profiles")
-      .update({ embedding: toPgVector(vector!) })
+      .update({
+        embedding: toPgVector(vector!),
+        matches_refreshed_at: now.toISOString(),
+      })
       .eq("user_id", userId);
     if (embedError)
       throw new Error(

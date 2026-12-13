@@ -7,7 +7,6 @@ import { isPhoneAuthEnabled } from "@/lib/supabase/env";
 import {
   emailSchema,
   normalizeIvorianPhone,
-  profileSchema,
   requestCodeSchema,
   safeNextPath,
   verifyCodeSchema,
@@ -163,30 +162,6 @@ export type ProfileState = {
   status: "idle" | "saved" | "error";
   message?: string;
 };
-
-export async function updateProfile(
-  _prev: ProfileState,
-  formData: FormData,
-): Promise<ProfileState> {
-  const parsed = profileSchema.safeParse({
-    fullName: formData.get("fullName"),
-    city: formData.get("city") || undefined,
-  });
-  if (!parsed.success)
-    return { status: "error", message: parsed.error.issues[0]?.message };
-  const supabase = await createClient();
-  if (!supabase) return { status: "error", message: "Service indisponible." };
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub;
-  if (!userId) redirect("/connexion?next=/profil");
-  const { error } = await supabase
-    .from("profiles")
-    .update({ full_name: parsed.data.fullName, city: parsed.data.city ?? null })
-    .eq("user_id", userId);
-  if (error)
-    return { status: "error", message: "Enregistrement impossible. Réessaie." };
-  return { status: "saved", message: "Profil enregistré" };
-}
 
 /** Deletes the CV files, then the account (every personal row cascades). */
 export async function deleteAccount(): Promise<ProfileState> {

@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(64);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -91,6 +91,19 @@ select throws_ok(
 select lives_ok(
   $$ update public.profiles set full_name = 'Koffi Y.', city = 'Bouaké' $$,
   'a user can edit his own profile fields');
+select lives_ok(
+  $$ update public.profiles set target_roles = '{Comptable,Caissier}', contract_types = '{CDI,Stage}',
+       mobility = 'cote_ivoire', remote_ok = true, salary_expectation_fcfa = 200000, salary_max_fcfa = 300000,
+       availability = 'date', available_from = '2027-01-15', education_level = 'bac2', phone = '+2250708123456',
+       avatar_path = '22222222-2222-4222-8222-222222222222/avatar-1.jpg', consent_visibility = true $$,
+  'a user can edit his search preferences');
+select throws_ok(
+  $$ update public.profiles set mobility = 'partout' $$,
+  '23514', null, 'mobility only takes the listed choices');
+select throws_ok(
+  $$ update public.profiles set target_roles = '{a,b,c,d}' $$,
+  '23514', null, 'at most 3 target roles');
+update public.profiles set target_roles = '{Pirate}' where user_id = '11111111-1111-4111-8111-111111111111';
 select is_empty($$ select 1 from public.job_matches $$, 'Koffi cannot see Aya''s matches');
 select is_empty(
   $$ select * from public.match_jobs('11111111-1111-4111-8111-111111111111', 10) $$,
@@ -160,6 +173,11 @@ select throws_ok(
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select is((select notes from public.applications limit 1), null, 'Aya''s application was not modified by Koffi');
 select is_empty($$ select 1 from public.payment_waitlist $$, 'Aya cannot see Koffi''s waiting list entry');
+select is_empty(
+  $$ select target_roles, salary_expectation_fcfa from public.profiles where user_id = '22222222-2222-4222-8222-222222222222' $$,
+  'Aya cannot read Koffi''s search preferences');
+select is((select cardinality(target_roles) from public.profiles where user_id = '11111111-1111-4111-8111-111111111111'),
+  0, 'Koffi could not change Aya''s search preferences');
 select is((select count(*)::int from public.messages), 1, 'Aya reads her own messages');
 select ok(
   exists (select 1 from public.match_jobs('11111111-1111-4111-8111-111111111111', 200)

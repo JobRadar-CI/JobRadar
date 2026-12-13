@@ -583,3 +583,20 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 - Migration `20261222000000_m1_passes.sql` appliquée en production, PR #21 fusionnée. Page des pass vérifiée en ligne : page complète, « Me prévenir à l’ouverture », compte démo bloqué avec message clair.
 - Tests RLS en production : 58/59 au premier passage. Le test « le compte démo voit les offres de démo » comptait toutes les offres fictives (31 en production, où les vraies offres de démo existent) au lieu de vérifier l’offre du test : corrigé (branche `fix/rls-test-demo-offers`). Aucun problème d’accès : les vrais utilisateurs ne voient toujours aucune offre fictive.
+
+## 14 décembre 2026 · M2 · Profil complet et préférences de recherche
+
+**Fait (branche `feat/m2-profil`)**
+- `/profil` en sections : en-tête (photo ou initiales, nom, postes visés, profil complété en %), Ma recherche, Mes informations, Mon CV, Mon abonnement, Notifications, Confidentialité, Hors ligne, Aide (renvoie vers Radar en attendant M11), déconnexion. Deux colonnes sur ordinateur.
+- `/profil/recherche` : jusqu’à 3 postes (suggestions de métiers), contrats (CDI, CDD, Stage, Freelance, Intérim), ville + mobilité (ma commune / tout Abidjan / toute la Côte d’Ivoire / étranger), télétravail, fourchette de salaire, disponibilité (immédiate, 1 mois, date), niveau d’études, années d’expérience.
+- `/profil/informations` : nom, téléphone (+225, E.164), e-mail en lecture seule, ville, photo facultative (réduite à 400 px dans le navigateur, bucket privé `cv`, lien signé 10 min).
+- `/profil/confidentialite` : accord pour l’analyse IA (date, retrait = plus aucune nouvelle analyse), visibilité recruteurs (`consent_visibility`, pour M5), export et suppression du compte (déplacés ici).
+- Jauge de complétude sur l’accueil sous 80 %. 10 éléments à 10 % (la photo ne compte pas).
+- Matching : postes, contrats et mobilité lus depuis le profil ; « ma commune » note moins une autre commune d’Abidjan. Recalcul au plus une fois par minute après une modification (`matches_refreshed_at`, `prefs_updated_at`).
+- Validation zod partagée `lib/validation/profile.ts`. Les formulaires gardent la saisie après une erreur.
+- Migration `20261223000000_m2_profile.sql` (dev) ; tests RLS 64/64. Compte démo : profil à 90 % (pas de téléphone), modifications refusées avec message clair.
+- Vérifié en navigateur sur dev (390 px et 1440 px) : passer la ville d’Abidjan à Bouaké fait bouger 8 scores sur 10.
+
+**Reste / questions**
+- Le test « changer la ville fait bouger les scores » tourne en local contre dev (la CI n’a pas de base Supabase) ; couvert aussi en test unitaire.
+- Liste des métiers suggérés à enrichir avec le responsable.
