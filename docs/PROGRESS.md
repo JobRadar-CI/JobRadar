@@ -184,3 +184,52 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Fournisseur SMS/WhatsApp et budget ?
 - Clé Resend pour le SMTP (domaine d’envoi à choisir) ?
+
+## 14 décembre 2026 · Lot 3 · CV : dépôt, lecture, analyse, questions (branche `feat/3-cv-analyse`)
+
+### Fait
+
+- Écrans fidèles aux maquettes 3, 4 et 5, dans un parcours sans barre d’onglets (`app/onboarding/`) :
+  - `/onboarding/cv` (maquette 3) : envoi d’un fichier avec vraie barre de progression, bouton « Photo du CV » qui ouvre l’appareil photo, bouton « Depuis WhatsApp », consentement à l’analyse si absent, et « Pas de CV ? » qui démarre 8 questions ;
+  - `/onboarding/analyse` (maquette 4) : anneau de score, verdict, points forts, points à améliorer, score visé ;
+  - `/onboarding/questions` (maquette 5) : une question à la fois, réponses rapides ou texte libre, « Pourquoi je demande ? », « Passer », réponses enregistrées au fur et à mesure ;
+  - `/onboarding/cv-refait` : récapitulatif des réponses, en attendant le CV refait du lot 4.
+- Après l’inscription, l’utilisateur arrive directement sur le dépôt du CV.
+- `POST /api/cv` (Node) :
+  - vérifie la session et le consentement ;
+  - refuse plus de 5 Mo ;
+  - reconnaît le **vrai type du fichier par son contenu** (PDF, DOCX, JPG, PNG) ;
+  - range le fichier dans le bucket privé `cv/{user_id}/` avec la session de l’utilisateur ;
+  - extrait le texte (`pdf-parse`, `mammoth`) ;
+  - enregistre le profil structuré, le score et l’analyse dans `cv_documents`.
+- `lib/cv/` :
+  - schéma zod `CvProfile` et `CvAnalysis` ;
+  - lecteur de CV français à base de règles (identité, postes, dates, diplômes, compétences, langues) ;
+  - score sur 100 avec 7 critères explicites (profil en tête, résultats chiffrés, longueur, dates cohérentes, compétences, coordonnées, lisibilité ATS) ;
+  - détection des trous de plus de 6 mois ;
+  - **5 à 8 questions ciblées** selon ce qui manque (chiffres par poste, trous, poste visé, outils, langues, disponibilité, ville, salaire).
+- Migration `20261214000000_cv_analysis.sql` (colonnes `analysis`, `answers`, `analyzed_at`) appliquée sur `jobradar-dev`. Tests RLS toujours verts.
+- Vérifié en local avec un compte de test sur `jobradar-dev` (`radar-test@jobradar-dev.test`) et un vrai CV PDF :
+  - envoi, lecture, score 56/100, 6 questions ;
+  - réponses enregistrées en base.
+- Tests :
+  - Vitest : dates, lecture du CV (dont « rien d’inventé »), score, questions, reconnaissance des fichiers ;
+  - Playwright : accès protégés, envoi refusé sans session.
+
+### Décisions
+
+- **Adaptateur de démonstration** (`lib/cv/extractor.ts`) : la lecture se fait par règles, sans appel à une IA ni dépense. L’adaptateur Anthropic (sorties structurées, vision pour les photos) se branchera sur la même interface après validation du fournisseur et du budget.
+- Les **photos** et les **PDF scannés** sont acceptés et rangés, mais pas encore lus : l’utilisateur passe alors aux 8 questions pour construire son CV.
+- Le score et les questions sont calculés par notre code et non par l’IA, ce qui les rend prévisibles et testables. L’IA améliorera plus tard la lecture et la formulation.
+- Les réponses sont gardées à part (`cv_documents.answers`) : ce sont les seules informations nouvelles que Radar pourra utiliser pour refaire le CV au lot 4.
+
+### Reste à faire
+
+- Adaptateur Anthropic : lecture plus fine, photos, questions reformulées. **À valider : clé API et budget.**
+- Partage direct depuis WhatsApp (Web Share Target), prévu au lot 9 avec le service worker.
+- Limitation de débit sur l’envoi : lot 10.
+- Advisor Supabase « protection des mots de passe divulgués » : sans objet (connexion sans mot de passe), et réservé aux offres payantes.
+
+### Questions
+
+- Valides-tu l’usage de l’API Anthropic (clé, budget mensuel) pour la vraie lecture des CV ?

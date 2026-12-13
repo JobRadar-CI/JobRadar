@@ -130,6 +130,9 @@ export type Database = {
       };
       cv_documents: {
         Row: {
+          analysis: Json | null;
+          analyzed_at: string | null;
+          answers: NonNullable<Json>;
           created_at: string;
           extracted_text: string | null;
           id: string;
@@ -146,6 +149,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          analysis?: Json | null;
+          analyzed_at?: string | null;
+          answers?: NonNullable<Json>;
           created_at?: string;
           extracted_text?: string | null;
           id?: string;
@@ -161,6 +167,9 @@ export type Database = {
           version?: number;
         };
         Update: {
+          analysis?: Json | null;
+          analyzed_at?: string | null;
+          answers?: NonNullable<Json>;
           created_at?: string;
           extracted_text?: string | null;
           id?: string;
