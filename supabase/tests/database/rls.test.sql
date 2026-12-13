@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(44);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -43,6 +43,9 @@ update public.jobs set expires_at = now() + interval '1 day',
 update public.profiles set embedding = array_fill(0.03125::real, array[1024])::extensions.vector
   where user_id = '11111111-1111-4111-8111-111111111111';
 
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values
+  ('11111111-1111-4111-8111-111111111111', 'https://push.example.test/aya', repeat('p', 40), repeat('a', 16));
+
 -- ── As Koffi ──
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
@@ -54,6 +57,11 @@ select is_empty($$ select 1 from public.saved_jobs $$, 'Koffi cannot see Aya''s 
 select is_empty($$ select 1 from public.conversations $$, 'Koffi cannot see Aya''s conversations');
 select is_empty($$ select 1 from public.messages $$, 'Koffi cannot see Aya''s messages');
 select is_empty($$ select 1 from public.payments $$, 'Koffi cannot see Aya''s payments');
+select is_empty($$ select 1 from public.push_subscriptions $$, 'Koffi cannot see Aya''s notification devices');
+select throws_ok(
+  $$ insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+     values ('11111111-1111-4111-8111-111111111111', 'https://push.example.test/k', repeat('p', 40), repeat('a', 16)) $$,
+  '42501', null, 'Koffi cannot register a device for Aya');
 select is(
   (select count(*)::int from public.jobs where id = '44444444-4444-4444-8444-444444444444'),
   1, 'signed-in users can read the job catalogue');

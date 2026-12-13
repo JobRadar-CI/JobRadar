@@ -17,6 +17,24 @@ const nextConfig: NextConfig = {
       "./node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff",
     ],
   },
+  // The service worker must always be fetched fresh, or phones keep an old version.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=utf-8",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

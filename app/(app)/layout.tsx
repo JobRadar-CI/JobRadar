@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OfflineSync } from "@/components/features/pwa/OfflineSync";
 import { Fab } from "@/components/ui/Fab";
 import { TabBar } from "@/components/ui/TabBar";
 
@@ -6,6 +7,7 @@ import { TabBar } from "@/components/ui/TabBar";
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:pl-60">
+      <OfflineSync />
       <main className="mx-auto w-full max-w-5xl animate-page-in pb-40 lg:pb-12">
         {children}
       </main>

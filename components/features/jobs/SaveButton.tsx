@@ -3,7 +3,9 @@
 import { Heart } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { useToast } from "@/components/ui/Toast";
+import { OFFLINE_REFRESH_EVENT } from "@/components/features/pwa/OfflineSync";
 import { setJobSaved } from "@/lib/matching/actions";
+import { idbAvailable, queuePush } from "@/lib/offline/idb";
 import { cn } from "@/lib/ui/cn";
 
 /** Favourite toggle: shown at once (optimistic), then saved on the server (CLAUDE.md §20). */
@@ -26,14 +28,27 @@ export function SaveButton({
     startTransition(async () => {
       const next = variant === "later" ? true : !optimistic;
       setOptimistic(next);
+      // Without network: kept on the phone and sent as soon as the network is back.
+      if (!navigator.onLine && idbAvailable()) {
+        await queuePush({
+          kind: "save-job",
+          jobId,
+          saved: next,
+          at: Date.now(),
+        });
+        toast("Pas de réseau : ce sera enregistré dès ton retour en ligne.");
+        return;
+      }
       const result = await setJobSaved(jobId, next);
       if (!result.ok) toast(result.message, "error");
-      else
+      else {
+        window.dispatchEvent(new Event(OFFLINE_REFRESH_EVENT));
         toast(
           next
             ? "Offre gardée dans tes favoris"
             : "Offre retirée de tes favoris",
         );
+      }
     });
 
   if (variant === "later") {

@@ -426,3 +426,33 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Fournisseur Mobile Money : CinetPay ou un autre ? Il faut ouvrir un compte marchand (pièces de l’entreprise) pour obtenir les clés de test.
 - Grille définitive : Pass 7 jours / Mensuel (plan) ou Premium 2 000 / Pro 5 000 (charte) ?
+
+## 19 décembre 2026 · Lot 9 · Hors ligne et notifications (branche `feat/9-pwa-notifications`)
+
+### Fait
+
+- Migration `20261219000000_notifications.sql`, appliquée sur **jobradar-dev** ; tests RLS 44/44 (personne ne voit ni n’inscrit l’appareil d’un autre). Table `push_subscriptions`, préférences dans `profiles` (`notify_new_jobs`, `notify_reminders`, `notify_email`), marqueurs `job_matches.notified_at` et `applications.reminded_at`, tâche planifiée toutes les heures de 7 h 15 à 20 h 15 (jamais la nuit).
+- Service worker écrit à la main (`public/sw.js`) : fichiers statiques en cache, pages « réseau d’abord » avec repli sur la page `/hors-ligne`. Aucune page connectée n’est mise en cache.
+- Hors ligne : les offres gardées et le dernier CV sont copiés dans IndexedDB (route `/api/offline`), rafraîchis à l’ouverture et après chaque favori. La page `/hors-ligne` les affiche sans réseau. Bandeau discret « Tu es hors ligne ». Un favori touché sans réseau est mis en file d’attente et envoyé au retour du réseau. La déconnexion efface la copie et désinscrit l’appareil.
+- Notifications Web Push : écran `/profil/notifications` (consentement explicite, test, désactivation, cas iPhone et navigateur bloqué), une notification au plus par type et par passage : nouvelle offre à 90 % et plus, rappel de relance (ouvre Radar sur la bonne candidature).
+- E-mails : interface `EmailSender` et expéditeur de démonstration (n’envoie rien) ; l’option e-mail est affichée « bientôt disponible ».
+- Vérifié dans un vrai navigateur (Edge) : notification de test reçue ; la tâche planifiée envoie « Nouvelle offre à 92 % pour toi », puis rien au passage suivant ; en mode avion, `/offres` affiche la page hors ligne avec l’offre gardée et le CV ; à la déconnexion, la copie est effacée.
+- Tests : Vitest 151, Playwright (page hors ligne, routes protégées, service worker sans cache).
+
+### Décisions
+
+- Dépendance serveur `web-push` (standard du chiffrement Web Push) : rien n’est ajouté au JavaScript envoyé au téléphone.
+- Les services de notification (Google, Mozilla, Apple) sont gratuits et sans compte : il suffit d’une paire de clés VAPID.
+- Pas de PDF du CV hors ligne : le contenu du CV est lisible, le téléchargement du PDF demande le réseau.
+- Une offre ou un rappel déjà examiné est marqué même si la personne a coupé ce type de notification, pour éviter une avalanche quand elle le réactive.
+
+### Reste à faire
+
+- Créer les clés VAPID et les variables `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` dans Vercel (Preview, puis Production avec accord).
+- Adaptateur Resend (clé, domaine d’envoi vérifié, lecture de la documentation officielle).
+- Mise à jour possible de `web-push` en 4.x (avertissement Node `url.parse` sans effet sur le fonctionnement).
+
+### Questions
+
+- Resend : quel domaine d’envoi (il faut le domaine définitif de JobRadar) ?
+- Adresse de contact à déclarer pour les notifications (`VAPID_SUBJECT`, ex. une adresse de contact de JobRadar).

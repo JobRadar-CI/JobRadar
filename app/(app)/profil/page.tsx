@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, LogOut } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { SignOutButton } from "@/components/features/auth/SignOutButton";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import {
   DeleteAccount,
   ProfileForm,
 } from "@/components/features/profile/ProfileForms";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { signOut } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Profil" };
@@ -71,6 +70,16 @@ export default async function ProfilePage() {
               label: "Mes candidatures",
               hint: "Suivi et relances",
             },
+            {
+              href: "/profil/notifications",
+              label: "Notifications",
+              hint: "Nouvelles offres et rappels de relance",
+            },
+            {
+              href: "/hors-ligne",
+              label: "Hors ligne",
+              hint: "Tes offres gardées et ton CV, même sans réseau",
+            },
           ].map((item) => (
             <Link
               key={item.href}
@@ -90,11 +99,7 @@ export default async function ProfilePage() {
           ))}
         </nav>
 
-        <form action={signOut}>
-          <Button type="submit" variant="secondary" block>
-            <LogOut aria-hidden="true" size={18} /> Me déconnecter
-          </Button>
-        </form>
+        <SignOutButton />
 
         <DeleteAccount />
       </div>
