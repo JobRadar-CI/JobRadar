@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { demoAgent } from "@/lib/agent/demo";
 import { checkQuota } from "@/lib/payments/billing";
+import { RATE_LIMIT_MESSAGE, withinRateLimit } from "@/lib/security/rate-limit";
 import {
   getOrCreateConversation,
   loadHistory,
@@ -42,6 +43,9 @@ export async function POST(request: NextRequest) {
   }
 
   // Counted before any answer (CLAUDE.md §9): free plan 30 a day, pass 300 a day.
+  if (!(await withinRateLimit(s.db, "agent"))) {
+    return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 });
+  }
   const quota = await checkQuota(s.db, "agent_messages");
   if (!quota.allowed) {
     return NextResponse.json(

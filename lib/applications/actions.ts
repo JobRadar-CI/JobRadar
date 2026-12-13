@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { withinRateLimit } from "@/lib/security/rate-limit";
 import { prepareApplication, updateApplicationStatus } from "./prepare";
 import { userSession } from "./queries";
 import {
@@ -20,6 +21,8 @@ export async function prepareApplicationAction(formData: FormData) {
   if (!jobId.success) redirect("/offres");
   const s = await userSession();
   if (!s) redirect(`/connexion?next=/offres/${jobId.data}`);
+  if (!(await withinRateLimit(s.db, "application_prepare")))
+    redirect(`/offres/${jobId.data}?erreur=trop`);
   const result = await prepareApplication(s.db, s.userId, jobId.data);
   if (!result.ok) {
     if (result.reason === "no-cv") redirect("/onboarding/cv");

@@ -813,6 +813,20 @@ export type Database = {
         Args: { p_check: Json; p_provider_ref: string };
         Returns: string;
       };
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_users: {
+        Args: { p_limit?: number; p_search?: string };
+        Returns: {
+          applications: number;
+          city: string;
+          created_at: string;
+          full_name: string;
+          has_cv: boolean;
+          plan: string;
+          role: string;
+          user_id: string;
+        }[];
+      };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
@@ -824,6 +838,14 @@ export type Database = {
       fail_payment: {
         Args: { p_check: Json; p_provider_ref: string };
         Returns: string;
+      };
+      hit_rate_limit: {
+        Args: { p_action: string; p_max: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+      log_admin_action: {
+        Args: { p_action: string; p_meta?: Json; p_target: string };
+        Returns: undefined;
       };
       match_jobs: {
         Args: { p_job_ids?: string[]; p_limit?: number; p_user_id: string };

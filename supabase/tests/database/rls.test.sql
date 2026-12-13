@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(49);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -62,6 +62,13 @@ select throws_ok(
   $$ insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
      values ('11111111-1111-4111-8111-111111111111', 'https://push.example.test/k', repeat('p', 40), repeat('a', 16)) $$,
   '42501', null, 'Koffi cannot register a device for Aya');
+select throws_ok($$ select public.admin_overview() $$, '42501', null, 'a candidate cannot open the admin dashboard');
+select throws_ok($$ select * from public.admin_users() $$, '42501', null, 'a candidate cannot list users');
+select throws_ok($$ select public.log_admin_action('job.hidden', 'x') $$, '42501', null, 'a candidate cannot write in the audit log');
+select is(
+  (select count(*)::int from generate_series(1, 4) g where public.hit_rate_limit('test_action', 3, 60 + (g * 0))),
+  3, 'the rate limit lets 3 actions through, then blocks');
+select throws_ok($$ select count(*) from private.rate_limits $$, '42501', null, 'users cannot read the rate limit counters');
 select is(
   (select count(*)::int from public.jobs where id = '44444444-4444-4444-8444-444444444444'),
   1, 'signed-in users can read the job catalogue');
