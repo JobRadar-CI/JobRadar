@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { paymentProvider } from "@/lib/payments";
-import { passEnd, planSummary } from "@/lib/payments/billing";
+import { passEnd } from "@/lib/payments/billing";
 import { sign, verifySignature, webhookSecret } from "@/lib/payments/signature";
 import { isOperator } from "@/lib/payments/types";
 import { processNotification } from "@/lib/payments/webhook";
@@ -132,37 +132,7 @@ describe("webhook processing", () => {
   });
 });
 
-describe("plans display", () => {
-  it("describes each plan from its limits", () => {
-    expect(
-      planSummary({
-        code: "free",
-        name: "Gratuit",
-        amountFcfa: 0,
-        durationDays: null,
-        limits: { matches_per_week: 10, cover_letters_per_month: 3 },
-      }),
-    ).toBe("10 offres / semaine · 3 lettres / mois");
-    expect(
-      planSummary({
-        code: "week",
-        name: "Pass 7 jours",
-        amountFcfa: 1000,
-        durationDays: 7,
-        limits: {},
-      }),
-    ).toBe("Tout illimité pendant une semaine");
-    expect(
-      planSummary({
-        code: "month",
-        name: "Pass Mensuel",
-        amountFcfa: 3000,
-        durationDays: 30,
-        limits: {},
-      }),
-    ).toMatch(/^Illimité 30 jours/);
-  });
-
+describe("operators", () => {
   it("accepts only the four Mobile Money operators", () => {
     expect(["wave", "orange", "mtn", "moov"].every(isOperator)).toBe(true);
     expect(isOperator("paypal")).toBe(false);

@@ -12,11 +12,12 @@ import {
 } from "@/lib/matching/queries";
 import { userSession } from "@/lib/applications/queries";
 import { checkQuota } from "@/lib/payments/billing";
+import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = { title: "Offres" };
 
-type Params = OfferFilters;
+type Params = OfferFilters & { limite?: string };
 
 /** Quick filters (maquette 8). Each chip toggles one query parameter. */
 const CHIPS: Array<{ label: string; key: keyof Params; value: string }> = [
@@ -77,6 +78,9 @@ export default async function OffersPage({
 
   return (
     <div className="flex flex-col">
+      {raw.limite === "offres" ? (
+        <PaywallSheet context="offres" depuis="/offres" />
+      ) : null}
       <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-line bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
         <h1 className="sr-only">Offres d’emploi</h1>
         <form action="/offres" role="search" className="relative">
@@ -187,8 +191,11 @@ export default async function OffersPage({
               Avec un pass, Radar te montre les {hidden} autres classées pour
               toi. Tu peux aussi les trouver avec la recherche et les filtres.
             </p>
-            <ButtonLink href="/profil/abonnement" variant="secondary">
-              Voir les pass
+            <ButtonLink
+              href={hrefWith(params, "limite", "offres")}
+              variant="secondary"
+            >
+              Voir les {hidden} autres
             </ButtonLink>
           </div>
         ) : null}

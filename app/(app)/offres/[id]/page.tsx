@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Check, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
+import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { CompanyBadge } from "@/components/features/jobs/CompanyBadge";
 import { SaveButton } from "@/components/features/jobs/SaveButton";
 import { ShareButton } from "@/components/features/jobs/ShareButton";
@@ -50,7 +51,7 @@ export default async function OfferPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; limite?: string }>;
 }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -59,7 +60,7 @@ export default async function OfferPage({
     if (!(await getUserId())) redirect(`/connexion?next=/offres/${id}`);
     notFound();
   }
-  const [applicationId, { erreur: error }] = await Promise.all([
+  const [applicationId, { erreur: error, limite }] = await Promise.all([
     applicationIdForJob(job.id),
     searchParams,
   ]);
@@ -80,6 +81,9 @@ export default async function OfferPage({
 
   return (
     <>
+      {limite === "lettres" ? (
+        <PaywallSheet context="lettres" depuis={`/offres/${job.id}`} />
+      ) : null}
       <ScreenHeader
         title=""
         backHref="/offres"

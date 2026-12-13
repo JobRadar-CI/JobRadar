@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { UpgradeSheet } from "@/components/features/billing/UpgradeSheet";
+import { passHref, type SheetOffer } from "@/lib/payments/paywall";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { RadarMark } from "@/components/ui/Logo";
@@ -34,10 +36,13 @@ export function RadarChat({
   initial,
   context,
   opener,
+  offers = [],
 }: {
   initial: ChatMessage[];
   context: ChatContext;
   opener: string | null;
+  /** Paid plans, for the upgrade sheet when the daily messages are used up. */
+  offers?: SheetOffer[];
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     initial.length ? initial : [WELCOME],
@@ -159,6 +164,14 @@ export function RadarChat({
             <span className="animate-pulse">Radar écrit…</span>
           </li>
         ) : null}
+        {error?.upgrade && offers.length ? (
+          <UpgradeSheet
+            key={error.retry}
+            context="messages"
+            offers={offers}
+            depuis="/radar"
+          />
+        ) : null}
         {error ? (
           <li
             role="alert"
@@ -167,7 +180,7 @@ export function RadarChat({
             {error.text}
             {error.upgrade ? (
               <Link
-                href="/profil/abonnement?limite=messages"
+                href={passHref("messages", "/radar")}
                 className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 font-semibold text-white"
               >
                 Voir les pass

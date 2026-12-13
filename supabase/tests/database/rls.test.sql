@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(59);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -143,13 +143,23 @@ select is(
    where user_id = '22222222-2222-4222-8222-222222222222'
      and ends_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour'),
   1, 'the 7-day pass lasts 7 days');
+select isnt(
+  (select receipt_number from public.payments where user_id = '22222222-2222-4222-8222-222222222222'),
+  null, 'a paid payment gets a receipt number');
 set local role authenticated;
 select is((public.use_quota('cover_letters', true) ->> 'allowed')::boolean, true,
   'with a pass, the monthly letter limit no longer applies');
+select lives_ok(
+  $$ insert into public.payment_waitlist (user_id, plan, operator) values ('22222222-2222-4222-8222-222222222222', 'month', 'wave') $$,
+  'a user can join the waiting list');
+select throws_ok(
+  $$ insert into public.payment_waitlist (user_id, plan) values ('11111111-1111-4111-8111-111111111111', 'month') $$,
+  '42501', null, 'nobody can put someone else on the waiting list');
 
 -- ── As Aya ──
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select is((select notes from public.applications limit 1), null, 'Aya''s application was not modified by Koffi');
+select is_empty($$ select 1 from public.payment_waitlist $$, 'Aya cannot see Koffi''s waiting list entry');
 select is((select count(*)::int from public.messages), 1, 'Aya reads her own messages');
 select ok(
   exists (select 1 from public.match_jobs('11111111-1111-4111-8111-111111111111', 200)
@@ -169,6 +179,7 @@ select is((select count(*)::int from public.plans), 3, 'anonymous visitors can r
 
 -- ── Shared demo account: Koffi becomes the demo account ──
 reset role;
+update public.profiles set is_demo = false where is_demo;
 update public.profiles set is_demo = true where user_id = '22222222-2222-4222-8222-222222222222';
 insert into public.jobs (id, source_id, external_id, title, demo_only)
 values ('66666666-6666-4666-8666-666666666666', '33333333-3333-4333-8333-333333333333', 'demo-1', 'Offre de démonstration', true);
