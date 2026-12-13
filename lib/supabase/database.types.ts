@@ -1,0 +1,830 @@
+﻿export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1";
+  };
+  public: {
+    Tables: {
+      applications: {
+        Row: {
+          cover_letter: string | null;
+          created_at: string;
+          cv_document_id: string | null;
+          id: string;
+          job_id: string | null;
+          next_reminder_at: string | null;
+          notes: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cover_letter?: string | null;
+          created_at?: string;
+          cv_document_id?: string | null;
+          id?: string;
+          job_id?: string | null;
+          next_reminder_at?: string | null;
+          notes?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          cover_letter?: string | null;
+          created_at?: string;
+          cv_document_id?: string | null;
+          id?: string;
+          job_id?: string | null;
+          next_reminder_at?: string | null;
+          notes?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "applications_cv_document_id_fkey";
+            columns: ["cv_document_id"];
+            isOneToOne: false;
+            referencedRelation: "cv_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "applications_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          id: string;
+          meta: NonNullable<Json>;
+          target: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          id?: string;
+          meta?: NonNullable<Json>;
+          target?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          id?: string;
+          meta?: NonNullable<Json>;
+          target?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      conversations: {
+        Row: {
+          context: string;
+          created_at: string;
+          id: string;
+          title: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          context?: string;
+          created_at?: string;
+          id?: string;
+          title?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          context?: string;
+          created_at?: string;
+          id?: string;
+          title?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      cv_documents: {
+        Row: {
+          created_at: string;
+          extracted_text: string | null;
+          id: string;
+          job_id: string | null;
+          kind: string;
+          pdf_path: string | null;
+          score: number | null;
+          source_path: string | null;
+          structured: Json | null;
+          template: string | null;
+          updated_at: string;
+          user_id: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          extracted_text?: string | null;
+          id?: string;
+          job_id?: string | null;
+          kind: string;
+          pdf_path?: string | null;
+          score?: number | null;
+          source_path?: string | null;
+          structured?: Json | null;
+          template?: string | null;
+          updated_at?: string;
+          user_id: string;
+          version?: number;
+        };
+        Update: {
+          created_at?: string;
+          extracted_text?: string | null;
+          id?: string;
+          job_id?: string | null;
+          kind?: string;
+          pdf_path?: string | null;
+          score?: number | null;
+          source_path?: string | null;
+          structured?: Json | null;
+          template?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cv_documents_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_matches: {
+        Row: {
+          created_at: string;
+          dismissed_at: string | null;
+          id: string;
+          job_id: string;
+          reasons: NonNullable<Json>;
+          score: number;
+          seen_at: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          dismissed_at?: string | null;
+          id?: string;
+          job_id: string;
+          reasons?: NonNullable<Json>;
+          score: number;
+          seen_at?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          dismissed_at?: string | null;
+          id?: string;
+          job_id?: string;
+          reasons?: NonNullable<Json>;
+          score?: number;
+          seen_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "job_matches_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      job_sources: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          last_error: string | null;
+          last_run_at: string | null;
+          name: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          last_error?: string | null;
+          last_run_at?: string | null;
+          name: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          last_error?: string | null;
+          last_run_at?: string | null;
+          name?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      jobs: {
+        Row: {
+          apply_url: string | null;
+          city: string | null;
+          company: string | null;
+          contract_type: string | null;
+          country: string;
+          created_at: string;
+          currency: string;
+          description: string | null;
+          expires_at: string | null;
+          external_id: string;
+          id: string;
+          is_suspicious: boolean;
+          published_at: string | null;
+          salary_max: number | null;
+          salary_min: number | null;
+          search: unknown;
+          skills: string[];
+          source_id: string;
+          title: string;
+          trust_score: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          apply_url?: string | null;
+          city?: string | null;
+          company?: string | null;
+          contract_type?: string | null;
+          country?: string;
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          expires_at?: string | null;
+          external_id: string;
+          id?: string;
+          is_suspicious?: boolean;
+          published_at?: string | null;
+          salary_max?: number | null;
+          salary_min?: number | null;
+          search?: never;
+          skills?: string[];
+          source_id: string;
+          title: string;
+          trust_score?: number;
+          updated_at?: string;
+        };
+        Update: {
+          apply_url?: string | null;
+          city?: string | null;
+          company?: string | null;
+          contract_type?: string | null;
+          country?: string;
+          created_at?: string;
+          currency?: string;
+          description?: string | null;
+          expires_at?: string | null;
+          external_id?: string;
+          id?: string;
+          is_suspicious?: boolean;
+          published_at?: string | null;
+          salary_max?: number | null;
+          salary_min?: number | null;
+          search?: never;
+          skills?: string[];
+          source_id?: string;
+          title?: string;
+          trust_score?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "jobs_source_id_fkey";
+            columns: ["source_id"];
+            isOneToOne: false;
+            referencedRelation: "job_sources";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      messages: {
+        Row: {
+          content: NonNullable<Json>;
+          conversation_id: string;
+          created_at: string;
+          id: string;
+          input_tokens: number | null;
+          model: string | null;
+          output_tokens: number | null;
+          role: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: NonNullable<Json>;
+          conversation_id: string;
+          created_at?: string;
+          id?: string;
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          role: string;
+          updated_at?: string;
+        };
+        Update: {
+          content?: NonNullable<Json>;
+          conversation_id?: string;
+          created_at?: string;
+          id?: string;
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          role?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payments: {
+        Row: {
+          amount_fcfa: number;
+          created_at: string;
+          id: string;
+          operator: string | null;
+          plan: string;
+          provider: string;
+          provider_ref: string;
+          raw: Json | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_fcfa: number;
+          created_at?: string;
+          id?: string;
+          operator?: string | null;
+          plan: string;
+          provider: string;
+          provider_ref: string;
+          raw?: Json | null;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          amount_fcfa?: number;
+          created_at?: string;
+          id?: string;
+          operator?: string | null;
+          plan?: string;
+          provider?: string;
+          provider_ref?: string;
+          raw?: Json | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_plan_fkey";
+            columns: ["plan"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      plans: {
+        Row: {
+          active: boolean;
+          amount_fcfa: number;
+          code: string;
+          created_at: string;
+          duration_days: number | null;
+          id: string;
+          limits: NonNullable<Json>;
+          name: string;
+          position: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          amount_fcfa: number;
+          code: string;
+          created_at?: string;
+          duration_days?: number | null;
+          id?: string;
+          limits?: NonNullable<Json>;
+          name: string;
+          position?: number;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          amount_fcfa?: number;
+          code?: string;
+          created_at?: string;
+          duration_days?: number | null;
+          id?: string;
+          limits?: NonNullable<Json>;
+          name?: string;
+          position?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      profile_items: {
+        Row: {
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          kind: string;
+          position: number;
+          profile_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind: string;
+          position?: number;
+          profile_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind?: string;
+          position?: number;
+          profile_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_items_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          availability: string | null;
+          city: string | null;
+          consent_ai_at: string | null;
+          consent_visibility: boolean;
+          created_at: string;
+          education_level: string | null;
+          full_name: string | null;
+          id: string;
+          mobility: string | null;
+          phone: string | null;
+          role: string;
+          salary_expectation_fcfa: number | null;
+          target_role: string | null;
+          updated_at: string;
+          user_id: string;
+          years_experience: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          availability?: string | null;
+          city?: string | null;
+          consent_ai_at?: string | null;
+          consent_visibility?: boolean;
+          created_at?: string;
+          education_level?: string | null;
+          full_name?: string | null;
+          id?: string;
+          mobility?: string | null;
+          phone?: string | null;
+          role?: string;
+          salary_expectation_fcfa?: number | null;
+          target_role?: string | null;
+          updated_at?: string;
+          user_id: string;
+          years_experience?: number | null;
+        };
+        Update: {
+          availability?: string | null;
+          city?: string | null;
+          consent_ai_at?: string | null;
+          consent_visibility?: boolean;
+          created_at?: string;
+          education_level?: string | null;
+          full_name?: string | null;
+          id?: string;
+          mobility?: string | null;
+          phone?: string | null;
+          role?: string;
+          salary_expectation_fcfa?: number | null;
+          target_role?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          years_experience?: number | null;
+        };
+        Relationships: [];
+      };
+      saved_jobs: {
+        Row: {
+          created_at: string;
+          id: string;
+          job_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          job_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          job_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saved_jobs_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      subscriptions: {
+        Row: {
+          created_at: string;
+          ends_at: string | null;
+          id: string;
+          plan: string;
+          starts_at: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ends_at?: string | null;
+          id?: string;
+          plan: string;
+          starts_at?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          ends_at?: string | null;
+          id?: string;
+          plan?: string;
+          starts_at?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_plan_fkey";
+            columns: ["plan"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
+      usage_counters: {
+        Row: {
+          agent_messages: number;
+          cover_letters: number;
+          created_at: string;
+          cv_generations: number;
+          id: string;
+          matches_viewed: number;
+          period_start: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_messages?: number;
+          cover_letters?: number;
+          created_at?: string;
+          cv_generations?: number;
+          id?: string;
+          matches_viewed?: number;
+          period_start: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          agent_messages?: number;
+          cover_letters?: number;
+          created_at?: string;
+          cv_generations?: number;
+          id?: string;
+          matches_viewed?: number;
+          period_start?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      delete_my_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;

@@ -140,3 +140,47 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 ### Questions
 
 - Le brief du 13/12 demande de fusionner chaque lot une fois vert et de déployer en production, alors que la §0 de `CLAUDE.md` exige une autorisation explicite pour toute fusion qui touche la production. Tant que la §0 n’est pas modifiée, chaque fusion sur `main` est soumise au responsable.
+
+## 13 décembre 2026 · Lot 2 · Supabase et authentification (branche `feat/2-supabase-auth`)
+
+### Fait
+
+- Projet Supabase de développement `jobradar-dev` (réf. `wtyikwaenttgtfkaprwx`, Irlande `eu-west-1`) créé avec accord. La production `JobRadar` (`tutbelavrzxcsvwerddp`) **n’est pas touchée**.
+- Migrations dans `supabase/migrations/`, appliquées sur `jobradar-dev` avec `supabase db push` :
+  - `20261213000000_initial_schema.sql` : extensions `vector`, `pg_cron`, `pg_net` ; les 15 tables de la §7 plus `plans` (tarifs en base : free, week 1 000 FCFA, month 3 000 FCFA) ; RLS sur toutes les tables ; droits par colonne (un candidat ne peut pas changer son `role`) ; déclencheur qui crée le profil à l’inscription ; bucket privé `cv` (5 Mo ; PDF, DOCX, JPG, PNG) avec politiques `{user_id}/…`.
+  - `20261213000100_…` : contrôle admin déplacé dans un schéma `private` (non exposé par l’API) ; consentement IA horodaté dès l’inscription ; fonction `delete_my_account()`.
+  - `20261213000200_…` : une seule politique de lecture par rôle sur `plans` (alerte de performance).
+- Advisors : une seule alerte restante, voulue. `delete_my_account()` est appelable par un utilisateur connecté, mais ne supprime que son propre compte.
+- Types générés : `lib/supabase/database.types.ts` (`pnpm db:types`).
+- Tests RLS pgTAP (`supabase/tests/database/rls.test.sql`, 24 assertions) : isolation entre deux utilisateurs, élévation de rôle refusée, catalogue non modifiable, paiement non falsifiable, suppression du compte en cascade. Exécutés sur `jobradar-dev` dans une transaction annulée : **tous verts**. En CI, nouveau job `database` (Supabase local + `supabase test db`).
+- Application :
+  - clients Supabase (`lib/supabase/`) ;
+  - `proxy.ts` (Next 16) qui rafraîchit la session et protège accueil, offres, candidatures, profil, radar, onboarding et admin ;
+  - actions serveur validées par zod (`lib/auth/actions.ts`) ;
+  - messages d’erreur en français sans fuite technique.
+- Écrans :
+  - `/inscription`, maquette 2 : nom, e-mail (ou téléphone si activé), consentement obligatoire, étape 1/4 ;
+  - `/connexion` et `/auth/callback` (lien e-mail) ;
+  - `/profil` : modifier nom et ville, se déconnecter, supprimer le compte avec confirmation, fichiers CV compris ;
+  - `/confidentialite` (version courte).
+- Variables Vercel **Preview + Development** : URL et clé publiable de `jobradar-dev`. **Production non renseignée** : la production s’affiche, mais la connexion y répond « pas encore ouverte ».
+- Région des fonctions Vercel passée de `cdg1` à `dub1` (Dublin, même région que la base).
+- Tests : Vitest 29, Playwright 17 (accès protégés, consentement, validation, lien expiré, redirection externe refusée, 390 px sans débordement).
+
+### Décisions
+
+- **Connexion par lien e-mail** pour l’instant. Les modèles d’e-mail en français (`supabase/templates/code.html`, code à 6 chiffres) exigent un SMTP personnalisé sur l’offre gratuite : ils sont prêts mais commentés dans `config.jsonc`.
+- **Téléphone (SMS/WhatsApp) derrière un drapeau** `NEXT_PUBLIC_AUTH_PHONE_ENABLED`. L’écran et la vérification du code à 6 chiffres sont prêts ; il manque un fournisseur payant.
+- Pas de clé `service_role` dans l’application : la suppression du compte passe par la fonction `delete_my_account()` et la session de l’utilisateur.
+- Colonnes `embedding` reportées au lot 5 (fournisseur et dimension inconnus).
+
+### Reste à faire
+
+- Configurer un SMTP (Resend) dans Supabase, puis réactiver les modèles français. En attendant, l’envoi par défaut de Supabase ne livre qu’aux adresses des membres de l’organisation, 2 e-mails par heure.
+- Choisir un fournisseur SMS/WhatsApp (Twilio, Vonage, MessageBird…) pour l’OTP téléphone.
+- Appliquer les migrations à la production et renseigner les variables Production : **sur accord du responsable**, au moment de la mise en production.
+
+### Questions
+
+- Fournisseur SMS/WhatsApp et budget ?
+- Clé Resend pour le SMTP (domaine d’envoi à choisir) ?

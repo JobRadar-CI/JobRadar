@@ -1,0 +1,98 @@
+-- RLS isolation tests (CLAUDE.md §15): a user never sees another user's data.
+-- Run with `supabase test db` against a local stack (CI job "database").
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(24);
+
+-- Two users. Profiles are created by the on_auth_user_created trigger.
+insert into auth.users (id, email, raw_user_meta_data)
+values
+  ('11111111-1111-4111-8111-111111111111', 'aya@test.local', '{"full_name":"Aya Koné","consent_ai":"true"}'),
+  ('22222222-2222-4222-8222-222222222222', 'koffi@test.local', '{"full_name":"Koffi Yao"}');
+
+select is(
+  (select count(*)::int from public.profiles where user_id in (
+    '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222')),
+  2, 'a profile is created for each new user');
+select is(
+  (select full_name from public.profiles where user_id = '11111111-1111-4111-8111-111111111111'),
+  'Aya Koné', 'full_name is copied from sign-up metadata');
+select isnt(
+  (select consent_ai_at from public.profiles where user_id = '11111111-1111-4111-8111-111111111111'),
+  null, 'the AI consent given at sign-up is timestamped');
+
+-- Data owned by Aya (inserted as postgres, bypassing RLS).
+insert into public.job_sources (id, name, kind) values ('33333333-3333-4333-8333-333333333333', 'test', 'manual');
+insert into public.jobs (id, source_id, external_id, title)
+  values ('44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', 't-1', 'Poste test');
+insert into public.applications (user_id, job_id, status)
+  values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 'prepared');
+insert into public.cv_documents (user_id, kind) values ('11111111-1111-4111-8111-111111111111', 'original');
+insert into public.saved_jobs (user_id, job_id)
+  values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444');
+insert into public.conversations (id, user_id) values ('55555555-5555-4555-8555-555555555555', '11111111-1111-4111-8111-111111111111');
+insert into public.messages (conversation_id, role, content)
+  values ('55555555-5555-4555-8555-555555555555', 'user', '{"text":"Bonjour"}');
+insert into public.payments (user_id, plan, amount_fcfa, provider, provider_ref)
+  values ('11111111-1111-4111-8111-111111111111', 'week', 1000, 'test', 'ref-1');
+
+-- ── As Koffi ──
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+
+select is((select count(*)::int from public.profiles), 1, 'Koffi only sees his own profile');
+select is_empty($$ select 1 from public.applications $$, 'Koffi cannot see Aya''s applications');
+select is_empty($$ select 1 from public.cv_documents $$, 'Koffi cannot see Aya''s CV');
+select is_empty($$ select 1 from public.saved_jobs $$, 'Koffi cannot see Aya''s saved jobs');
+select is_empty($$ select 1 from public.conversations $$, 'Koffi cannot see Aya''s conversations');
+select is_empty($$ select 1 from public.messages $$, 'Koffi cannot see Aya''s messages');
+select is_empty($$ select 1 from public.payments $$, 'Koffi cannot see Aya''s payments');
+select is((select count(*)::int from public.jobs), 1, 'signed-in users can read the job catalogue');
+
+select throws_ok(
+  $$ insert into public.applications (user_id, status) values ('11111111-1111-4111-8111-111111111111', 'prepared') $$,
+  '42501', null, 'Koffi cannot create an application for Aya');
+select lives_ok(
+  $$ update public.applications set notes = 'piraté' where user_id = '11111111-1111-4111-8111-111111111111' $$,
+  'updating someone else''s rows is a silent no-op');
+select throws_ok(
+  $$ update public.profiles set role = 'admin' $$,
+  '42501', null, 'a user cannot promote himself to admin');
+select throws_ok(
+  $$ insert into public.jobs (source_id, external_id, title) values ('33333333-3333-4333-8333-333333333333', 'x', 'Fausse offre') $$,
+  '42501', null, 'a candidate cannot publish a job');
+select throws_ok(
+  $$ insert into public.payments (user_id, plan, amount_fcfa, provider, provider_ref) values ('22222222-2222-4222-8222-222222222222', 'month', 0, 'x', 'free-pass') $$,
+  '42501', null, 'a user cannot grant himself a payment');
+select lives_ok(
+  $$ update public.profiles set full_name = 'Koffi Y.', city = 'Bouaké' $$,
+  'a user can edit his own profile fields');
+
+-- ── As Aya ──
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select is((select notes from public.applications limit 1), null, 'Aya''s application was not modified by Koffi');
+select is((select count(*)::int from public.messages), 1, 'Aya reads her own messages');
+
+-- ── Anonymous ──
+reset role;
+set local role anon;
+select throws_ok($$ select 1 from public.jobs $$, '42501', null, 'anonymous visitors cannot read jobs');
+select is((select count(*)::int from public.plans), 3, 'anonymous visitors can read the price list');
+
+-- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select lives_ok($$ select public.delete_my_account() $$, 'a user can delete her own account');
+reset role;
+select is(
+  (select count(*)::int from public.applications where user_id = '11111111-1111-4111-8111-111111111111')
+  + (select count(*)::int from public.messages where conversation_id = '55555555-5555-4555-8555-555555555555')
+  + (select count(*)::int from public.profiles where user_id = '11111111-1111-4111-8111-111111111111'),
+  0, 'all of Aya''s data is deleted with her account');
+select is(
+  (select count(*)::int from auth.users where id = '22222222-2222-4222-8222-222222222222'),
+  1, 'other accounts are untouched');
+
+select * from finish();
+rollback;
