@@ -1,0 +1,27 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+/** Webhook secret of the demo provider; at least 16 characters, like CRON_SECRET. */
+export function webhookSecret(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const secret = env.PAYMENT_WEBHOOK_SECRET;
+  return secret && secret.length >= 16 ? secret : null;
+}
+
+export function sign(body: string, secret: string): string {
+  return createHmac("sha256", secret).update(body, "utf8").digest("hex");
+}
+
+/** Constant-time comparison of the received signature with the expected one. */
+export function verifySignature(
+  body: string,
+  signature: string | null,
+  secret: string,
+): boolean {
+  if (!signature || !/^[0-9a-f]{64}$/.test(signature)) return false;
+  const expected = Buffer.from(sign(body, secret), "hex");
+  const received = Buffer.from(signature, "hex");
+  return (
+    expected.length === received.length && timingSafeEqual(expected, received)
+  );
+}

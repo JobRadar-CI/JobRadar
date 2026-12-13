@@ -7,6 +7,15 @@ import { RadarMark } from "@/components/ui/Logo";
 import type { AgentEvent, ChatContext, ChatMessage } from "@/lib/agent/types";
 import { cn } from "@/lib/ui/cn";
 
+class ChatError extends Error {
+  constructor(
+    message: string,
+    readonly upgrade: boolean,
+  ) {
+    super(message);
+  }
+}
+
 const WELCOME: ChatMessage = {
   id: "welcome",
   role: "assistant",
@@ -35,16 +44,18 @@ export function RadarChat({
   );
   const [streaming, setStreaming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ text: string; retry: string } | null>(
-    null,
-  );
+  const [error, setError] = useState<{
+    text: string;
+    retry: string;
+    upgrade?: boolean;
+  } | null>(null);
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const openerSent = useRef(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, streaming, busy]);
+  }, [messages, streaming, busy, error]);
 
   const send = useCallback(
     async (text: string) => {
@@ -67,9 +78,11 @@ export function RadarChat({
         if (!response.ok || !response.body) {
           const body = (await response.json().catch(() => null)) as {
             error?: string;
+            upgrade?: boolean;
           } | null;
-          throw new Error(
+          throw new ChatError(
             body?.error ?? "Radar n’a pas pu répondre. Réessaie.",
+            body?.upgrade === true,
           );
         }
         const reader = response.body.getReader();
@@ -103,6 +116,7 @@ export function RadarChat({
               ? e.message
               : "Radar n’a pas pu répondre. Réessaie.",
           retry: message,
+          upgrade: e instanceof ChatError && e.upgrade,
         });
       } finally {
         setStreaming(null);
@@ -151,16 +165,25 @@ export function RadarChat({
             className="flex flex-col items-start gap-2 pl-12 text-danger"
           >
             {error.text}
-            <button
-              type="button"
-              onClick={() => {
-                setMessages((m) => m.slice(0, -1));
-                void send(error.retry);
-              }}
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 font-semibold text-navy"
-            >
-              Réessayer
-            </button>
+            {error.upgrade ? (
+              <Link
+                href="/profil/abonnement?limite=messages"
+                className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 font-semibold text-white"
+              >
+                Voir les pass
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMessages((m) => m.slice(0, -1));
+                  void send(error.retry);
+                }}
+                className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 font-semibold text-navy"
+              >
+                Réessayer
+              </button>
+            )}
           </li>
         ) : null}
         {suggestions.length ? (

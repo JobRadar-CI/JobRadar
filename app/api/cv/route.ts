@@ -10,6 +10,7 @@ import {
 import { readCvText } from "@/lib/cv/read-file";
 import { emptyCvProfile } from "@/lib/cv/schema";
 import { toJson } from "@/lib/cv/store";
+import { checkQuota } from "@/lib/payments/billing";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -31,6 +32,22 @@ export async function POST(request: NextRequest) {
   if (!(file instanceof File)) return fail(400, "Aucun fichier reçu.");
   if (file.size > MAX_CV_BYTES) return fail(413, "Ce fichier dépasse 5 Mo.");
   if (file.size === 0) return fail(400, "Ce fichier est vide.");
+
+  // Free plan: one improved CV in total. Checked before reading a new CV; the existing
+  // one can still be edited by hand.
+  const { count: improvedCount } = await supabase
+    .from("cv_documents")
+    .select("id", { count: "exact", head: true })
+    .eq("kind", "improved");
+  if (improvedCount) {
+    const quota = await checkQuota(supabase, "cv_generations", true);
+    if (!quota.allowed) {
+      return fail(
+        402,
+        "Ton CV refait gratuit est déjà utilisé. Tu peux toujours modifier ton CV actuel, ou prendre un pass (Profil › Mon abonnement) pour en refaire un nouveau.",
+      );
+    }
+  }
 
   // Explicit consent before any AI analysis (CLAUDE.md §8).
   const { data: profile } = await supabase

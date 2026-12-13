@@ -394,3 +394,35 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 ### Questions
 
 - Clé Anthropic et budget mensuel : quand veux-tu activer la vraie IA pour Radar ?
+
+## 18 décembre 2026 · Lot 8 · Quotas et paiement (branche `feat/8-quotas-paiement`)
+
+### Fait
+
+- Migration `20261218000000_quotas_payments.sql`, appliquée sur **jobradar-dev** ; tests RLS 42/42. Les utilisateurs n’écrivent jamais directement dans `usage_counters`, `payments` ni `subscriptions` : tout passe par des fonctions qui vérifient la session.
+  - `use_quota` : vérifie puis compte une utilisation en une seule étape (verrou par utilisateur), selon les limites de la table `plans`. Gratuit : 30 messages à Radar par jour, 3 lettres par mois, 1 CV refait, 10 offres recommandées par semaine. Pass : 300 messages par jour, le reste illimité.
+  - `start_payment` : crée un paiement « en attente » au prix de la table `plans` (jamais au prix envoyé par le navigateur), 10 tentatives par heure au plus.
+  - `activate_payment` et `fail_payment` : réservées au webhook (rôle service). Activation **idempotente** (une notification répétée ne change rien) ; payer avant la fin d’un pass le prolonge.
+- Interface `PaymentProvider` (`lib/payments/`) et fournisseur **de démonstration** : une page de paiement de test où l’utilisateur joue l’opérateur (valider ou refuser). Le flux est celui d’un vrai fournisseur : notification signée (HMAC SHA-256) vers `/api/payments/webhook`, vérification de la signature, nouvelle vérification de la transaction, puis activation. Ce fournisseur est refusé en production.
+- Écran des offres payantes (maquette 13) `/profil/abonnement` : gratuit (avec ce qui a été utilisé ce mois-ci), Pass 7 jours, Pass Mensuel, choix Wave / Orange / MTN / Moov, messages après paiement (reçu, refusé, en vérification). Lien depuis le profil.
+- Limites appliquées proprement : chat Radar (message + bouton « Voir les pass »), préparation d’une nouvelle candidature (renvoie vers les pass avec une explication), nouveau CV refait (message clair à l’envoi), liste « Pour toi » limitée aux 10 meilleures offres avec un encart vers les pass.
+- Tests : Vitest (dates des pass, signature, choix du fournisseur, idempotence et vérification du webhook).
+
+### Décisions
+
+- **Pas de vrai paiement** tant que le compte marchand (CinetPay ou autre) n’est pas ouvert et validé. L’adaptateur réel sera écrit depuis la documentation officielle, derrière la même interface.
+- Les grilles restent celles de la table `plans` : Gratuit, Pass 7 jours 1 000 FCFA, Pass Mensuel 3 000 FCFA. Les changer ne demande aucun code.
+- « 10 offres recommandées par semaine » : en gratuit, le tri « Pour toi » montre les 10 meilleures ; la recherche et les filtres montrent toujours toutes les offres (option simple et réversible).
+- Préparer à nouveau une candidature existante ne consomme pas de lettre.
+- Si la vérification d’un quota échoue (panne de base), l’action est autorisée et l’incident est journalisé : on ne bloque pas un utilisateur à cause d’une panne.
+
+### Reste à faire
+
+- Adaptateur CinetPay en mode test (après ouverture du compte marchand et lecture de la documentation).
+- Variable `PAYMENT_WEBHOOK_SECRET` (et `PAYMENT_PROVIDER`) à créer dans Vercel Preview pour tester le paiement de démonstration en ligne ; production : rien tant qu’un vrai fournisseur n’est pas choisi.
+- Rappel avant la fin d’un pass (lot 9, notifications).
+
+### Questions
+
+- Fournisseur Mobile Money : CinetPay ou un autre ? Il faut ouvrir un compte marchand (pièces de l’entreprise) pour obtenir les clés de test.
+- Grille définitive : Pass 7 jours / Mensuel (plan) ou Premium 2 000 / Pro 5 000 (charte) ?

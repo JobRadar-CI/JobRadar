@@ -1,3 +1,4 @@
+import { checkQuota } from "@/lib/payments/billing";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { isCvTemplate, type CvTemplate } from "./pdf/format";
@@ -107,6 +108,8 @@ export async function getImprovedCv(): Promise<ImprovedCv | null> {
     .select("id, template")
     .single();
   if (error || !saved) return null;
+  // A new improved CV counts against the plan (free: 1 in total, checked at upload).
+  if (!existing) await checkQuota(supabase, "cv_generations");
 
   return {
     id: saved.id,

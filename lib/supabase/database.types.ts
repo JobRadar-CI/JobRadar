@@ -451,11 +451,13 @@ export type Database = {
           created_at: string;
           id: string;
           operator: string | null;
+          paid_at: string | null;
           plan: string;
           provider: string;
           provider_ref: string;
           raw: Json | null;
           status: string;
+          subscription_id: string | null;
           updated_at: string;
           user_id: string;
         };
@@ -465,11 +467,13 @@ export type Database = {
           created_at?: string;
           id?: string;
           operator?: string | null;
+          paid_at?: string | null;
           plan: string;
           provider: string;
           provider_ref: string;
           raw?: Json | null;
           status?: string;
+          subscription_id?: string | null;
           updated_at?: string;
           user_id: string;
         };
@@ -478,11 +482,13 @@ export type Database = {
           created_at?: string;
           id?: string;
           operator?: string | null;
+          paid_at?: string | null;
           plan?: string;
           provider?: string;
           provider_ref?: string;
           raw?: Json | null;
           status?: string;
+          subscription_id?: string | null;
           updated_at?: string;
           user_id?: string;
         };
@@ -493,6 +499,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "plans";
             referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "payments_subscription_id_fkey";
+            columns: ["subscription_id"];
+            isOneToOne: false;
+            referencedRelation: "subscriptions";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -750,9 +763,21 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      activate_payment: {
+        Args: { p_check: Json; p_provider_ref: string };
+        Returns: string;
+      };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
+      };
+      demo_settle_payment: {
+        Args: { p_outcome: string; p_provider_ref: string };
+        Returns: boolean;
+      };
+      fail_payment: {
+        Args: { p_check: Json; p_provider_ref: string };
+        Returns: string;
       };
       match_jobs: {
         Args: { p_job_ids?: string[]; p_limit?: number; p_user_id: string };
@@ -760,6 +785,18 @@ export type Database = {
           job_id: string;
           similarity: number;
         }[];
+      };
+      start_payment: {
+        Args: { p_operator: string; p_plan: string; p_provider: string };
+        Returns: {
+          amount_fcfa: number;
+          id: string;
+          provider_ref: string;
+        }[];
+      };
+      use_quota: {
+        Args: { p_dry_run?: boolean; p_kind: string };
+        Returns: Json;
       };
     };
     Enums: {

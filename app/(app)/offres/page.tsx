@@ -10,6 +10,8 @@ import {
   getOffers,
   type OfferFilters,
 } from "@/lib/matching/queries";
+import { userSession } from "@/lib/applications/queries";
+import { checkQuota } from "@/lib/payments/billing";
 import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = { title: "Offres" };
@@ -63,6 +65,15 @@ export default async function OffersPage({
     params.recent ||
     params.favoris,
   );
+
+  // Free plan: the 10 best recommendations; search and filters still show every offer.
+  let cap: number | null = null;
+  if (byScore && !filtered) {
+    const s = await userSession();
+    if (s) cap = (await checkQuota(s.db, "matches_viewed", true)).limit;
+  }
+  const shown = cap !== null ? offers.jobs.slice(0, cap) : offers.jobs;
+  const hidden = offers.jobs.length - shown.length;
 
   return (
     <div className="flex flex-col">
@@ -127,15 +138,16 @@ export default async function OffersPage({
 
       <div className="flex flex-col gap-3 px-4 pt-3">
         <p className="text-sm text-muted" aria-live="polite">
+          {hidden > 0 ? `${shown.length} sur ` : ""}
           {offers.total} offre{offers.total > 1 ? "s" : ""}
           {byScore
             ? " · triées par correspondance"
             : " · les plus récentes d’abord"}
         </p>
 
-        {offers.jobs.length ? (
+        {shown.length ? (
           <ul className="grid gap-3 lg:grid-cols-2">
-            {offers.jobs.map((job, i) => (
+            {shown.map((job, i) => (
               <JobCard key={job.id} job={job} index={i} />
             ))}
           </ul>
@@ -165,6 +177,21 @@ export default async function OffersPage({
             ton profil pour recevoir les meilleures.
           </EmptyState>
         )}
+
+        {hidden > 0 ? (
+          <div className="flex flex-col items-start gap-3 rounded-card border border-mint-200 bg-mint-100 p-4 text-navy">
+            <p>
+              <strong>
+                Voilà tes {shown.length} meilleures offres de la semaine.
+              </strong>{" "}
+              Avec un pass, Radar te montre les {hidden} autres classées pour
+              toi. Tu peux aussi les trouver avec la recherche et les filtres.
+            </p>
+            <ButtonLink href="/profil/abonnement" variant="secondary">
+              Voir les pass
+            </ButtonLink>
+          </div>
+        ) : null}
 
         {!offers.personalised && offers.jobs.length ? (
           <p className="rounded-card border border-mint-200 bg-mint-100 p-4 text-navy">

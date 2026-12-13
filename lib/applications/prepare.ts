@@ -3,6 +3,7 @@ import { getImprovedCv } from "@/lib/cv/improved";
 import { scoreAfter } from "@/lib/cv/rewrite";
 import { toJson } from "@/lib/cv/store";
 import type { Database } from "@/lib/supabase/database.types";
+import { checkQuota } from "@/lib/payments/billing";
 import { reminderFor } from "./display";
 import type { ApplicationStatus } from "./schema";
 import { tailorCv, writeDrafts } from "./writer";
@@ -11,7 +12,7 @@ type Db = SupabaseClient<Database>;
 
 export type PrepareResult =
   | { ok: true; applicationId: string }
-  | { ok: false; reason: "no-cv" | "job" | "suspicious" | "error" };
+  | { ok: false; reason: "no-cv" | "job" | "suspicious" | "quota" | "error" };
 
 /**
  * Prepares (or refreshes) the application to one offer: tailored CV, letters,
@@ -33,6 +34,18 @@ export async function prepareApplication(
 
   const cv = await getImprovedCv();
   if (!cv) return { ok: false, reason: "no-cv" };
+
+  const { data: existing } = await db
+    .from("applications")
+    .select("id")
+    .eq("job_id", job.id)
+    .maybeSingle();
+  // A new application uses one letter of the month (free plan: 3). Preparing the
+  // same offer again is free.
+  if (!existing) {
+    const quota = await checkQuota(db, "cover_letters");
+    if (!quota.allowed) return { ok: false, reason: "quota" };
+  }
 
   const draftJob = {
     title: job.title,
@@ -70,11 +83,6 @@ export async function prepareApplication(
         .single();
   if (savedCv.error || !savedCv.data) return { ok: false, reason: "error" };
 
-  const { data: existing } = await db
-    .from("applications")
-    .select("id")
-    .eq("job_id", job.id)
-    .maybeSingle();
   const appRow = {
     cv_document_id: savedCv.data.id,
     cover_letter: drafts.letters.standard,

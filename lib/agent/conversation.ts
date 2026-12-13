@@ -9,10 +9,6 @@ import {
 
 type Db = SupabaseClient<Database>;
 
-const DAY = 86_400_000;
-/** Used when the free plan row cannot be read (CLAUDE.md §9: 30 messages a day). */
-const DEFAULT_DAILY_LIMIT = 30;
-
 /** The user's main conversation with Radar (created on first use). RLS: own rows. */
 export async function getOrCreateConversation(
   db: Db,
@@ -91,28 +87,4 @@ export async function saveMessage(
     .update({ updated_at: new Date().toISOString() })
     .eq("id", conversationId);
   return { id: data.id, role, content };
-}
-
-/**
- * Daily guard checked before each answer (CLAUDE.md §9). Lot 8 replaces it with the
- * full quota system (usage_counters, passes).
- */
-export async function dailyAllowance(
-  db: Db,
-  now = new Date(),
-): Promise<{ used: number; limit: number }> {
-  const [{ count }, { data: plan }] = await Promise.all([
-    db
-      .from("messages")
-      .select("id", { count: "exact", head: true })
-      .eq("role", "user")
-      .gte("created_at", new Date(now.getTime() - DAY).toISOString()),
-    db.from("plans").select("limits").eq("code", "free").maybeSingle(),
-  ]);
-  const limits = (plan?.limits ?? {}) as Record<string, unknown>;
-  const limit =
-    typeof limits.agent_messages_per_day === "number"
-      ? limits.agent_messages_per_day
-      : DEFAULT_DAILY_LIMIT;
-  return { used: count ?? 0, limit };
 }
