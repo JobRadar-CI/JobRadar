@@ -471,7 +471,7 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - « Télécharger mes données » dans le profil : fichier JSON de tout ce que JobRadar garde sur la personne.
 - Vérifié dans le navigateur sur jobradar-dev : tableau de bord, publication d’une offre test détectée comme suspecte, marquée sûre puis retirée, actions visibles dans le journal ; export (2 offres gardées) ; aucune page de l’app ni la démo bloquée par la CSP ; un compte non admin reçoit une 404. Données de test nettoyées (offres expirées, rôle remis à `candidate`).
 - Tests : Vitest 158, Playwright 44 (pages légales, en-têtes, 404, export protégé).
-- Lighthouse mobile en local : accueil 95 performance / 100 accessibilité / 100 bonnes pratiques. Les mesures locales sous Windows sont instables (pages sans rendu pour l’outil alors qu’elles s’affichent normalement) : mesure à refaire sur l’aperçu Vercel.
+- Lighthouse mobile sur la production (après le correctif PR #18) : accueil 95, connexion 99, inscription 90 à 99, confidentialité 99, CGU 97 en performance ; 100 en accessibilité, bonnes pratiques et référencement partout. Le correctif : l’animation d’entrée partait d’une opacité 0, et les écrans de connexion et d’inscription, entièrement animés, n’étaient pas comptés comme affichés.
 
 ### Décisions
 
@@ -491,3 +491,18 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 - Éditeur de JobRadar : raison sociale, adresse, e-mail de contact, numéro de déclaration ARTCI.
 - Sentry : créer le compte (offre gratuite) et fournir le DSN ?
 - Qui sera le premier administrateur ?
+
+## 13 décembre 2026 · Mise en production · étape 1 : base de données
+
+### Fait (accord du responsable : « Oui, installe »)
+
+- Les 12 migrations (lots 0 à 10) appliquées sur le projet Supabase **production** (`tutbelavrzxcsvwerddp`, Irlande), après un essai à blanc. Aucune donnée fictive (`seed.sql` non chargé).
+- Contrôles : 16 tables, toutes avec RLS ; tests RLS 49/49 (dans une transaction annulée) ; espace de stockage `cv` privé ; schéma identique à jobradar-dev (types générés sans aucune différence).
+- Les 3 tâches planifiées existent mais ne font rien tant que les secrets `app_url` et `cron_secret` ne sont pas dans le coffre (Vault).
+- Advisors : mêmes avertissements que sur dev (fonctions à droits élevés appelables par un utilisateur connecté, toutes vérifiées) + `rls_auto_enable`, fonction d’événement créée par Supabase à la création du projet (active RLS automatiquement sur les nouvelles tables) : pas appelable par l’API, laissée en place.
+
+### Reste à faire (chaque étape avec accord)
+
+- Étape 2 : variables Vercel **Production** (URL et clé publique Supabase prod, clé service, `CRON_SECRET`, VAPID, `PAYMENT_PROVIDER` en démonstration), URL de redirection de l’auth prod, secrets du coffre pour les tâches planifiées.
+- Étape 3 : premier administrateur.
+- Étape 4 : domaine.
