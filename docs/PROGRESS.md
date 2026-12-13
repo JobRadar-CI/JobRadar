@@ -340,3 +340,30 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 
 - Techmap : valides-tu la prise d’un accès RapidAPI (offre et prix à choisir) pour mesurer le volume ivoirien ?
 - Service d’embeddings : lequel retenir (par exemple Voyage AI, conseillé par Anthropic) ?
+
+## 16 décembre 2026 · Lot 6 · Matching, liste et détail des offres (branche `feat/6-matching-offres`)
+
+### Fait
+
+- Migration `20261216000000_matching.sql` : fonction `match_jobs(user_id, limit, job_ids)` (similarité vectorielle, RLS appliquée), droits d’écriture de l’utilisateur sur ses propres `job_matches`, calcul nocturne à 2 h via Supabase Cron (`/api/cron/matches`, protégé par `CRON_SECRET`). Migration `…100_matching_upsert.sql` pour l’upsert. Appliquées sur **jobradar-dev** ; tests RLS 29/29 ; advisors sans nouvelle alerte.
+- `lib/matching/` : score sur 100 selon CLAUDE.md §10 (similarité 50, ville ou mobilité 20, contrat 10, expérience 10, fraîcheur 10) avec raisons en français (atouts d’abord, points à préparer ensuite) ; profil de matching construit depuis le CV refait ; recalcul des correspondances.
+- Écrans : tableau de bord `/accueil` (maquette 7), liste `/offres` avec recherche plein texte et filtres Pour toi / CDI / Abidjan / Moins de 7 jours / Stage / Favoris (maquette 8), détail `/offres/[id]` avec score expliqué, alerte arnaque et conseil de Radar (maquette 9), favoris optimistes, partage.
+- Normalisation : « Chargé(e) de recrutement » n’est plus coupé ; le pipeline réenregistre une offre dont le titre nettoyé a changé.
+- Tests : Vitest 92, Playwright 27 (dont `/offres/[id]` protégé et `/api/cron/matches` refusé sans secret). Vérifié dans le navigateur avec le compte de test : « Gestionnaire des stocks » à 92/100 pour le CV d’Aya, offre suspecte signalée.
+
+### Décisions
+
+- Les correspondances d’un utilisateur sont recalculées **avec sa propre session** (RLS), au plus une fois par 24 h ou quand son CV change ; la tâche nocturne fait de même pour tous avec le rôle service.
+- Sur la liste, le score est calculé **en direct** pour les offres affichées (recherche et filtres compris), pas seulement pour les 50 recommandées.
+- Les bornes de similarité (0,06 et 0,36) sont calibrées pour l’embedder de démonstration ; à recalibrer avec le vrai service d’embeddings.
+- Les explications rédigées par `claude-haiku-5-5` pour les 10 meilleures offres viendront avec la clé Anthropic ; les raisons actuelles sont calculées sans IA.
+- Le bouton principal du détail renvoie vers le site de l’offre ; il deviendra « Préparer ma candidature » au lot 7.
+
+### Reste à faire
+
+- En production : secrets Vault `app_url` et `cron_secret` (voir lot 5) pour activer le calcul nocturne.
+- Explications par le petit modèle (après validation du budget IA).
+
+### Questions
+
+- La démo `/demo` (CLAUDE.md §5 et lot 6) : la garde-t-on encore comme référence, ou acceptes-tu sa suppression ? Rien n’est supprimé sans ton accord écrit.

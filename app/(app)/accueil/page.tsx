@@ -1,16 +1,173 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/features/ComingSoon";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Lightbulb } from "lucide-react";
+import { JobRow } from "@/components/features/jobs/JobCard";
+import { ButtonLink } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Wordmark } from "@/components/ui/Logo";
+import {
+  ensureFreshMatches,
+  getDashboard,
+  type Dashboard,
+} from "@/lib/matching/queries";
 
 export const metadata: Metadata = { title: "Accueil" };
 
-export default function Page() {
+/** Weekly goal shown on the dashboard (applications sent). */
+const WEEKLY_GOAL = 5;
+
+function nextAction(d: Dashboard): { text: string; href: string } {
+  if (!d.hasCv) {
+    return {
+      text: "dépose ton CV : Radar te trouve des offres en 2 minutes.",
+      href: "/onboarding/cv",
+    };
+  }
+  const best = d.best[0];
+  if (best?.score) {
+    return {
+      text: `regarde « ${best.title} »${best.company ? ` chez ${best.company}` : ""}, ${best.score}/100 pour toi.`,
+      href: `/offres/${best.id}`,
+    };
+  }
+  return {
+    text: "complète ton profil pour recevoir de meilleures offres.",
+    href: "/profil",
+  };
+}
+
+export default async function DashboardPage() {
+  await ensureFreshMatches();
+  const d = await getDashboard();
+  if (!d) redirect("/connexion?next=/accueil");
+  const action = nextAction(d);
+  const progress = Math.min(1, d.applications / WEEKLY_GOAL);
+
   return (
-    <ComingSoon
-      title="Ton tableau de bord arrive"
-      backHref="/offres"
-      backLabel="Voir les offres"
-    >
-      Tes nouvelles offres et ta prochaine action s’afficheront ici.
-    </ComingSoon>
+    <div className="flex flex-col gap-5 px-4 pt-3">
+      <header className="flex min-h-14 items-center justify-between border-b border-line pb-3 lg:hidden">
+        <Wordmark size={34} />
+      </header>
+
+      <div>
+        <p className="text-muted">
+          Bonjour{d.firstName ? ` ${d.firstName}` : ""} 👋
+        </p>
+        <h1 className="font-display text-[26px] leading-tight font-extrabold text-navy">
+          {d.newCount > 0
+            ? `${d.newCount} nouvelle${d.newCount > 1 ? "s" : ""} offre${d.newCount > 1 ? "s" : ""} pour toi`
+            : d.best.length
+              ? "Tes meilleures offres du moment"
+              : "Bienvenue sur JobRadar"}
+        </h1>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section
+          aria-labelledby="week-title"
+          className="rounded-card bg-navy p-4 text-white"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="week-title" className="font-bold">
+              Ta recherche cette semaine
+            </h2>
+            <span className="shrink-0 rounded-full bg-mint px-3 py-1 text-sm font-bold whitespace-nowrap text-navy">
+              Objectif {WEEKLY_GOAL}
+            </span>
+          </div>
+          <dl className="mt-4 grid grid-cols-3 text-center">
+            {[
+              [
+                d.applications,
+                d.applications > 1 ? "candidatures" : "candidature",
+              ],
+              [d.interviews, d.interviews > 1 ? "entretiens" : "entretien"],
+              [d.cvScore ?? "–", "score CV"],
+            ].map(([value, label]) => (
+              <div key={String(label)} className="flex flex-col-reverse">
+                <dt className="text-sm text-white/75">{label}</dt>
+                <dd className="font-display text-3xl font-extrabold tabular-nums">
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div
+            role="progressbar"
+            aria-label="Candidatures envoyées cette semaine"
+            aria-valuemin={0}
+            aria-valuemax={WEEKLY_GOAL}
+            aria-valuenow={Math.min(d.applications, WEEKLY_GOAL)}
+            className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/15"
+          >
+            <div
+              className="h-full origin-left rounded-full bg-mint transition-transform duration-700 ease-soft"
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </div>
+        </section>
+
+        <Link
+          href={action.href}
+          className="flex items-start gap-3 rounded-card border border-mint-200 bg-mint-100 p-4 text-navy transition-transform duration-150 ease-soft active:scale-[0.99]"
+        >
+          <Lightbulb
+            aria-hidden="true"
+            size={24}
+            className="mt-0.5 shrink-0 text-[#9a5b00]"
+          />
+          <p>
+            <strong>Prochaine action :</strong> {action.text}
+          </p>
+        </Link>
+      </div>
+
+      <section aria-labelledby="best-title" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2
+            id="best-title"
+            className="font-display text-xl font-bold text-navy"
+          >
+            Les meilleures du jour
+          </h2>
+          <Link
+            href="/offres"
+            className="inline-flex min-h-11 items-center font-semibold text-blue"
+          >
+            Tout voir
+          </Link>
+        </div>
+        {d.best.length ? (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {d.best.map((job) => (
+              <JobRow key={job.id} job={job} />
+            ))}
+          </ul>
+        ) : d.hasCv ? (
+          <EmptyState
+            title="Pas encore d’offre pour toi"
+            action={
+              <ButtonLink href="/offres" variant="secondary">
+                Voir toutes les offres
+              </ButtonLink>
+            }
+          >
+            Radar cherche de nouvelles offres plusieurs fois par jour. Reviens
+            bientôt !
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="Pas encore d’offre ?"
+            action={
+              <ButtonLink href="/onboarding/cv">Déposer mon CV</ButtonLink>
+            }
+          >
+            Dépose ton CV : Radar te propose chaque jour les offres qui te
+            correspondent, avec un score expliqué.
+          </EmptyState>
+        )}
+      </section>
+    </div>
   );
 }

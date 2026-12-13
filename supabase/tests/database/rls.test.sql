@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(29);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -35,6 +35,13 @@ insert into public.messages (conversation_id, role, content)
   values ('55555555-5555-4555-8555-555555555555', 'user', '{"text":"Bonjour"}');
 insert into public.payments (user_id, plan, amount_fcfa, provider, provider_ref)
   values ('11111111-1111-4111-8111-111111111111', 'week', 1000, 'test', 'ref-1');
+insert into public.job_matches (user_id, job_id, score)
+  values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 90);
+update public.jobs set expires_at = now() + interval '1 day',
+  embedding = array_fill(0.03125::real, array[1024])::extensions.vector
+  where id = '44444444-4444-4444-8444-444444444444';
+update public.profiles set embedding = array_fill(0.03125::real, array[1024])::extensions.vector
+  where user_id = '11111111-1111-4111-8111-111111111111';
 
 -- ── As Koffi ──
 set local role authenticated;
@@ -69,11 +76,25 @@ select throws_ok(
 select lives_ok(
   $$ update public.profiles set full_name = 'Koffi Y.', city = 'Bouaké' $$,
   'a user can edit his own profile fields');
+select is_empty($$ select 1 from public.job_matches $$, 'Koffi cannot see Aya''s matches');
+select is_empty(
+  $$ select * from public.match_jobs('11111111-1111-4111-8111-111111111111', 10) $$,
+  'Koffi cannot match jobs against Aya''s profile');
+select throws_ok(
+  $$ insert into public.job_matches (user_id, job_id, score) values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444', 1) $$,
+  '42501', null, 'Koffi cannot write a match for Aya');
+select lives_ok(
+  $$ insert into public.job_matches (user_id, job_id, score) values ('22222222-2222-4222-8222-222222222222', '44444444-4444-4444-8444-444444444444', 50) $$,
+  'a user can store his own matches');
 
 -- ── As Aya ──
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select is((select notes from public.applications limit 1), null, 'Aya''s application was not modified by Koffi');
 select is((select count(*)::int from public.messages), 1, 'Aya reads her own messages');
+select ok(
+  exists (select 1 from public.match_jobs('11111111-1111-4111-8111-111111111111', 200)
+          where job_id = '44444444-4444-4444-8444-444444444444'),
+  'Aya gets the offers closest to her profile');
 
 -- ── Anonymous ──
 reset role;

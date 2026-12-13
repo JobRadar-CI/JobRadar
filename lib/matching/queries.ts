@@ -1,0 +1,325 @@
+import { cvProfileSchema } from "@/lib/cv/schema";
+import { CONTRACT_TYPES } from "@/lib/jobs/types";
+import { createClient } from "@/lib/supabase/server";
+import {
+  loadMatchInputs,
+  refreshMatches,
+  scoreJob,
+  similarities,
+} from "./refresh";
+import type { MatchReason } from "./score";
+
+const DAY = 86_400_000;
+const REFRESH_AFTER_MS = DAY;
+
+const JOB_CARD_FIELDS =
+  "id, title, company, city, contract_type, salary_min, salary_max, published_at, expires_at, is_suspicious, skills, experience_level" as const;
+
+export type JobCard = {
+  id: string;
+  title: string;
+  company: string | null;
+  city: string | null;
+  contractType: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  publishedAt: string | null;
+  isSuspicious: boolean;
+  score: number | null;
+  reasons: MatchReason[];
+  saved: boolean;
+};
+
+async function session() {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  return userId ? { supabase, userId } : null;
+}
+
+/**
+ * Recomputes the user's recommendations when they are missing, older than a day,
+ * or older than their CV (e.g. right after the CV was improved). The nightly job
+ * keeps everyone else up to date.
+ */
+export async function ensureFreshMatches(): Promise<
+  "ok" | "no-cv" | "error" | "unavailable"
+> {
+  const s = await session();
+  if (!s) return "unavailable";
+  const { supabase, userId } = s;
+  const [{ data: profile }, { count }, { data: cv }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("updated_at")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase.from("job_matches").select("id", { count: "exact", head: true }),
+    supabase
+      .from("cv_documents")
+      .select("updated_at")
+      .in("kind", ["improved", "original"])
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!cv) return "no-cv";
+  const computedAt = profile ? Date.parse(profile.updated_at) : 0;
+  const stale =
+    !count ||
+    Date.parse(cv.updated_at) > computedAt ||
+    Date.now() - computedAt > REFRESH_AFTER_MS;
+  if (!stale) return "ok";
+  const result = await refreshMatches(supabase, userId);
+  if (result.status === "error")
+    console.warn(`[matching] refresh failed: ${result.error}`);
+  return result.status;
+}
+
+type JobRow = {
+  id: string;
+  title: string;
+  company: string | null;
+  city: string | null;
+  contract_type: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  published_at: string | null;
+  is_suspicious: boolean;
+};
+
+const toCard = (
+  job: JobRow,
+  score: number | null,
+  reasons: MatchReason[],
+  saved: boolean,
+): JobCard => ({
+  id: job.id,
+  title: job.title,
+  company: job.company,
+  city: job.city,
+  contractType: job.contract_type,
+  salaryMin: job.salary_min,
+  salaryMax: job.salary_max,
+  publishedAt: job.published_at,
+  isSuspicious: job.is_suspicious,
+  score: job.is_suspicious ? null : score,
+  reasons,
+  saved,
+});
+
+export type Dashboard = {
+  firstName: string | null;
+  hasCv: boolean;
+  newCount: number;
+  applications: number;
+  interviews: number;
+  cvScore: number | null;
+  best: JobCard[];
+};
+
+export async function getDashboard(): Promise<Dashboard | null> {
+  const s = await session();
+  if (!s) return null;
+  const { supabase, userId } = s;
+  const weekAgo = new Date(Date.now() - 7 * DAY).toISOString();
+  const now = new Date().toISOString();
+  const [profile, matches, unseen, apps, interviews, cvs, saved] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      supabase
+        .from("job_matches")
+        .select(`score, reasons, job:jobs!inner(${JOB_CARD_FIELDS})`)
+        .is("dismissed_at", null)
+        .gt("job.expires_at", now)
+        .order("score", { ascending: false })
+        .limit(3),
+      supabase
+        .from("job_matches")
+        .select("id, job:jobs!inner(expires_at)", {
+          count: "exact",
+          head: true,
+        })
+        .is("seen_at", null)
+        .is("dismissed_at", null)
+        .gte("score", 60)
+        .gt("job.expires_at", now),
+      supabase
+        .from("applications")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", weekAgo),
+      supabase
+        .from("applications")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "interview"),
+      supabase
+        .from("cv_documents")
+        .select("kind, score, structured")
+        .in("kind", ["improved", "original"])
+        .order("updated_at", { ascending: false })
+        .limit(4),
+      supabase.from("saved_jobs").select("job_id"),
+    ]);
+  const improved = cvs.data?.find((c) => c.kind === "improved");
+  const cvRow = improved ?? cvs.data?.find((c) => c.kind === "original");
+  const cvProfile = cvRow ? cvProfileSchema.safeParse(cvRow.structured) : null;
+  const fullName =
+    profile.data?.full_name ??
+    (cvProfile?.success ? cvProfile.data.identity.fullName : null);
+  const savedIds = new Set((saved.data ?? []).map((r) => r.job_id));
+  return {
+    firstName: fullName?.split(" ")[0] ?? null,
+    hasCv: Boolean(cvs.data?.length),
+    newCount: unseen.count ?? 0,
+    applications: apps.count ?? 0,
+    interviews: interviews.count ?? 0,
+    cvScore: cvRow?.score ?? null,
+    best: (matches.data ?? []).map((m) =>
+      toCard(
+        m.job,
+        m.score,
+        (m.reasons ?? []) as MatchReason[],
+        savedIds.has(m.job.id),
+      ),
+    ),
+  };
+}
+
+export type OfferFilters = {
+  q?: string;
+  contrat?: string;
+  ville?: string;
+  recent?: string;
+  tri?: string;
+  favoris?: string;
+};
+
+export async function getOffers(
+  filters: OfferFilters,
+): Promise<{ total: number; jobs: JobCard[]; personalised: boolean } | null> {
+  const s = await session();
+  if (!s) return null;
+  const { supabase, userId } = s;
+  const { data: savedRows } = await supabase
+    .from("saved_jobs")
+    .select("job_id");
+  const savedIds = new Set((savedRows ?? []).map((r) => r.job_id));
+
+  let query = supabase
+    .from("jobs")
+    .select(JOB_CARD_FIELDS, { count: "exact" })
+    .gt("expires_at", new Date().toISOString());
+  const q = filters.q?.trim().slice(0, 100);
+  if (q)
+    query = query.textSearch("search", q, {
+      config: "french",
+      type: "websearch",
+    });
+  if (
+    filters.contrat &&
+    (CONTRACT_TYPES as readonly string[]).includes(filters.contrat)
+  ) {
+    query = query.eq("contract_type", filters.contrat);
+  }
+  if (filters.ville) {
+    const city = filters.ville.replace(/[%_,()]/g, "").slice(0, 60);
+    query = query.ilike("city", `${city}%`);
+  }
+  if (filters.recent === "7j") {
+    query = query.gte(
+      "published_at",
+      new Date(Date.now() - 7 * DAY).toISOString(),
+    );
+  }
+  if (filters.favoris === "1")
+    query = query.in(
+      "id",
+      savedIds.size ? [...savedIds] : ["00000000-0000-0000-0000-000000000000"],
+    );
+  const { data: jobs, count } = await query
+    .order("published_at", { ascending: false })
+    .limit(60);
+
+  const list = jobs ?? [];
+  const inputs = await loadMatchInputs(supabase, userId);
+  const sims = list.length
+    ? await similarities(
+        supabase,
+        userId,
+        list.map((j) => j.id),
+      ).catch(() => new Map<string, number>())
+    : new Map<string, number>();
+  const personalised = sims.size > 0;
+  const now = new Date();
+  const cards = list.map((job) => {
+    const sim = sims.get(job.id);
+    if (sim === undefined || job.is_suspicious)
+      return toCard(job, null, [], savedIds.has(job.id));
+    const result = scoreJob(inputs.profile, job, sim, now);
+    return toCard(job, result.score, result.reasons, savedIds.has(job.id));
+  });
+  if (filters.tri !== "recent") {
+    cards.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  }
+  return { total: count ?? cards.length, jobs: cards, personalised };
+}
+
+export type OfferDetail = JobCard & {
+  description: string | null;
+  applyUrl: string | null;
+  skills: string[];
+  category: string | null;
+  trustScore: number;
+  scamSignals: string[];
+  expiresAt: string | null;
+};
+
+export async function getOffer(id: string): Promise<OfferDetail | null> {
+  const s = await session();
+  if (!s) return null;
+  const { supabase, userId } = s;
+  const { data: job } = await supabase
+    .from("jobs")
+    .select(
+      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!job) return null;
+  const [{ data: saved }, inputs, sims] = await Promise.all([
+    supabase.from("saved_jobs").select("id").eq("job_id", id).maybeSingle(),
+    loadMatchInputs(supabase, userId),
+    similarities(supabase, userId, [id]).catch(() => new Map<string, number>()),
+  ]);
+  const sim = sims.get(id);
+  const result =
+    sim === undefined || job.is_suspicious
+      ? null
+      : scoreJob(inputs.profile, job, sim);
+  // Opening an offer marks the recommendation as seen (no-op if it is not one).
+  await supabase
+    .from("job_matches")
+    .update({ seen_at: new Date().toISOString() })
+    .eq("job_id", id)
+    .is("seen_at", null);
+  return {
+    ...toCard(
+      job,
+      result?.score ?? null,
+      result?.reasons ?? [],
+      Boolean(saved),
+    ),
+    description: job.description,
+    applyUrl: job.apply_url,
+    skills: job.skills,
+    category: job.category,
+    trustScore: job.trust_score,
+    scamSignals: job.scam_signals,
+    expiresAt: job.expires_at,
+  };
+}

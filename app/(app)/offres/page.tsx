@@ -1,17 +1,212 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/features/ComingSoon";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Search } from "lucide-react";
+import { JobCard } from "@/components/features/jobs/JobCard";
+import { ButtonLink } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import {
+  ensureFreshMatches,
+  getOffers,
+  type OfferFilters,
+} from "@/lib/matching/queries";
+import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = { title: "Offres" };
 
-export default function Page() {
+type Params = OfferFilters;
+
+/** Quick filters (maquette 8). Each chip toggles one query parameter. */
+const CHIPS: Array<{ label: string; key: keyof Params; value: string }> = [
+  { label: "CDI", key: "contrat", value: "CDI" },
+  { label: "Abidjan", key: "ville", value: "Abidjan" },
+  { label: "Moins de 7 jours", key: "recent", value: "7j" },
+  { label: "Stage", key: "contrat", value: "Stage" },
+  { label: "Favoris", key: "favoris", value: "1" },
+];
+
+function hrefWith(
+  params: Params,
+  key: keyof Params,
+  value: string | undefined,
+) {
+  const next = new URLSearchParams();
+  for (const [k, v] of Object.entries({ ...params, [key]: value }))
+    if (v) next.set(k, v);
+  const query = next.toString();
+  return query ? `/offres?${query}` : "/offres";
+}
+
+export default async function OffersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}) {
+  const raw = await searchParams;
+  const params: Params = {
+    q: typeof raw.q === "string" ? raw.q : undefined,
+    contrat: typeof raw.contrat === "string" ? raw.contrat : undefined,
+    ville: typeof raw.ville === "string" ? raw.ville : undefined,
+    recent: typeof raw.recent === "string" ? raw.recent : undefined,
+    tri: typeof raw.tri === "string" ? raw.tri : undefined,
+    favoris: typeof raw.favoris === "string" ? raw.favoris : undefined,
+  };
+  await ensureFreshMatches();
+  const offers = await getOffers(params);
+  if (!offers) redirect("/connexion?next=/offres");
+
+  const byScore = params.tri !== "recent" && offers.personalised;
+  const filtered = Boolean(
+    params.q ||
+    params.contrat ||
+    params.ville ||
+    params.recent ||
+    params.favoris,
+  );
+
   return (
-    <ComingSoon
-      title="Pas encore d’offre ?"
-      backHref="/profil"
-      backLabel="Compléter mon profil"
+    <div className="flex flex-col">
+      <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-line bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
+        <h1 className="sr-only">Offres d’emploi</h1>
+        <form action="/offres" role="search" className="relative">
+          {Object.entries(params).map(([k, v]) =>
+            k !== "q" && v ? (
+              <input key={k} type="hidden" name={k} value={v} />
+            ) : null,
+          )}
+          <Search
+            aria-hidden="true"
+            size={20}
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+          />
+          <label htmlFor="offres-q" className="sr-only">
+            Rechercher un métier, une entreprise, une ville
+          </label>
+          <input
+            id="offres-q"
+            name="q"
+            type="search"
+            defaultValue={params.q}
+            maxLength={100}
+            placeholder="Métier, entreprise, ville…"
+            enterKeyHint="search"
+            className="min-h-13 w-full rounded-full border border-line bg-white pr-4 pl-12 text-base text-navy placeholder:text-muted focus:border-navy focus:ring-4 focus:ring-navy/10 focus:outline-none"
+          />
+        </form>
+        <nav
+          aria-label="Filtres rapides"
+          className="-mx-4 overflow-x-auto px-4"
+        >
+          <ul className="flex gap-2 whitespace-nowrap">
+            <li>
+              <FilterChip
+                href={hrefWith(params, "tri", byScore ? "recent" : undefined)}
+                active={byScore}
+                label="Pour toi"
+              />
+            </li>
+            {CHIPS.map((chip) => {
+              const active = params[chip.key] === chip.value;
+              return (
+                <li key={chip.label}>
+                  <FilterChip
+                    href={hrefWith(
+                      params,
+                      chip.key,
+                      active ? undefined : chip.value,
+                    )}
+                    active={active}
+                    label={chip.label}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+
+      <div className="flex flex-col gap-3 px-4 pt-3">
+        <p className="text-sm text-muted" aria-live="polite">
+          {offers.total} offre{offers.total > 1 ? "s" : ""}
+          {byScore
+            ? " · triées par correspondance"
+            : " · les plus récentes d’abord"}
+        </p>
+
+        {offers.jobs.length ? (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {offers.jobs.map((job, i) => (
+              <JobCard key={job.id} job={job} index={i} />
+            ))}
+          </ul>
+        ) : filtered ? (
+          <EmptyState
+            title="Aucune offre avec ces filtres"
+            action={
+              <ButtonLink href="/offres" variant="secondary">
+                Voir toutes les offres
+              </ButtonLink>
+            }
+          >
+            {params.favoris
+              ? "Touche le cœur d’une offre pour la garder ici."
+              : "Essaie un autre mot ou retire un filtre."}
+          </EmptyState>
+        ) : (
+          <EmptyState
+            title="Pas encore d’offre ?"
+            action={
+              <ButtonLink href="/onboarding/cv">
+                Compléter mon profil
+              </ButtonLink>
+            }
+          >
+            Radar cherche de nouvelles offres plusieurs fois par jour. Complète
+            ton profil pour recevoir les meilleures.
+          </EmptyState>
+        )}
+
+        {!offers.personalised && offers.jobs.length ? (
+          <p className="rounded-card border border-mint-200 bg-mint-100 p-4 text-navy">
+            <strong>Pour voir ton score sur chaque offre</strong>, dépose ton CV
+            :{" "}
+            <Link
+              href="/onboarding/cv"
+              className="font-semibold text-blue underline"
+            >
+              commencer
+            </Link>
+            .
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function FilterChip({
+  href,
+  active,
+  label,
+}: {
+  href: string;
+  active: boolean;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      replace
+      scroll={false}
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150",
+        active
+          ? "border-navy bg-navy text-white"
+          : "border-line bg-white text-navy hover:border-navy",
+      )}
     >
-      Complète ton profil : Radar te proposera chaque jour les offres qui te
-      correspondent.
-    </ComingSoon>
+      {label}
+    </Link>
   );
 }
