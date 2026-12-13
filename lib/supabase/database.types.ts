@@ -24,6 +24,7 @@ export type Database = {
           job_id: string | null;
           next_reminder_at: string | null;
           notes: string | null;
+          reminded_at: string | null;
           sent_at: string | null;
           status: string;
           status_changed_at: string;
@@ -40,6 +41,7 @@ export type Database = {
           job_id?: string | null;
           next_reminder_at?: string | null;
           notes?: string | null;
+          reminded_at?: string | null;
           sent_at?: string | null;
           status?: string;
           status_changed_at?: string;
@@ -55,6 +57,7 @@ export type Database = {
           job_id?: string | null;
           next_reminder_at?: string | null;
           notes?: string | null;
+          reminded_at?: string | null;
           sent_at?: string | null;
           status?: string;
           status_changed_at?: string;
@@ -225,6 +228,7 @@ export type Database = {
           dismissed_at: string | null;
           id: string;
           job_id: string;
+          notified_at: string | null;
           reasons: NonNullable<Json>;
           score: number;
           seen_at: string | null;
@@ -237,6 +241,7 @@ export type Database = {
           dismissed_at?: string | null;
           id?: string;
           job_id: string;
+          notified_at?: string | null;
           reasons?: NonNullable<Json>;
           score: number;
           seen_at?: string | null;
@@ -248,6 +253,7 @@ export type Database = {
           dismissed_at?: string | null;
           id?: string;
           job_id?: string;
+          notified_at?: string | null;
           reasons?: NonNullable<Json>;
           score?: number;
           seen_at?: string | null;
@@ -600,6 +606,9 @@ export type Database = {
           full_name: string | null;
           id: string;
           mobility: string | null;
+          notify_email: boolean;
+          notify_new_jobs: boolean;
+          notify_reminders: boolean;
           phone: string | null;
           role: string;
           salary_expectation_fcfa: number | null;
@@ -620,6 +629,9 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           mobility?: string | null;
+          notify_email?: boolean;
+          notify_new_jobs?: boolean;
+          notify_reminders?: boolean;
           phone?: string | null;
           role?: string;
           salary_expectation_fcfa?: number | null;
@@ -639,6 +651,9 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           mobility?: string | null;
+          notify_email?: boolean;
+          notify_new_jobs?: boolean;
+          notify_reminders?: boolean;
           phone?: string | null;
           role?: string;
           salary_expectation_fcfa?: number | null;
@@ -646,6 +661,37 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           years_experience?: number | null;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          updated_at?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -785,6 +831,10 @@ export type Database = {
           job_id: string;
           similarity: number;
         }[];
+      };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
+        Returns: undefined;
       };
       start_payment: {
         Args: { p_operator: string; p_plan: string; p_provider: string };
