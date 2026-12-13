@@ -6,7 +6,10 @@ import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { CompanyBadge } from "@/components/features/jobs/CompanyBadge";
 import { SaveButton } from "@/components/features/jobs/SaveButton";
 import { ShareButton } from "@/components/features/jobs/ShareButton";
-import { ButtonLink, buttonClasses } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { prepareApplicationAction } from "@/lib/applications/actions";
+import { applicationIdForJob } from "@/lib/applications/queries";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { RadarMark } from "@/components/ui/Logo";
@@ -44,8 +47,10 @@ function radarTip(job: OfferDetail): string {
 
 export default async function OfferPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ erreur?: string }>;
 }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -54,6 +59,10 @@ export default async function OfferPage({
     if (!(await getUserId())) redirect(`/connexion?next=/offres/${id}`);
     notFound();
   }
+  const [applicationId, { erreur: error }] = await Promise.all([
+    applicationIdForJob(job.id),
+    searchParams,
+  ]);
 
   const where = [
     job.company ?? "Recruteur non identifié",
@@ -225,24 +234,43 @@ export default async function OfferPage({
                 variant="later"
                 className="shrink-0"
               />
-              {job.applyUrl ? (
-                <a
-                  href={job.applyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className={buttonClasses("primary", "md", "flex-1")}
+              {applicationId ? (
+                <ButtonLink
+                  href={`/candidatures/${applicationId}/preparer`}
+                  className="flex-1"
                 >
-                  Postuler sur le site
-                  <ExternalLink aria-hidden="true" size={18} />
-                </a>
-              ) : (
-                <ButtonLink href="/radar" block className="flex-1">
-                  Demander à Radar
+                  Voir ma candidature
                 </ButtonLink>
+              ) : (
+                <form action={prepareApplicationAction} className="flex flex-1">
+                  <input type="hidden" name="jobId" value={job.id} />
+                  <SubmitButton
+                    pendingLabel="Radar prépare…"
+                    className="flex-1"
+                  >
+                    Préparer ma candidature
+                  </SubmitButton>
+                </form>
               )}
             </>
           )}
         </div>
+        {!job.isSuspicious && job.applyUrl ? (
+          <a
+            href={job.applyUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-blue"
+          >
+            Voir l’annonce d’origine
+            <ExternalLink aria-hidden="true" size={16} />
+          </a>
+        ) : null}
+        {error === "error" ? (
+          <p role="alert" className="mt-2 text-danger">
+            La préparation n’a pas marché. Réessaie dans un instant.
+          </p>
+        ) : null}
       </div>
     </>
   );

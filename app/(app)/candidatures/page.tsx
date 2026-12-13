@@ -1,16 +1,105 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/features/ComingSoon";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ApplicationCard } from "@/components/features/applications/ApplicationCard";
+import { FlashToast } from "@/components/features/applications/FlashToast";
+import { ButtonLink } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import {
+  APPLICATION_FILTERS,
+  type ApplicationFilter,
+} from "@/lib/applications/display";
+import { listApplications } from "@/lib/applications/queries";
+import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = { title: "Candidatures" };
 
-export default function Page() {
+export default async function ApplicationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filtre?: string; ok?: string }>;
+}) {
+  const params = await searchParams;
+  const all = await listApplications();
+  if (!all) redirect("/connexion?next=/candidatures");
+  const filter =
+    APPLICATION_FILTERS.find((f) => f.key === params.filtre) ??
+    APPLICATION_FILTERS[0];
+  const count = (key: ApplicationFilter) => {
+    const f = APPLICATION_FILTERS.find((x) => x.key === key)!;
+    return f.statuses
+      ? all.filter((a) => (f.statuses as readonly string[]).includes(a.status))
+          .length
+      : all.length;
+  };
+  const shown = filter.statuses
+    ? all.filter((a) =>
+        (filter.statuses as readonly string[]).includes(a.status),
+      )
+    : all;
+
   return (
-    <ComingSoon
-      title="Aucune candidature pour l’instant"
-      backHref="/offres"
-      backLabel="Voir les offres"
-    >
-      Prépare ta première candidature depuis une offre : elle apparaîtra ici.
-    </ComingSoon>
+    <div className="flex flex-col gap-4 px-4 pt-4">
+      {params.ok === "envoyee" ? (
+        <FlashToast message="C’est noté ! Je te rappelle de relancer dans 5 jours." />
+      ) : null}
+      <h1 className="font-display text-[28px] leading-tight font-extrabold text-navy">
+        Mes candidatures
+      </h1>
+
+      {all.length ? (
+        <>
+          <nav
+            aria-label="Filtrer les candidatures"
+            className="-mx-4 overflow-x-auto px-4"
+          >
+            <ul className="flex gap-2 pb-1">
+              {APPLICATION_FILTERS.map((f) => {
+                const active = f.key === filter.key;
+                return (
+                  <li key={f.key}>
+                    <Link
+                      href={
+                        f.key === "toutes"
+                          ? "/candidatures"
+                          : `/candidatures?filtre=${f.key}`
+                      }
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap",
+                        active
+                          ? "border-navy bg-navy text-white"
+                          : "border-line bg-white text-navy hover:border-navy",
+                      )}
+                    >
+                      {f.label} {count(f.key)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          {shown.length ? (
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {shown.map((app, i) => (
+                <ApplicationCard key={app.id} app={app} index={i} />
+              ))}
+            </ul>
+          ) : (
+            <p className="py-8 text-center text-muted">
+              Aucune candidature dans ce filtre.
+            </p>
+          )}
+        </>
+      ) : (
+        <EmptyState
+          title="Aucune candidature pour l’instant"
+          action={<ButtonLink href="/offres">Voir les offres</ButtonLink>}
+        >
+          Ouvre une offre et touche « Préparer ma candidature » : Radar adapte
+          ton CV et écrit ta lettre. Ta candidature apparaîtra ici.
+        </EmptyState>
+      )}
+    </div>
   );
 }

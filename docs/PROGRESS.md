@@ -367,3 +367,30 @@ Ce plan reprend la numérotation du dossier technique et remplace le tableau pro
 ### Questions
 
 - La démo `/demo` (CLAUDE.md §5 et lot 6) : la garde-t-on encore comme référence, ou acceptes-tu sa suppression ? Rien n’est supprimé sans ton accord écrit.
+
+## 17 décembre 2026 · Lot 7 · Agent Radar et candidatures (branche `feat/7-agent-candidatures`)
+
+### Fait
+
+- Migration `20261217000000_applications.sql` : une candidature par offre (`unique (user_id, job_id)`), colonnes `drafts`, `sent_at`, `status_changed_at` (tenue à jour par un déclencheur), un CV adapté par offre. Appliquée sur **jobradar-dev** ; tests RLS 31/31 (dont : personne ne peut écrire dans la conversation d’un autre) ; advisors sans nouvelle alerte.
+- Préparation d’une candidature depuis une offre (maquette 10) : CV adapté (mêmes informations, réordonnées selon l’offre, PDF par URL signée de 10 minutes), lettre en 3 versions (standard, courte, formelle), message WhatsApp, e-mail, message de relance et conseils. Tout est construit à partir du CV : rien n’est inventé (une compétence demandée mais absente du CV n’est jamais revendiquée, seulement suggérée « si tu l’as déjà pratiqué »).
+- Suivi des candidatures (maquette 11) : filtres Toutes / Envoyées / Entretien / Réponse, statut modifiable instantanément (interface optimiste), rappel de relance 5 jours après l’envoi puis 7 jours après une relance, boutons « Relancer avec Radar » et « S’entraîner à l’entretien ».
+- Chat Radar (maquette 12) : route `/api/agent` en streaming (lignes JSON), historique enregistré, réponses rapides, liens internes uniquement, limite de 30 messages par jour (lue dans la table `plans`). Radar sait : chercher des offres, préparer un entretien avec des questions adaptées au métier, simuler l’entretien avec un avis après chaque réponse, conseiller sur la tenue et le salaire (sans inventer de chiffre), préparer et noter une relance, alerter sur les arnaques.
+- Outils de l’agent dans `lib/agent/tools.ts` (validés par zod, session de l’utilisateur, journal sans données personnelles) et prompt système dans `lib/agent/system-prompt.ts`, prêts pour le modèle.
+- Tests : Vitest 122, Playwright 31. Vérifié dans le navigateur avec le compte de test : préparation, PDF adapté, « J’ai postulé », passage en entretien, simulation, recherche et alerte arnaque par le chat.
+
+### Décisions
+
+- **Radar fonctionne en mode démonstration** (règles, sans IA) tant que la clé Anthropic et le budget ne sont pas validés. Le branchement de `claude-opus-5-5` se fera derrière les mêmes outils et le même flux, après lecture de la documentation à jour et avec une vraie clé pour le tester.
+- Radar ne postule jamais : l’utilisateur copie le texte ou ouvre WhatsApp lui-même, puis touche « J’ai postulé ».
+- Une candidature par offre : la préparer de nouveau met à jour les brouillons sans changer son statut.
+- La limite de messages compte les messages des dernières 24 heures ; les vrais quotas et les pass arrivent au lot 8.
+
+### Reste à faire
+
+- Branchement du modèle Anthropic (après accord sur la clé et le budget).
+- Notifications de relance (Web Push, e-mail) : lot 9.
+
+### Questions
+
+- Clé Anthropic et budget mensuel : quand veux-tu activer la vraie IA pour Radar ?

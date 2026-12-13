@@ -228,7 +228,8 @@ export async function getOffers(
   }
   if (filters.ville) {
     const city = filters.ville.replace(/[%_,()]/g, "").slice(0, 60);
-    query = query.ilike("city", `${city}%`);
+    // "Abidjan" matches every commune ("Abidjan · Cocody"), "Cocody" matches its own.
+    query = query.ilike("city", `%${city}%`);
   }
   if (filters.recent === "7j") {
     query = query.gte(
