@@ -15,6 +15,9 @@
     "db:types": "supabase gen types typescript --project-id wtyikwaenttgtfkaprwx --schema public > lib/supabase/database.types.ts"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/poppins": "^5.3.1",
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.91.0",

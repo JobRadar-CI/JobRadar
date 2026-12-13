@@ -103,3 +103,8 @@ const MONTH_NAMES = [
 export function formatMonthIndex(index: number): string {
   return `${MONTH_NAMES[index % 12]} ${Math.floor(index / 12)}`;
 }
+
+/** 24255 → "2021-04". */
+export function fromMonthIndex(index: number): string {
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
