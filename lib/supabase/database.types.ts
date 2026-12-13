@@ -454,6 +454,42 @@ export type Database = {
           },
         ];
       };
+      payment_waitlist: {
+        Row: {
+          created_at: string;
+          id: string;
+          operator: string | null;
+          plan: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          operator?: string | null;
+          plan: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          operator?: string | null;
+          plan?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_waitlist_plan_fkey";
+            columns: ["plan"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount_fcfa: number;
@@ -465,6 +501,7 @@ export type Database = {
           provider: string;
           provider_ref: string;
           raw: Json | null;
+          receipt_number: number | null;
           status: string;
           subscription_id: string | null;
           updated_at: string;
@@ -481,6 +518,7 @@ export type Database = {
           provider: string;
           provider_ref: string;
           raw?: Json | null;
+          receipt_number?: number | null;
           status?: string;
           subscription_id?: string | null;
           updated_at?: string;
@@ -496,6 +534,7 @@ export type Database = {
           provider?: string;
           provider_ref?: string;
           raw?: Json | null;
+          receipt_number?: number | null;
           status?: string;
           subscription_id?: string | null;
           updated_at?: string;
@@ -525,10 +564,13 @@ export type Database = {
           code: string;
           created_at: string;
           duration_days: number | null;
+          features: NonNullable<Json>;
+          highlight: boolean;
           id: string;
           limits: NonNullable<Json>;
           name: string;
           position: number;
+          tagline: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -538,10 +580,13 @@ export type Database = {
           code: string;
           created_at?: string;
           duration_days?: number | null;
+          features?: NonNullable<Json>;
+          highlight?: boolean;
           id?: string;
           limits?: NonNullable<Json>;
           name: string;
           position?: number;
+          tagline?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -550,10 +595,13 @@ export type Database = {
           code?: string;
           created_at?: string;
           duration_days?: number | null;
+          features?: NonNullable<Json>;
+          highlight?: boolean;
           id?: string;
           limits?: NonNullable<Json>;
           name?: string;
           position?: number;
+          tagline?: string | null;
           updated_at?: string;
         };
         Relationships: [];

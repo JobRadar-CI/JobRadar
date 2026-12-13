@@ -7,7 +7,7 @@ import type { CvTemplate } from "./format";
 let fontsReady = false;
 
 /** Embeds the brand fonts (Inter for text, Poppins for titles) in every PDF. */
-function registerFonts() {
+export function registerFonts() {
   if (fontsReady) return;
   const file = (pkg: string, name: string) =>
     path.join(process.cwd(), "node_modules", "@fontsource", pkg, "files", name);

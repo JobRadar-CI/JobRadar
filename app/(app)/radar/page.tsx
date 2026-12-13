@@ -7,6 +7,7 @@ import { RadarMark } from "@/components/ui/Logo";
 import { findConversation, loadHistory } from "@/lib/agent/conversation";
 import { chatContextSchema, type ChatContext } from "@/lib/agent/types";
 import { userSession } from "@/lib/applications/queries";
+import { getSheetOffers } from "@/lib/payments/billing";
 
 export const metadata: Metadata = { title: "Radar" };
 
@@ -26,7 +27,10 @@ export default async function RadarPage({
   const parsed = chatContextSchema.safeParse(await searchParams);
   const context: ChatContext = parsed.success ? parsed.data : {};
   const conversationId = await findConversation(s.db);
-  const history = conversationId ? await loadHistory(s.db, conversationId) : [];
+  const [history, offers] = await Promise.all([
+    conversationId ? loadHistory(s.db, conversationId) : Promise.resolve([]),
+    getSheetOffers(s.db),
+  ]);
 
   return (
     <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
@@ -48,6 +52,7 @@ export default async function RadarPage({
         initial={history}
         context={context}
         opener={context.sujet ? OPENERS[context.sujet] : null}
+        offers={offers}
       />
     </div>
   );

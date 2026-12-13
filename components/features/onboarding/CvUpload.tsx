@@ -17,27 +17,29 @@ type Status =
   | { step: "error"; message: string };
 
 function send(file: File, consent: boolean, onProgress: (p: number) => void) {
-  return new Promise<{ id?: string; error?: string }>((resolve) => {
-    const xhr = new XMLHttpRequest();
-    const body = new FormData();
-    body.append("file", file);
-    if (consent) body.append("consent", "on");
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable)
-        onProgress(Math.round((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => {
-      try {
-        resolve(JSON.parse(xhr.responseText));
-      } catch {
-        resolve({ error: "Réponse inattendue du serveur. Réessaie." });
-      }
-    };
-    xhr.onerror = () =>
-      resolve({ error: "Connexion perdue. Vérifie ton réseau et réessaie." });
-    xhr.open("POST", "/api/cv");
-    xhr.send(body);
-  });
+  return new Promise<{ id?: string; error?: string; status?: number }>(
+    (resolve) => {
+      const xhr = new XMLHttpRequest();
+      const body = new FormData();
+      body.append("file", file);
+      if (consent) body.append("consent", "on");
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable)
+          onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      xhr.onload = () => {
+        try {
+          resolve({ ...JSON.parse(xhr.responseText), status: xhr.status });
+        } catch {
+          resolve({ error: "Réponse inattendue du serveur. Réessaie." });
+        }
+      };
+      xhr.onerror = () =>
+        resolve({ error: "Connexion perdue. Vérifie ton réseau et réessaie." });
+      xhr.open("POST", "/api/cv");
+      xhr.send(body);
+    },
+  );
 }
 
 /** CV upload (maquette 3): file, photo or WhatsApp document, with real upload progress. */
@@ -84,6 +86,8 @@ export function CvUpload({ needsConsent }: { needsConsent: boolean }) {
         step: "error",
         message: result.error ?? "L’envoi a échoué. Réessaie.",
       });
+      // Free redone CV already used: open the upgrade sheet (M1).
+      if (result.status === 402) router.replace("/onboarding/cv?limite=cv");
     }
   }
 

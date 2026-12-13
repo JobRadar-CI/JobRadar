@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
+import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { CvUpload } from "@/components/features/onboarding/CvUpload";
 import { Stepper } from "@/components/ui/Stepper";
 import { startWithoutCv } from "@/lib/cv/actions";
@@ -10,9 +11,9 @@ export const metadata: Metadata = { title: "Mon CV" };
 export default async function CvUploadPage({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; limite?: string }>;
 }) {
-  const { erreur } = await searchParams;
+  const { erreur, limite } = await searchParams;
   const supabase = await createClient();
   const { data: claims } = (await supabase?.auth.getClaims()) ?? { data: null };
   const userId = claims?.claims?.sub;
@@ -27,6 +28,9 @@ export default async function CvUploadPage({
 
   return (
     <>
+      {limite === "cv" ? (
+        <PaywallSheet context="cv" depuis="/onboarding/cv" />
+      ) : null}
       <ScreenHeader title="Mon CV" backHref="/accueil" />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-8">
         <Stepper total={4} current={3} />

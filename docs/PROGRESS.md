@@ -558,3 +558,23 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 ### Points ouverts
 
 - Les maquettes des modules (`m00-…` à `m12-…`, `planche-modules.png`) ne sont pas sur ce poste : le cahier les place dans `/mnt/project-files/jobradar/maquettes/modules/`. À déposer dans `docs/design/maquettes/modules/` pour les comparaisons des modules suivants.
+
+## 13 décembre 2026 · M1 · Page des pass et paywalls (branche `feat/m1-pass`)
+
+### Fait
+
+- **`/profil/abonnement` refaite** d’après la maquette 13 : croix « Fermer » qui ramène à l’écran d’origine (`?depuis=`, chemins internes seulement), surtitre, titre, carte Gratuit « Actuel » avec barres d’usage (lettres du mois, messages du jour, CV refaits), cartes des pass (« Le plus choisi », prix en grand, « Ce qui est inclus » dépliable), opérateurs en initiales colorées (aucun logo officiel), bouton « Payer 3 000 FCFA » collé en bas qui suit le choix, tableau comparatif, FAQ (3 questions), et, si un pass est actif, anneau des jours restants + « Prolonger ».
+- **Tout texte de formule vient de la base** : `plans.tagline`, `plans.features` (liste libellé / valeur), `plans.highlight`. La page marche avec n’importe quel nombre de formules (grille de prix toujours ouverte). L’ancien résumé écrit en dur (`planSummary`) est supprimé.
+- **Écran d’attente** `/profil/abonnement/paiement` : radar animé, montant, opérateur, numéro masqué (si renseigné), minuteur 5 min, « Je n’ai rien reçu », « Changer d’opérateur » ; carte « Paiement de test » pour jouer l’opérateur (fournisseur démo).
+- **Écran de résultat** `/profil/abonnement/resultat` : succès (coche, date de fin, « Ce que tu débloques », « Continuer » vers l’écran d’origine), échec (« Réessayer »), en vérification (mise à jour automatique, conseils).
+- **Historique** `/profil/abonnement/historique` et **reçu PDF** (`/api/payments/receipt`, `@react-pdf/renderer`, numéro séquentiel `JR-000001` donné au paiement).
+- **Fenêtre « pass » (`UpgradeSheet`)** sur les 4 limites gratuites : lettres (détail d’offre), messages (chat Radar), CV refait (dépôt de CV), offres au-delà des 10 meilleures (liste). Après paiement, « Continuer » ramène à l’écran qui l’a ouverte.
+- **Production sans fournisseur de paiement** : la page entière s’affiche ; le bouton devient « Me prévenir à l’ouverture » et enregistre l’intérêt dans `payment_waitlist` (formule + opérateur). Le compte démo voit tout mais ne peut ni payer ni s’inscrire (message clair).
+- Migration `20261222000000_m1_passes.sql` (dev) ; tests RLS 59/59 (reçu, liste d’attente privée, personne ne peut inscrire quelqu’un d’autre). Le test du compte démo ne dépend plus du compte démo réel de dev.
+- Vérifié de bout en bout sur dev (390 px, fournisseur démo) : 3 lettres utilisées → fenêtre « pass » → page des pass → MTN → attente → validé → succès → retour à l’offre → candidature préparée (quota levé) → pass actif → reçu PDF téléchargé.
+
+### Reste / questions
+
+- Grille de prix définitive (Annexe B, question 1) : il suffira de modifier la table `plans` (M10 ajoutera l’écran d’administration).
+- La liste d’attente sera visible et exportable dans le back-office au module M10.
+- Comparaison côte à côte avec la maquette `m01-*` : à faire quand les maquettes des modules seront dans le dépôt.
