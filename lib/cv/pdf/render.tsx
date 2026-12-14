@@ -1,41 +1,24 @@
-import path from "node:path";
-import { Font, renderToBuffer } from "@react-pdf/renderer";
 import type { CvProfile } from "../schema";
-import { CvDocument } from "./CvDocument";
-import type { CvTemplate } from "./format";
+import { layoutInput, type CvLook } from "../templates/input";
+import { renderFitted } from "../templates/pdf";
 
-let fontsReady = false;
-
-/** Embeds the brand fonts (Inter for text, Poppins for titles) in every PDF. */
-export function registerFonts() {
-  if (fontsReady) return;
-  const file = (pkg: string, name: string) =>
-    path.join(process.cwd(), "node_modules", "@fontsource", pkg, "files", name);
-  Font.register({
-    family: "Inter",
-    fonts: [
-      { src: file("inter", "inter-latin-400-normal.woff"), fontWeight: 400 },
-      { src: file("inter", "inter-latin-700-normal.woff"), fontWeight: 700 },
-    ],
-  });
-  Font.register({
-    family: "Poppins",
-    fonts: [
-      {
-        src: file("poppins", "poppins-latin-700-normal.woff"),
-        fontWeight: 700,
-      },
-    ],
-  });
-  // Keep words whole: French hyphenation by syllable is not supported.
-  Font.registerHyphenationCallback((word) => [word]);
-  fontsReady = true;
+/**
+ * The CV as a PDF, with one of the 20 templates and the user's style (M3). Same engine
+ * as the on-screen preview. `pages` > 1 with « Tenir sur une page » means it did not fit.
+ */
+export async function renderCvPdfWithInfo(
+  profile: CvProfile,
+  look: CvLook = {},
+  photo?: Buffer | null,
+) {
+  return renderFitted(layoutInput(profile, look, photo));
 }
 
 export async function renderCvPdf(
   profile: CvProfile,
-  template: CvTemplate,
+  look: CvLook | string = {},
+  photo?: Buffer | null,
 ): Promise<Buffer> {
-  registerFonts();
-  return renderToBuffer(<CvDocument profile={profile} template={template} />);
+  const l = typeof look === "string" ? { template: look } : look;
+  return (await renderCvPdfWithInfo(profile, l, photo)).pdf;
 }

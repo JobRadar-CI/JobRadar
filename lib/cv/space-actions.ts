@@ -4,36 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { userSession } from "@/lib/applications/queries";
 import { isDemoSession } from "@/lib/demo/session";
-import { getBilling } from "@/lib/payments/billing";
 import { getImprovedCv } from "./improved";
-import { isCvTemplate, isPremiumTemplate } from "./pdf/format";
 import { newShareToken, shareExpiry } from "./space";
 
 async function signedIn(next: string) {
   const s = await userSession();
   if (!s) redirect(`/connexion?next=${encodeURIComponent(next)}`);
   return s;
-}
-
-/** Template of the improved CV; premium templates need a running pass. */
-export async function chooseTemplateAction(form: FormData): Promise<void> {
-  const { db, userId } = await signedIn("/profil/cv/modeles");
-  const template = form.get("template");
-  if (!isCvTemplate(template)) redirect("/profil/cv/modeles?erreur=modele");
-  if (await isDemoSession()) redirect("/profil/cv/modeles?erreur=demo");
-  if (isPremiumTemplate(template)) {
-    const billing = await getBilling(db, userId);
-    if (billing.plan === "free")
-      redirect("/profil/abonnement?depuis=%2Fprofil%2Fcv%2Fmodeles#choisir");
-  }
-  const cv = await getImprovedCv();
-  if (!cv) redirect("/onboarding/cv");
-  const { error } = await db
-    .from("cv_documents")
-    .update({ template, pdf_path: null })
-    .eq("id", cv.id);
-  if (error) redirect("/profil/cv/modeles?erreur=enregistrement");
-  redirect("/profil/cv?ok=modele");
 }
 
 /** A 7-day read-only link to the improved CV; contact details hidden by default. */

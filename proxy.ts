@@ -12,6 +12,8 @@ const PROTECTED = [
   "/notifications",
   "/onboarding",
   "/admin",
+  // CV builder (shared CVs under /cv/[token] stay public).
+  "/cv/editer",
 ];
 const AUTH_PAGES = ["/connexion", "/inscription"];
 

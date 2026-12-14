@@ -1,7 +1,7 @@
 import { checkQuota } from "@/lib/payments/billing";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { isCvTemplate, type CvTemplate } from "./pdf/format";
+import type { CvLook } from "./templates/input";
 import {
   cvChangeSchema,
   rewriteCv,
@@ -25,7 +25,9 @@ export type ImprovedCv = {
   scoreBefore: number | null;
   scoreAfter: number;
   userEdited: boolean;
-  template: CvTemplate;
+  template: string;
+  /** Look chosen in the CV builder (template, style, sections). */
+  look: CvLook;
   pdfPath: string | null;
 };
 
@@ -105,7 +107,7 @@ export async function getImprovedCv(): Promise<ImprovedCv | null> {
       },
       { onConflict: "based_on" },
     )
-    .select("id, template")
+    .select("id, template, style, section_order, hidden_sections")
     .single();
   if (error || !saved) return null;
   // A new improved CV counts against the plan (free: 1 in total, checked at upload).
@@ -119,7 +121,8 @@ export async function getImprovedCv(): Promise<ImprovedCv | null> {
     scoreBefore,
     scoreAfter: score,
     userEdited: false,
-    template: isCvTemplate(saved.template) ? saved.template : "clair",
+    template: saved.template ?? "clair",
+    look: lookOf(saved),
     pdfPath: null,
   };
 }
@@ -127,7 +130,9 @@ export async function getImprovedCv(): Promise<ImprovedCv | null> {
 async function readImproved(supabase: Db, originalId: string) {
   const { data } = await supabase
     .from("cv_documents")
-    .select("id, structured, changes, score, user_edited, template, pdf_path")
+    .select(
+      "id, structured, changes, score, user_edited, template, pdf_path, style, section_order, hidden_sections",
+    )
     .eq("based_on", originalId)
     .maybeSingle();
   if (!data) return null;
@@ -141,7 +146,23 @@ async function readImproved(supabase: Db, originalId: string) {
     changes: changes.data,
     scoreAfter: data.score ?? scoreAfter(profile.data),
     userEdited: data.user_edited,
-    template: isCvTemplate(data.template) ? data.template : ("clair" as const),
+    template: data.template ?? "clair",
+    look: lookOf(data),
     pdfPath: data.pdf_path,
+  };
+}
+
+/** The look columns of a cv_documents row. */
+export function lookOf(row: {
+  template: string | null;
+  style: unknown;
+  section_order: string[] | null;
+  hidden_sections: string[] | null;
+}): CvLook {
+  return {
+    template: row.template,
+    style: row.style,
+    sectionOrder: row.section_order,
+    hiddenSections: row.hidden_sections,
   };
 }

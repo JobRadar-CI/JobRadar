@@ -148,17 +148,22 @@ export type Database = {
           based_on: string | null;
           changes: Json | null;
           created_at: string;
+          custom_sections: Json | null;
           extracted_text: string | null;
+          hidden_sections: string[];
           id: string;
           job_id: string | null;
           kind: string;
           pdf_path: string | null;
+          photo_path: string | null;
           score: number | null;
+          section_order: string[] | null;
           share_expires_at: string | null;
           share_hide_contact: boolean;
           share_token: string | null;
           source_path: string | null;
           structured: Json | null;
+          style: NonNullable<Json>;
           template: string | null;
           title: string | null;
           updated_at: string;
@@ -174,17 +179,22 @@ export type Database = {
           based_on?: string | null;
           changes?: Json | null;
           created_at?: string;
+          custom_sections?: Json | null;
           extracted_text?: string | null;
+          hidden_sections?: string[];
           id?: string;
           job_id?: string | null;
           kind: string;
           pdf_path?: string | null;
+          photo_path?: string | null;
           score?: number | null;
+          section_order?: string[] | null;
           share_expires_at?: string | null;
           share_hide_contact?: boolean;
           share_token?: string | null;
           source_path?: string | null;
           structured?: Json | null;
+          style?: NonNullable<Json>;
           template?: string | null;
           title?: string | null;
           updated_at?: string;
@@ -199,17 +209,22 @@ export type Database = {
           based_on?: string | null;
           changes?: Json | null;
           created_at?: string;
+          custom_sections?: Json | null;
           extracted_text?: string | null;
+          hidden_sections?: string[];
           id?: string;
           job_id?: string | null;
           kind?: string;
           pdf_path?: string | null;
+          photo_path?: string | null;
           score?: number | null;
+          section_order?: string[] | null;
           share_expires_at?: string | null;
           share_hide_contact?: boolean;
           share_token?: string | null;
           source_path?: string | null;
           structured?: Json | null;
+          style?: NonNullable<Json>;
           template?: string | null;
           title?: string | null;
           updated_at?: string;
@@ -232,7 +247,63 @@ export type Database = {
             referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "cv_documents_template_fkey";
+            columns: ["template"];
+            isOneToOne: false;
+            referencedRelation: "cv_templates";
+            referencedColumns: ["slug"];
+          },
         ];
+      };
+      cv_templates: {
+        Row: {
+          active: boolean;
+          ats_level: string;
+          created_at: string;
+          default_style: NonNullable<Json>;
+          has_photo: boolean;
+          id: string;
+          layout: string;
+          name: string;
+          slug: string;
+          sort: number;
+          tier: string;
+          updated_at: string;
+          usage_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          ats_level: string;
+          created_at?: string;
+          default_style?: NonNullable<Json>;
+          has_photo?: boolean;
+          id?: string;
+          layout: string;
+          name: string;
+          slug: string;
+          sort?: number;
+          tier?: string;
+          updated_at?: string;
+          usage_count?: number;
+        };
+        Update: {
+          active?: boolean;
+          ats_level?: string;
+          created_at?: string;
+          default_style?: NonNullable<Json>;
+          has_photo?: boolean;
+          id?: string;
+          layout?: string;
+          name?: string;
+          slug?: string;
+          sort?: number;
+          tier?: string;
+          updated_at?: string;
+          usage_count?: number;
+        };
+        Relationships: [];
       };
       job_matches: {
         Row: {

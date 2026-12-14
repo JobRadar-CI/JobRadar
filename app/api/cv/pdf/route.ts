@@ -1,14 +1,14 @@
+import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getImprovedCv } from "@/lib/cv/improved";
-import {
-  isCvTemplate,
-  isPremiumTemplate,
-  pdfFileName,
-  type CvTemplate,
-} from "@/lib/cv/pdf/format";
+import { getImprovedCv, lookOf } from "@/lib/cv/improved";
+import { isCvTemplate, pdfFileName } from "@/lib/cv/pdf/format";
 import { renderCvPdf } from "@/lib/cv/pdf/render";
 import { cvProfileSchema, type CvProfile } from "@/lib/cv/schema";
+import { allowedTemplate, getCatalog } from "@/lib/cv/templates/catalog";
+import { parseLookParam, type CvLook } from "@/lib/cv/templates/input";
+import { getTemplate } from "@/lib/cv/templates/manifest";
+import { parseStyle } from "@/lib/cv/templates/style";
 import { getBilling } from "@/lib/payments/billing";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,32 +16,43 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const SIGNED_URL_SECONDS = 600; // 10 minutes (CLAUDE.md §7)
+const LOOK_COLUMNS =
+  "id, structured, pdf_path, template, style, section_order, hidden_sections";
 
 type Source = {
   docId: string;
   profile: CvProfile;
-  template: CvTemplate;
+  look: CvLook;
   pdfPath: string | null;
   prefix: "improved" | "tailored";
 };
 
 /**
  * Generates (or reuses) the PDF of the user's improved CV, or of the CV tailored to
- * one of their applications (`?candidature=`), stores it in the private bucket and
- * redirects to a short-lived signed URL.
+ * one of their applications (`?candidature=`), with its template and style (M3 CV
+ * builder), stores it in the private bucket and redirects to a short-lived signed URL.
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const applicationId = params.get("candidature");
   // A tailored CV opened from the "Mon CV" space.
   const documentId = params.get("document");
+  const from = params.get("depuis");
   const home = applicationId
     ? `/candidatures/${encodeURIComponent(applicationId)}/preparer`
-    : documentId || params.get("depuis") === "cv"
-      ? "/profil/cv"
-      : "/onboarding/cv-refait";
+    : from === "editeur"
+      ? "/cv/editer"
+      : documentId || from === "cv"
+        ? "/profil/cv"
+        : "/onboarding/cv-refait";
   const back = (error: string) =>
-    NextResponse.redirect(new URL(`${home}?erreur=${error}`, request.url), 303);
+    NextResponse.redirect(
+      new URL(
+        `${home}${home.includes("?") ? "&" : "?"}erreur=${error}`,
+        request.url,
+      ),
+      303,
+    );
 
   const supabase = await createClient();
   if (!supabase) return back("service");
@@ -49,18 +60,29 @@ export async function GET(request: NextRequest) {
   const userId = claims?.claims?.sub;
   if (!userId) {
     return NextResponse.redirect(
-      new URL(`/connexion?next=${home}`, request.url),
+      new URL(`/connexion?next=${encodeURIComponent(home)}`, request.url),
       303,
     );
   }
 
   let source: Source | null = null;
-  if (documentId) {
-    if (!z.uuid().safeParse(documentId).success) return back("cv");
+  if (documentId || applicationId) {
+    let id = documentId;
+    if (applicationId) {
+      if (!z.uuid().safeParse(applicationId).success) return back("cv");
+      // RLS: only the user's own application and CV are visible.
+      const { data: app } = await supabase
+        .from("applications")
+        .select("cv_document_id")
+        .eq("id", applicationId)
+        .maybeSingle();
+      id = app?.cv_document_id ?? null;
+    }
+    if (!id || !z.uuid().safeParse(id).success) return back("cv");
     const { data: doc } = await supabase
       .from("cv_documents")
-      .select("id, structured, template, pdf_path")
-      .eq("id", documentId)
+      .select(LOOK_COLUMNS)
+      .eq("id", id)
       .eq("kind", "tailored")
       .maybeSingle();
     const profile = cvProfileSchema.safeParse(doc?.structured);
@@ -68,31 +90,7 @@ export async function GET(request: NextRequest) {
     source = {
       docId: doc.id,
       profile: profile.data,
-      template: isCvTemplate(doc.template) ? doc.template : "clair",
-      pdfPath: doc.pdf_path,
-      prefix: "tailored",
-    };
-  } else if (applicationId) {
-    if (!z.uuid().safeParse(applicationId).success) return back("cv");
-    // RLS: only the user's own application and CV are visible.
-    const { data: app } = await supabase
-      .from("applications")
-      .select("cv_document_id")
-      .eq("id", applicationId)
-      .maybeSingle();
-    if (!app?.cv_document_id) return back("cv");
-    const { data: doc } = await supabase
-      .from("cv_documents")
-      .select("id, structured, template, pdf_path")
-      .eq("id", app.cv_document_id)
-      .eq("kind", "tailored")
-      .maybeSingle();
-    const profile = cvProfileSchema.safeParse(doc?.structured);
-    if (!doc || !profile.success) return back("cv");
-    source = {
-      docId: doc.id,
-      profile: profile.data,
-      template: isCvTemplate(doc.template) ? doc.template : "clair",
+      look: lookOf(doc),
       pdfPath: doc.pdf_path,
       prefix: "tailored",
     };
@@ -102,36 +100,77 @@ export async function GET(request: NextRequest) {
     source = {
       docId: cv.id,
       profile: cv.profile,
-      template: cv.template,
+      look: cv.look,
       pdfPath: cv.pdfPath,
       prefix: "improved",
     };
   }
 
+  // The editor sends its current look (unsaved changes, demo account).
+  const look: CvLook = {
+    ...source.look,
+    ...parseLookParam(params.get("look")),
+  };
   const requested = params.get("modele");
-  let template = isCvTemplate(requested) ? requested : source.template;
-  // Premium templates need a running pass; otherwise the sober template is used.
-  if (isPremiumTemplate(template)) {
-    const billing = await getBilling(supabase, userId);
-    if (billing.plan === "free") template = "clair";
+  if (isCvTemplate(requested)) look.template = requested;
+  // Pass templates need a running pass; rights come from the cv_templates table.
+  const [catalog, billing] = await Promise.all([
+    getCatalog(supabase),
+    getBilling(supabase, userId),
+  ]);
+  look.template = allowedTemplate(catalog, look.template, billing.plan);
+
+  // Profile photo, only for templates with a photo and when the user asked for it.
+  let photo: Buffer | null = null;
+  let photoPath: string | null = null;
+  if (parseStyle(look.style).photo && getTemplate(look.template).photo) {
+    const { data: account } = await supabase
+      .from("profiles")
+      .select("avatar_path")
+      .eq("user_id", userId)
+      .maybeSingle();
+    photoPath = account?.avatar_path ?? null;
+    if (photoPath) {
+      const { data: file } = await supabase.storage
+        .from("cv")
+        .download(photoPath);
+      photo = file ? Buffer.from(await file.arrayBuffer()) : null;
+    }
   }
-  const path = `${userId}/${source.prefix}-${source.docId}-${template}.pdf`;
+
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify([look, photoPath]))
+    .digest("base64url")
+    .slice(0, 12);
+  const path = `${userId}/${source.prefix}-${source.docId}-${look.template}-${fingerprint}.pdf`;
   if (source.pdfPath !== path) {
     let pdf: Buffer;
     try {
-      pdf = await renderCvPdf(source.profile, template);
+      pdf = await renderCvPdf(source.profile, look, photo);
     } catch {
-      console.warn(`[cv-pdf] render failed template=${template}`);
+      console.warn(`[cv-pdf] render failed template=${look.template}`);
       return back("pdf");
     }
     const upload = await supabase.storage
       .from("cv")
       .upload(path, pdf, { contentType: "application/pdf", upsert: true });
-    if (upload.error) return back("pdf");
+    // The shared demo account stores no file: its PDF is sent directly.
+    if (upload.error)
+      return new NextResponse(new Uint8Array(pdf), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${pdfFileName(source.profile.identity.fullName)}"`,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    const old = source.pdfPath;
     await supabase
       .from("cv_documents")
-      .update({ pdf_path: path, template })
+      .update({ pdf_path: path })
       .eq("id", source.docId);
+    // One stored PDF per CV: the previous one is removed.
+    if (old && old.startsWith(`${userId}/`) && old !== path)
+      await supabase.storage.from("cv").remove([old]);
   }
 
   const { data: signed } = await supabase.storage

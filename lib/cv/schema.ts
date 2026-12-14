@@ -22,6 +22,20 @@ export const educationSchema = z.object({
     .nullable(),
 });
 
+export const projectSchema = z.object({
+  name: z.string().max(160),
+  description: z.string().max(400).nullable(),
+  link: z.string().max(200).nullable(),
+});
+
+export const volunteeringSchema = z.object({
+  role: z.string().max(160),
+  organization: z.string().max(160).nullable(),
+  start: yearMonth.nullable(),
+  end: yearMonth.nullable(),
+  description: z.string().max(400).nullable(),
+});
+
 /**
  * Structured CV (CLAUDE.md §11). Every value comes from the user's document or from
  * an answer the user gave: nothing is invented.
@@ -40,8 +54,24 @@ export const cvProfileSchema = z.object({
   skills: z.array(z.string().max(80)).max(60),
   languages: z.array(z.string().max(60)).max(15),
   certifications: z.array(z.string().max(160)).max(20),
+  // Optional sections of the CV builder (M3). Absent on older CVs.
+  projects: z.array(projectSchema).max(15).optional(),
+  volunteering: z.array(volunteeringSchema).max(10).optional(),
+  licenses: z.array(z.string().max(80)).max(10).optional(),
+  interests: z.array(z.string().max(80)).max(15).optional(),
+  /** Prints « Références disponibles sur demande »: never a name or a number. */
+  referencesOnRequest: z.boolean().optional(),
+  custom: z
+    .object({
+      title: z.string().max(60),
+      items: z.array(z.string().max(300)).max(15),
+    })
+    .nullable()
+    .optional(),
 });
 export type CvProfile = z.infer<typeof cvProfileSchema>;
+export type CvProject = z.infer<typeof projectSchema>;
+export type CvVolunteering = z.infer<typeof volunteeringSchema>;
 export type CvExperience = z.infer<typeof experienceSchema>;
 
 export const emptyCvProfile = (): CvProfile => ({

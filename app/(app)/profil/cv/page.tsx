@@ -22,7 +22,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { userSession } from "@/lib/applications/queries";
 import { DEMO_BLOCKED } from "@/lib/demo/config";
 import { getImprovedCv } from "@/lib/cv/improved";
-import { TEMPLATE_LABELS } from "@/lib/cv/pdf/format";
+import { getTemplate } from "@/lib/cv/templates/manifest";
 import { activeShare, improvementTips } from "@/lib/cv/space";
 import { deleteTailoredCvAction } from "@/lib/cv/space-actions";
 import { getLatestCv } from "@/lib/cv/store";
@@ -133,7 +133,7 @@ export default async function MyCvPage({
                   Mon CV actuel
                 </h2>
                 <p className="text-muted">
-                  Modèle {TEMPLATE_LABELS[cv.template]}
+                  Modèle {getTemplate(cv.template).name}
                   {current?.updated_at
                     ? ` · mis à jour le ${dateFr(current.updated_at)}`
                     : ""}
@@ -160,8 +160,8 @@ export default async function MyCvPage({
                   icon: PenLine,
                 },
                 {
-                  href: "/profil/cv/modeles",
-                  label: "Changer de modèle",
+                  href: "/cv/editer?onglet=modele",
+                  label: "Modèle et style",
                   icon: Palette,
                 },
                 {

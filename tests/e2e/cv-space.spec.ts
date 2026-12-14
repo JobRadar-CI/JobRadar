@@ -7,6 +7,7 @@ test.describe("Espace Mon CV", () => {
     "/profil/cv",
     "/profil/cv/modeles",
     "/profil/cv/partage",
+    "/cv/editer",
   ]) {
     test(`${path} exige d’être connecté`, async ({ page }) => {
       await page.goto(path);
