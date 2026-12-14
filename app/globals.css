@@ -75,6 +75,31 @@
   body {
     @apply bg-bg font-sans text-base text-navy antialiased;
   }
+  /* Installed app (M14). On iPhone the status bar is see-through (black-translucent):
+     the page starts below it and a navy band sits behind its white text. env() is 0
+     everywhere else, so nothing moves in the browser. */
+  body {
+    padding-top: env(safe-area-inset-top);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: env(safe-area-inset-top);
+    background: var(--color-navy);
+    pointer-events: none;
+  }
+  @media (display-mode: standalone) {
+    /* No accidental pull-to-refresh or bounce: the app has its own back buttons. */
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+    .hide-in-app {
+      display: none !important;
+    }
+  }
   :focus-visible {
     outline: 3px solid var(--color-blue);
     outline-offset: 2px;

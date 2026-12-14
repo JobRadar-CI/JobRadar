@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Smartphone } from "lucide-react";
 import { DemoButton } from "@/components/features/demo/DemoButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { RadarPreview } from "@/components/features/landing/RadarPreview";
@@ -34,6 +36,14 @@ export default function HomePage() {
           </ButtonLink>
         </div>
         <DemoButton className="mx-auto mt-4 max-w-xs lg:mx-0" />
+        {/* M14: also offered here, not only in the banner; hidden in the installed app. */}
+        <Link
+          href="/installer"
+          className="hide-in-app mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-blue underline-offset-4 hover:underline"
+        >
+          <Smartphone aria-hidden="true" className="size-5" />
+          Installer l’appli sur mon téléphone
+        </Link>
       </section>
       <div className="mx-auto w-full max-w-md lg:max-w-none">
         <RadarPreview />

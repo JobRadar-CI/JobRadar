@@ -81,7 +81,7 @@ export default async function OffersPage({
       {raw.limite === "offres" ? (
         <PaywallSheet context="offres" depuis="/offres" />
       ) : null}
-      <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-line bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
+      <div className="sticky top-[env(safe-area-inset-top)] z-10 flex flex-col gap-3 border-b border-line bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
         <h1 className="sr-only">Offres d’emploi</h1>
         <form action="/offres" role="search" className="relative">
           {Object.entries(params).map(([k, v]) =>

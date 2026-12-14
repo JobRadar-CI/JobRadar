@@ -615,3 +615,20 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Questions**
 - Quels modèles réserver aux pass ? Proposition actuelle : seul « Compact ». Un CV au modèle Compact repasse en Clair au téléchargement si le pass a expiré.
 - L’avertissement Supabase « fonction appelable sans compte » sur `shared_cv` est voulu (page publique du lien partagé).
+
+## 14 décembre 2026 · M14 · Application installable (branche `feat/m14-installable`)
+
+**Fait**
+- Manifest complet : `id`, `start_url` `/accueil?source=pwa`, `display_override`, portrait, fond et thème navy (écran de démarrage navy sur Android), `fr-CI`, catégories, 3 raccourcis (Mes offres, Mes candidatures, Demander à Radar), 3 captures pour la fenêtre d’installation enrichie d’Android (2 téléphone, 1 ordinateur, prises sur le compte démo, sans le bandeau « Mode démo »).
+- Icônes 48 à 512 px, maskable (zone de sécurité 80 %), monochrome (icônes à thème d’Android 13), `apple-icon` 180 px sans transparence, favicon SVG. Toutes générées par `node scripts/pwa-assets.mjs [--screens <url>]`.
+- iPhone : plein écran, barre d’état `black-translucent` sur bande navy, titre « JobRadar », 11 écrans de démarrage (iPhone SE à 16 Pro Max), zones sûres en haut et en bas.
+- Invite Android maison après une première action utile (CV refait ou première offre gardée), au plus une fois par semaine ; mesure `appinstalled`. Bouton « Installer l’appli » dans Profil, sur la landing et dans le bandeau public.
+- Guide iPhone en 3 étapes (Safari) ou « Ouvre cette page dans Safari » (Chrome, Firefox, Facebook… sur iPhone). Page partageable `/installer` qui détecte l’appareil.
+- Mode application : bandeaux et boutons d’installation masqués, pas de « tirer pour actualiser », liens externes ouverts dans le navigateur.
+- Mises à jour : le nouveau service worker attend ; toast « Nouvelle version disponible · Mettre à jour ». Version du service worker liée au déploiement.
+- Badge d’application avec le nombre de notifications non lues (là où c’est pris en charge). Écran Notifications : sur iPhone, explique qu’il faut installer l’appli (iOS 16.4+) avec un bouton vers `/installer`.
+- Tests : unitaires (détection d’appareil, règle « une fois par semaine », mises à jour, manifest) ; Playwright (manifest, icônes, captures, `apple-touch-icon`, écrans de démarrage, guide iPhone, mode installé simulé, bandeau fermé une semaine).
+
+**Reste (vérification manuelle par le responsable)**
+- Critères « vrais appareils » : installer sur un Android d’entrée de gamme + un milieu de gamme (Chrome) et sur un iPhone iOS 16.4+ (Safari), joindre les captures à la PR.
+- Le test e2e « une adresse invalide est signalée sur le champ » a échoué une fois sur la suite complète puis réussi 3 fois sur 3 : à surveiller (instable, sans lien avec M14).

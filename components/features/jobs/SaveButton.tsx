@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { OFFLINE_REFRESH_EVENT } from "@/components/features/pwa/OfflineSync";
+import { markUsefulAction } from "@/components/features/pwa/install-store";
 import { setJobSaved } from "@/lib/matching/actions";
 import { idbAvailable, queuePush } from "@/lib/offline/idb";
 import { cn } from "@/lib/ui/cn";
@@ -43,6 +44,7 @@ export function SaveButton({
       if (!result.ok) toast(result.message, "error");
       else {
         window.dispatchEvent(new Event(OFFLINE_REFRESH_EVENT));
+        if (next) markUsefulAction();
         toast(
           next
             ? "Offre gardée dans tes favoris"

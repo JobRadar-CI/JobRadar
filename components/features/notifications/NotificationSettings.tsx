@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Bell, BellOff, Send } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
@@ -162,13 +163,21 @@ export function NotificationSettings({
                     : push === "denied"
                       ? "Bloquées par ton navigateur. Autorise-les dans les réglages du site (icône à gauche de l’adresse), puis reviens ici."
                       : push === "ios-install"
-                        ? "Sur iPhone, ajoute d’abord JobRadar à ton écran d’accueil (bouton Partager › Sur l’écran d’accueil), puis ouvre-le depuis l’icône."
+                        ? "Sur iPhone (iOS 16.4 ou plus récent), les notifications marchent seulement dans l’appli installée : ajoute d’abord JobRadar à ton écran d’accueil, puis ouvre-le depuis l’icône."
                         : push === "unsupported"
                           ? "Ce navigateur ne permet pas les notifications. Essaie avec Chrome."
                           : "Désactivées. Active-les pour ne rater aucune offre à plus de 90 %."}
             </p>
           </div>
         </div>
+        {push === "ios-install" ? (
+          <Link
+            href="/installer"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-navy px-6 font-bold text-white transition-transform active:scale-[0.97]"
+          >
+            Installer l’appli
+          </Link>
+        ) : null}
         {vapidKey && push === "off" ? (
           <button
             type="button"

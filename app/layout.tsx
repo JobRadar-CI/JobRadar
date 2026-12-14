@@ -4,6 +4,8 @@ import { Inter, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ServiceWorkerRegister } from "@/components/features/pwa/ServiceWorkerRegister";
+import { InstallCapture } from "@/components/features/pwa/install-store";
+import { appleStartupImages } from "@/lib/pwa/install";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -25,7 +27,13 @@ export const metadata: Metadata = {
   description:
     "Ton coach emploi IA en Côte d’Ivoire : CV refait en PDF, offres qui te correspondent et candidatures prêtes en quelques minutes.",
   applicationName: "JobRadar",
-  appleWebApp: { capable: true, title: "JobRadar", statusBarStyle: "default" },
+  // iPhone: full screen, white status-bar text over the navy band, launch images per model.
+  appleWebApp: {
+    capable: true,
+    title: "JobRadar",
+    statusBarStyle: "black-translucent",
+    startupImage: appleStartupImages(),
+  },
   formatDetection: { telephone: false },
 };
 
@@ -42,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegister />
+        <InstallCapture />
       </body>
     </html>
   );

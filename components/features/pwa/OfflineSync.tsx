@@ -76,7 +76,7 @@ export function OfflineSync() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-navy px-4 py-2 text-sm text-white"
+      className="sticky top-[env(safe-area-inset-top)] z-40 flex items-center justify-center gap-2 bg-navy px-4 py-2 text-sm text-white"
     >
       <WifiOff aria-hidden="true" size={16} />
       <span>

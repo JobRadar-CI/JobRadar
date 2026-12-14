@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 import { contentSecurityPolicy, securityHeaders } from "./lib/security/headers";
 
+const PDF_FONTS = [
+  "./node_modules/@fontsource/inter/files/inter-latin-400-normal.woff",
+  "./node_modules/@fontsource/inter/files/inter-latin-700-normal.woff",
+  "./node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff",
+];
+
 const nextConfig: NextConfig = {
   // pdf-parse loads pdf.js and its worker at runtime; react-pdf loads fonts and yoga
   // at runtime too: keep them out of the server bundle.
@@ -10,15 +16,21 @@ const nextConfig: NextConfig = {
     "mammoth",
     "@react-pdf/renderer",
   ],
-  // The CV PDF embeds these font files, read from disk at render time.
+  // The CV PDF embeds these font files, read from disk at render time, on every
+  // route that renders one (signed-in download and public shared-CV link).
   outputFileTracingIncludes: {
-    "/api/cv/pdf": [
-      "./node_modules/@fontsource/inter/files/inter-latin-400-normal.woff",
-      "./node_modules/@fontsource/inter/files/inter-latin-700-normal.woff",
-      "./node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff",
-    ],
+    "/api/cv/pdf": PDF_FONTS,
+    "/cv/*/pdf": PDF_FONTS,
   },
   poweredByHeader: false,
+  // Each deployment registers its own service worker URL, so installed apps see
+  // « Nouvelle version disponible » (M14). Not a secret: a short commit id.
+  env: {
+    NEXT_PUBLIC_APP_VERSION:
+      process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ??
+      process.env.VERCEL_DEPLOYMENT_ID ??
+      "local",
+  },
   async headers() {
     const dev = process.env.NODE_ENV !== "production";
     return [

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Download } from "lucide-react";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { CvPreview } from "@/components/features/cv/CvPreview";
+import { UsefulAction } from "@/components/features/pwa/InstallInvite";
 import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -34,6 +35,7 @@ export default async function RewrittenCvPage({
 
   return (
     <>
+      <UsefulAction />
       <ScreenHeader title="Ton nouveau CV" backHref="/onboarding/questions" />
       <div className="flex flex-1 flex-col gap-4 px-4 pt-5 pb-6">
         <Stepper total={4} current={4} />
