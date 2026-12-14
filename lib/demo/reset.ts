@@ -98,6 +98,9 @@ export async function resetDemoAccount(
       jobs = result.stats.saved;
     }
 
+    // External offers the visitors added (private rows of jobs).
+    await db.from("jobs").delete().eq("owner_id", userId);
+
     // Empty the personal data, files included.
     for (const table of USER_TABLES) {
       const { error } = await db.from(table).delete().eq("user_id", userId);

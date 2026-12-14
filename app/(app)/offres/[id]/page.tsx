@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Check, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  Check,
+  EyeOff,
+  ExternalLink,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { z } from "zod";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
@@ -10,6 +18,10 @@ import { ShareButton } from "@/components/features/jobs/ShareButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { prepareApplicationAction } from "@/lib/applications/actions";
+import {
+  deleteExternalOffer,
+  setExternalHidden,
+} from "@/lib/jobs/external/actions";
 import { applicationIdForJob } from "@/lib/applications/queries";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -32,7 +44,8 @@ function radarTip(job: OfferDetail): string {
   const hours = job.publishedAt
     ? (Date.now() - Date.parse(job.publishedAt)) / 3_600_000
     : null;
-  if (hours !== null && hours < 48)
+  // An external offer's date is the day the user added it, not its publication.
+  if (!job.isExternal && hours !== null && hours < 48)
     return "Offre toute récente : les premiers candidats sont les plus lus. Postule vite.";
   if (
     job.expiresAt &&
@@ -51,7 +64,7 @@ export default async function OfferPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ erreur?: string; limite?: string }>;
+  searchParams: Promise<{ erreur?: string; limite?: string; ajoutee?: string }>;
 }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -60,10 +73,9 @@ export default async function OfferPage({
     if (!(await getUserId())) redirect(`/connexion?next=/offres/${id}`);
     notFound();
   }
-  const [applicationId, { erreur: error, limite }] = await Promise.all([
-    applicationIdForJob(job.id),
-    searchParams,
-  ]);
+  const [applicationId, { erreur: error, limite, ajoutee }] = await Promise.all(
+    [applicationIdForJob(job.id), searchParams],
+  );
 
   const where = [
     job.company ?? "Recruteur non identifié",
@@ -86,7 +98,7 @@ export default async function OfferPage({
       ) : null}
       <ScreenHeader
         title=""
-        backHref="/offres"
+        backHref={job.isExternal ? "/offres/externes" : "/offres"}
         actions={
           <>
             <SaveButton jobId={job.id} saved={job.saved} />
@@ -95,6 +107,11 @@ export default async function OfferPage({
         }
       />
       <article className="flex flex-col gap-4 px-4 pt-4 pb-4">
+        {ajoutee === "1" ? (
+          <p role="status" className="rounded-card bg-mint-100 p-3 text-navy">
+            <strong>Offre enregistrée.</strong> Voici ton score pour ce poste.
+          </p>
+        ) : null}
         <header className="flex items-start gap-3">
           <CompanyBadge company={job.company} size={56} />
           <div className="min-w-0">
@@ -108,8 +125,18 @@ export default async function OfferPage({
         <div className="flex flex-wrap gap-2">
           {job.contractType ? <Chip>{job.contractType}</Chip> : null}
           <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
-          {published ? <Chip>Publiée {published}</Chip> : null}
-          {!job.isSuspicious && job.trustScore >= 80 && job.company ? (
+          {job.isExternal ? (
+            <Chip tone="dark">
+              <Lock aria-hidden="true" size={14} />
+              Offre externe · visible par toi seul
+            </Chip>
+          ) : published ? (
+            <Chip>Publiée {published}</Chip>
+          ) : null}
+          {!job.isSuspicious &&
+          !job.isExternal &&
+          job.trustScore >= 80 &&
+          job.company ? (
             <Chip tone="blue">
               <ShieldCheck aria-hidden="true" size={14} />
               Entreprise identifiée
@@ -216,6 +243,29 @@ export default async function OfferPage({
           </Card>
         ) : null}
 
+        {job.isExternal && job.contact ? (
+          <Card className="border border-line">
+            <h2 className="mb-1 font-bold text-navy">
+              Contact indiqué dans l’annonce
+            </h2>
+            <p className="break-words text-navy">{job.contact}</p>
+            <p className="mt-2 text-sm text-muted">
+              Méfie-toi si on te demande de l’argent pour postuler.
+            </p>
+          </Card>
+        ) : null}
+        {job.isExternal && job.expiresAt ? (
+          <p className="text-sm text-muted">
+            Date limite ou fin de suivi :{" "}
+            {new Date(job.expiresAt).toLocaleDateString("fr-FR", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "Africa/Abidjan",
+            })}
+          </p>
+        ) : null}
+
         <Card tone="tip" className="flex items-start gap-3">
           <RadarMark size={36} className="shrink-0" />
           <p className="text-navy">
@@ -269,6 +319,25 @@ export default async function OfferPage({
             Voir l’annonce d’origine
             <ExternalLink aria-hidden="true" size={16} />
           </a>
+        ) : null}
+        {job.isExternal ? (
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+            <form action={setExternalHidden}>
+              <input type="hidden" name="id" value={job.id} />
+              <input type="hidden" name="hide" value={job.hidden ? "0" : "1"} />
+              <SubmitButton pendingLabel="…" variant="secondary">
+                <EyeOff aria-hidden="true" size={18} />
+                {job.hidden ? "Réafficher" : "Masquer"}
+              </SubmitButton>
+            </form>
+            <form action={deleteExternalOffer}>
+              <input type="hidden" name="id" value={job.id} />
+              <SubmitButton pendingLabel="Suppression…" variant="ghost">
+                <Trash2 aria-hidden="true" size={18} />
+                Supprimer
+              </SubmitButton>
+            </form>
+          </div>
         ) : null}
         {error === "error" ? (
           <p role="alert" className="mt-2 text-danger">
