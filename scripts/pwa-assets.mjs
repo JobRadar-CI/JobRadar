@@ -170,7 +170,9 @@ async function screenshots(browser, base) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto(base + route);
     // The « Mode démo » notice is for visitors, not for the install sheet.
-    await page.addStyleTag({ content: '[role="note"].bg-warn-50{display:none}' });
+    await page.addStyleTag({
+      content: '[role="note"].bg-warn-50{display:none}',
+    });
     await page.waitForTimeout(1500); // score rings and counters finish
     await page.screenshot({
       path: out("screenshots", `${name}.jpg`),

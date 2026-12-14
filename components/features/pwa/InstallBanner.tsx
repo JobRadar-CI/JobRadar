@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { RadarMark } from "@/components/ui/Logo";
@@ -20,7 +21,14 @@ import {
 export function InstallBanner() {
   const state = useInstallState();
   const [closed, setClosed] = useState(false);
-  if (!state.ready || closed || state.standalone || state.installed)
+  const pathname = usePathname();
+  if (
+    !state.ready ||
+    closed ||
+    state.standalone ||
+    state.installed ||
+    pathname === "/installer" // the page already shows the method
+  )
     return null;
   const closedAt = Number(safeGet(INSTALL_KEYS.bannerDismissed));
   if (!canShowAgain(closedAt > 0 ? closedAt : null)) return null;
@@ -42,7 +50,7 @@ export function InstallBanner() {
         <div className="min-w-0 flex-1">
           <p className="font-display leading-tight font-bold">JobRadar</p>
           <p className="truncate text-sm text-white/80">
-            Installe l’appli · gratuit · 1 Mo
+            Appli gratuite · 1 Mo
           </p>
         </div>
         {state.canPrompt ? (
