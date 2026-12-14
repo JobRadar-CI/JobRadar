@@ -673,3 +673,19 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Questions**
 - Les maquettes des 20 modèles citées par le cahier ne sont pas sur ce poste : les modèles suivent la description du cahier et la charte. À comparer quand les maquettes seront disponibles.
+
+## 14 décembre 2026 · M3 · Créateur de CV, partie 2/2 (branche `feat/m3-createur-cv-2`)
+
+**Fait**
+
+- Onglet **Contenu** (premier onglet) : en-tête (nom, poste visé, contact), profil, expériences, formations, compétences, langues, certifications, projets, bénévolat, permis, centres d’intérêt, « Références disponibles sur demande », section libre.
+- Chaque élément s’édite dans une feuille du bas (panneau centré sur ordinateur) : champs avec limites du schéma, dates au mois, « J’occupe ce poste actuellement », une réalisation par ligne, étiquettes pour les listes courtes, erreurs simples (date de fin avant le début, année sur 4 chiffres).
+- Enregistrement automatique champ par champ (CV marqué « modifié par toi » : Radar ne le réécrit plus) ; bouton **Annuler** pour la dernière modification (contenu, ordre, style ; une saisie dans une feuille = une seule étape) ; suppression annulable.
+- **Glisser-déposer** au doigt ou à la souris pour les sections et les éléments (événements pointeur, compatibles Android), avec flèches pour le clavier.
+- **Photo recadrée** : choix, déplacement au doigt, zoom, recadrage carré 600 px dans le navigateur, envoyée comme photo de profil ; affichée ronde ou carrée selon le style.
+- Le PDF téléchargé depuis l’éditeur reprend exactement ce qui est affiché (contenu et style), y compris sur le compte démo (rien n’est enregistré en démo).
+
+**Décisions**
+
+- Pas de bibliothèque de glisser-déposer : un petit composant maison suffit et ne pèse presque rien.
+- Le téléchargement de l’éditeur passe par un formulaire (POST) : pas de fichier stocké, rendu identique à l’aperçu.

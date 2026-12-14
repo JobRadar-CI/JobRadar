@@ -5,6 +5,8 @@ import { userSession } from "@/lib/applications/queries";
 import { isDemoSession } from "@/lib/demo/session";
 import { getBilling } from "@/lib/payments/billing";
 import { getImprovedCv } from "./improved";
+import { scoreAfter } from "./rewrite";
+import { cvProfileSchema } from "./schema";
 import { toJson } from "./store";
 import { canUseTemplate, getCatalog } from "./templates/catalog";
 import { layoutInput, parseLookParam, type CvLook } from "./templates/input";
@@ -67,16 +69,77 @@ export async function saveLookAction(raw: string): Promise<SaveLookResult> {
  */
 export async function pageCountAction(
   raw: string,
+  content?: string,
 ): Promise<{ pages: number; style: ResolvedStyle } | null> {
   const look: CvLook | null = parseLookParam(raw);
   if (!look) return null;
   const cv = await getImprovedCv();
   if (!cv) return null;
+  // Content being edited (not saved yet, or demo account): counted as shown.
+  let profile = cv.profile;
+  if (content && content.length <= 100_000) {
+    try {
+      const typed = cvProfileSchema.safeParse(JSON.parse(content));
+      if (typed.success) profile = typed.data;
+    } catch {
+      // keep the saved content
+    }
+  }
   try {
-    const { pages, style } = await renderFitted(layoutInput(cv.profile, look));
+    const { pages, style } = await renderFitted(layoutInput(profile, look));
     return { pages, style };
   } catch {
     console.warn("[cv-builder] page count failed");
     return null;
   }
+}
+
+export type SaveContentResult =
+  | { status: "saved"; score: number }
+  | { status: "demo" }
+  | { status: "error"; message: string };
+
+/**
+ * Saves the content typed by the user in the CV builder. Only what the user wrote is
+ * stored; Radar no longer rewrites this CV afterwards (user_edited).
+ */
+export async function saveContentAction(
+  raw: string,
+): Promise<SaveContentResult> {
+  if (raw.length > 100_000)
+    return { status: "error", message: "CV trop long." };
+  let parsed: ReturnType<typeof cvProfileSchema.safeParse>;
+  try {
+    parsed = cvProfileSchema.safeParse(JSON.parse(raw));
+  } catch {
+    return { status: "error", message: "Contenu invalide." };
+  }
+  if (!parsed.success)
+    return {
+      status: "error",
+      message: "Un champ est trop long. Raccourcis-le.",
+    };
+  const session = await userSession();
+  if (!session)
+    return { status: "error", message: "Reconnecte-toi pour enregistrer." };
+  if (await isDemoSession()) return { status: "demo" };
+  const cv = await getImprovedCv();
+  if (!cv) return { status: "error", message: "Aucun CV à modifier." };
+  const score = scoreAfter(parsed.data);
+  const { error } = await session.db
+    .from("cv_documents")
+    .update({
+      structured: toJson(parsed.data),
+      score,
+      user_edited: true,
+      pdf_path: null,
+    })
+    .eq("id", cv.id)
+    .eq("kind", "improved");
+  if (error) {
+    console.warn(`[cv-builder] content not saved: ${error.code}`);
+    return { status: "error", message: "Enregistrement impossible. Réessaie." };
+  }
+  revalidatePath("/profil/cv");
+  return { status: "saved", score };
 }

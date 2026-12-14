@@ -181,3 +181,82 @@ export async function GET(request: NextRequest) {
   if (!signed?.signedUrl) return back("pdf");
   return NextResponse.redirect(signed.signedUrl, 303);
 }
+
+/**
+ * CV builder download (M3): renders exactly what the editor shows (content and look,
+ * sent by the form), for the signed-in user's own improved CV. Nothing is stored, so it
+ * also works on the demo account. Pass templates are still checked.
+ */
+export async function POST(request: NextRequest) {
+  const back = (error: string) =>
+    NextResponse.redirect(
+      new URL(`/cv/editer?erreur=${error}`, request.url),
+      303,
+    );
+  const supabase = await createClient();
+  if (!supabase) return back("service");
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId)
+    return NextResponse.redirect(
+      new URL("/connexion?next=%2Fcv%2Fediter", request.url),
+      303,
+    );
+
+  const form = await request.formData().catch(() => null);
+  const rawContent = form?.get("content");
+  const rawLook = form?.get("look");
+  if (typeof rawContent !== "string" || rawContent.length > 100_000)
+    return back("cv");
+  let content: CvProfile;
+  try {
+    const parsed = cvProfileSchema.safeParse(JSON.parse(rawContent));
+    if (!parsed.success) return back("cv");
+    content = parsed.data;
+  } catch {
+    return back("cv");
+  }
+  // Only a user who has a CV here can render one (RLS: their own document).
+  const cv = await getImprovedCv();
+  if (!cv) return back("cv");
+
+  const look: CvLook = {
+    ...cv.look,
+    ...parseLookParam(typeof rawLook === "string" ? rawLook : null),
+  };
+  const [catalog, billing] = await Promise.all([
+    getCatalog(supabase),
+    getBilling(supabase, userId),
+  ]);
+  look.template = allowedTemplate(catalog, look.template, billing.plan);
+
+  let photo: Buffer | null = null;
+  if (parseStyle(look.style).photo && getTemplate(look.template).photo) {
+    const { data: account } = await supabase
+      .from("profiles")
+      .select("avatar_path")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (account?.avatar_path) {
+      const { data: file } = await supabase.storage
+        .from("cv")
+        .download(account.avatar_path);
+      photo = file ? Buffer.from(await file.arrayBuffer()) : null;
+    }
+  }
+
+  let pdf: Buffer;
+  try {
+    pdf = await renderCvPdf(content, look, photo);
+  } catch {
+    console.warn(`[cv-pdf] builder render failed template=${look.template}`);
+    return back("pdf");
+  }
+  return new NextResponse(new Uint8Array(pdf), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${pdfFileName(content.identity.fullName)}"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

@@ -1,22 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  Copy,
-  Download,
-  Eye,
-  EyeOff,
-  Lock,
-  PenLine,
-} from "lucide-react";
+import { Check, Copy, Download, Lock, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  canUndo,
+  push,
+  replace,
+  startHistory,
+  undo,
+  type History,
+} from "@/lib/cv/content";
 import { buttonClasses } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import {
   pageCountAction,
+  saveContentAction,
   saveLookAction,
   type SaveLookResult,
 } from "@/lib/cv/builder-actions";
@@ -29,12 +28,7 @@ import {
   templateOrder,
   type FilterId,
 } from "@/lib/cv/templates/manifest";
-import {
-  hasContent,
-  orderSections,
-  SECTION_LABELS,
-  type CvSection,
-} from "@/lib/cv/templates/sections";
+import { orderSections, type CvSection } from "@/lib/cv/templates/sections";
 import {
   FONT_PAIR_IDS,
   FONT_PAIRS,
@@ -51,6 +45,8 @@ import { cn } from "@/lib/ui/cn";
 import { CvSheet, sheetWidthPx } from "../CvSheet";
 import { CV_FONT_CLASSES, CV_FONT_CSS } from "../cv-fonts";
 import { FitSheet } from "../FitSheet";
+import { ContentPanel, type Change } from "./ContentPanel";
+import { PhotoCropper } from "./PhotoCropper";
 import { BUILDER_TABS, TAB_LABELS, type BuilderTab } from "./tabs";
 
 export type CatalogItem = { slug: string; name: string; locked: boolean };
@@ -73,10 +69,10 @@ const DEMO_NOTE = "Compte démo : tes réglages ne sont pas enregistrés.";
  */
 export function CvBuilder({
   initialTab,
-  profile,
+  profile: initialProfile,
   initialLook,
   catalog,
-  photoUrl,
+  photoUrl: initialPhotoUrl,
   demo,
   error,
 }: {
@@ -90,12 +86,24 @@ export function CvBuilder({
 }) {
   const toast = useToast();
   const [tab, setTab] = useState<BuilderTab>(initialTab);
-  const [look, setLook] = useState<Look>(() => ({
-    template: getTemplate(initialLook.template).slug,
-    style: parseStyle(initialLook.style),
-    sectionOrder: (initialLook.sectionOrder as CvSection[] | null) ?? null,
-    hiddenSections: (initialLook.hiddenSections as CvSection[] | null) ?? [],
-  }));
+  // Content and look share one history, so « Annuler » undoes any last change.
+  const [history, setHistory] = useState<
+    History<{ profile: CvProfile; look: Look }>
+  >(() =>
+    startHistory({
+      profile: initialProfile,
+      look: {
+        template: getTemplate(initialLook.template).slug,
+        style: parseStyle(initialLook.style),
+        sectionOrder: (initialLook.sectionOrder as CvSection[] | null) ?? null,
+        hiddenSections:
+          (initialLook.hiddenSections as CvSection[] | null) ?? [],
+      },
+    }),
+  );
+  const { profile, look } = history.present;
+  const [photoUrl, setPhotoUrl] = useState(initialPhotoUrl);
+  const [cropping, setCropping] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>(demo ? "demo" : "idle");
   const [pages, setPages] = useState<{
     count: number;
@@ -124,18 +132,71 @@ export function CvBuilder({
 
   // Auto-save (debounced) and page count after each change.
   const dirty = useRef(false);
-  const change = (fn: (l: Look) => Look) => {
-    dirty.current = true;
+  const contentDirty = useRef(false);
+  const lastSession = useRef<string | null>(null);
+  const record = (
+    next: { profile: CvProfile; look: Look },
+    session?: string,
+  ) => {
+    setHistory((h) =>
+      session && session === lastSession.current
+        ? replace(h, next)
+        : push(h, next),
+    );
+    lastSession.current = session ?? null;
     if (!demo) setSaveState("saving");
-    setLook(fn);
   };
+  const change = (fn: (l: Look) => Look, session?: string) => {
+    dirty.current = true;
+    record({ profile, look: fn(look) }, session);
+  };
+  const changeContent: Change = (next, session) => {
+    contentDirty.current = true;
+    record({ look, profile: next }, session);
+  };
+  const undoLast = () => {
+    dirty.current = true;
+    contentDirty.current = true;
+    lastSession.current = null;
+    if (!demo) setSaveState("saving");
+    setHistory(undo);
+    toast("Dernière modification annulée");
+  };
+
+  // Page count of what is shown (look and content).
+  useEffect(() => {
+    const param = decodeURIComponent(lookParam(look));
+    const content = JSON.stringify(profile);
+    const timer = window.setTimeout(() => {
+      startTransition(async () => {
+        const counted = await pageCountAction(param, content);
+        if (counted) setPages({ count: counted.pages, style: counted.style });
+      });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [look, profile]);
+
+  // Content saved field by field (debounced while typing).
+  useEffect(() => {
+    if (demo || !contentDirty.current) return;
+    const content = JSON.stringify(profile);
+    const timer = window.setTimeout(() => {
+      startTransition(async () => {
+        const result = await saveContentAction(content);
+        if (result.status === "saved") setSaveState("saved");
+        else if (result.status === "demo") setSaveState("demo");
+        else {
+          setSaveState("error");
+          toast(result.message, "error");
+        }
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [profile, demo, toast]);
+
   useEffect(() => {
     const param = decodeURIComponent(lookParam(look));
     const timer = window.setTimeout(() => {
-      startTransition(async () => {
-        const counted = await pageCountAction(param);
-        if (counted) setPages({ count: counted.pages, style: counted.style });
-      });
       if (demo || !dirty.current) return;
       if (locked) {
         setSaveState("idle");
@@ -163,8 +224,8 @@ export function CvBuilder({
     window.history.replaceState(window.history.state, "", url);
   };
 
-  const setStyle = (patch: Partial<CvStyle>) =>
-    change((l) => ({ ...l, style: { ...l.style, ...patch } }));
+  const setStyle = (patch: Partial<CvStyle>, session?: string) =>
+    change((l) => ({ ...l, style: { ...l.style, ...patch } }), session);
 
   const chooseTemplate = (slug: string) =>
     change((l) => {
@@ -181,7 +242,6 @@ export function CvBuilder({
     look.sectionOrder,
     look.hiddenSections,
   );
-  const downloadHref = `/api/cv/pdf?depuis=editeur&look=${lookParam(look)}`;
 
   const copyText = async () => {
     try {
@@ -237,7 +297,19 @@ export function CvBuilder({
           ))}
         </div>
 
-        <SaveStatus state={saveState} locked={locked} />
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <SaveStatus state={saveState} locked={locked} />
+          {canUndo(history) ? (
+            <button
+              type="button"
+              onClick={undoLast}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 font-semibold text-navy"
+            >
+              <Undo2 aria-hidden="true" size={18} />
+              Annuler
+            </button>
+          ) : null}
+        </div>
 
         <section
           role="tabpanel"
@@ -265,20 +337,29 @@ export function CvBuilder({
                 templateDefault={template.defaultStyle}
                 photoAllowed={template.photo}
                 hasPhoto={!!photoUrl}
+                onAddPhoto={() => setCropping(true)}
                 onChange={setStyle}
                 pages={pages?.count ?? null}
               />
             </>
           ) : null}
           {tab === "contenu" ? (
-            <SectionsPanel
+            <ContentPanel
               profile={profile}
+              change={changeContent}
               order={order}
               hidden={look.hiddenSections}
               onOrder={(next) => change((l) => ({ ...l, sectionOrder: next }))}
               onHidden={(next) =>
                 change((l) => ({ ...l, hiddenSections: next }))
               }
+              onRemoved={(what) =>
+                toast(
+                  `« ${what} » supprimé. Touche « Annuler » pour le récupérer.`,
+                )
+              }
+              onPhoto={() => setCropping(true)}
+              photoUrl={photoUrl}
             />
           ) : null}
           {tab === "apercu" ? (
@@ -293,13 +374,27 @@ export function CvBuilder({
         </section>
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          <a
-            href={downloadHref}
-            className={buttonClasses("primary", "md", "w-full sm:flex-1")}
+          {/* Sends what is shown (content and look): the PDF matches the preview even
+              before the last save, and on the demo account. */}
+          <form
+            method="post"
+            action="/api/cv/pdf?depuis=editeur"
+            className="w-full sm:flex-1"
           >
-            <Download aria-hidden="true" size={20} />
-            Télécharger en PDF
-          </a>
+            <input type="hidden" name="look" value={JSON.stringify(look)} />
+            <input
+              type="hidden"
+              name="content"
+              value={JSON.stringify(profile)}
+            />
+            <button
+              type="submit"
+              className={buttonClasses("primary", "md", "w-full")}
+            >
+              <Download aria-hidden="true" size={20} />
+              Télécharger en PDF
+            </button>
+          </form>
           <button
             type="button"
             onClick={copyText}
@@ -314,6 +409,20 @@ export function CvBuilder({
             Le PDF utilisera le modèle Clair tant que tu n’as pas de Pass.
           </p>
         ) : null}
+        <PhotoCropper
+          open={cropping}
+          demo={demo}
+          onClose={() => setCropping(false)}
+          onSaved={(url) => {
+            setPhotoUrl(url);
+            if (template.photo) setStyle({ photo: true });
+            toast(
+              demo
+                ? "Photo ajoutée (non enregistrée en démo)"
+                : "Photo enregistrée",
+            );
+          }}
+        />
       </div>
 
       <aside
@@ -543,6 +652,7 @@ function StylePanel({
   templateDefault,
   photoAllowed,
   hasPhoto,
+  onAddPhoto,
   onChange,
   pages,
 }: {
@@ -550,7 +660,8 @@ function StylePanel({
   templateDefault: CvStyle;
   photoAllowed: boolean;
   hasPhoto: boolean;
-  onChange: (patch: Partial<CvStyle>) => void;
+  onAddPhoto: () => void;
+  onChange: (patch: Partial<CvStyle>, session?: string) => void;
   pages: number | null;
 }) {
   const color = style.color ?? templateDefault.color ?? "#2563EB";
@@ -592,7 +703,7 @@ function StylePanel({
               type="color"
               value={color}
               onChange={(e) =>
-                onChange({ color: e.target.value.toUpperCase() })
+                onChange({ color: e.target.value.toUpperCase() }, "color")
               }
               className="size-7 cursor-pointer rounded-full border-0 bg-transparent p-0"
             />
@@ -684,12 +795,13 @@ function StylePanel({
         ) : !hasPhoto ? (
           <p className="text-sm text-muted">
             Aucune photo dans ton profil.{" "}
-            <Link
-              href="/profil/informations"
-              className="font-semibold text-blue underline"
+            <button
+              type="button"
+              onClick={onAddPhoto}
+              className="min-h-11 font-semibold text-blue underline"
             >
               Ajouter une photo
-            </Link>
+            </button>
           </p>
         ) : (
           <div className="flex flex-col gap-3">
@@ -713,112 +825,6 @@ function StylePanel({
           </div>
         )}
       </fieldset>
-    </div>
-  );
-}
-
-// --- Sections --------------------------------------------------------------------------
-
-function SectionsPanel({
-  profile,
-  order,
-  hidden,
-  onOrder,
-  onHidden,
-}: {
-  profile: CvProfile;
-  order: CvSection[];
-  hidden: CvSection[];
-  onOrder: (next: CvSection[]) => void;
-  onHidden: (next: CvSection[]) => void;
-}) {
-  const move = (i: number, by: -1 | 1) => {
-    const next = [...order];
-    const [item] = next.splice(i, 1);
-    next.splice(i + by, 0, item!);
-    onOrder(next);
-  };
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-muted">
-        Choisis l’ordre des sections et celles à masquer. Le contenu ne change
-        pas ; les sections vides ne s’impriment pas.
-      </p>
-      <ol className="flex flex-col gap-2">
-        {order.map((id, i) => {
-          const isHidden = hidden.includes(id);
-          const empty = !hasContent(profile, id);
-          const name =
-            id === "libre" && profile.custom?.title
-              ? profile.custom.title
-              : SECTION_LABELS[id];
-          return (
-            <li
-              key={id}
-              className={cn(
-                "flex items-center gap-2 rounded-[14px] border border-line bg-white py-1 pr-1 pl-4",
-                (isHidden || empty) && "bg-bg",
-              )}
-            >
-              <span className="min-w-0 flex-1">
-                <span
-                  className={cn(
-                    "font-semibold",
-                    isHidden ? "text-muted line-through" : "text-navy",
-                  )}
-                >
-                  {name}
-                </span>
-                {empty ? (
-                  <span className="ml-2 text-sm text-muted">vide</span>
-                ) : null}
-              </span>
-              <button
-                type="button"
-                aria-pressed={!isHidden}
-                aria-label={`${isHidden ? "Afficher" : "Masquer"} ${name}`}
-                onClick={() =>
-                  onHidden(
-                    isHidden ? hidden.filter((h) => h !== id) : [...hidden, id],
-                  )
-                }
-                className="grid size-11 place-items-center rounded-full text-navy hover:bg-bg"
-              >
-                {isHidden ? (
-                  <EyeOff aria-hidden="true" size={20} />
-                ) : (
-                  <Eye aria-hidden="true" size={20} />
-                )}
-              </button>
-              <button
-                type="button"
-                aria-label={`Monter ${name}`}
-                disabled={i === 0}
-                onClick={() => move(i, -1)}
-                className="grid size-11 place-items-center rounded-full text-navy hover:bg-bg disabled:opacity-30"
-              >
-                <ArrowUp aria-hidden="true" size={20} />
-              </button>
-              <button
-                type="button"
-                aria-label={`Descendre ${name}`}
-                disabled={i === order.length - 1}
-                onClick={() => move(i, 1)}
-                className="grid size-11 place-items-center rounded-full text-navy hover:bg-bg disabled:opacity-30"
-              >
-                <ArrowDown aria-hidden="true" size={20} />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <Link
-        href="/onboarding/cv-refait/modifier?depuis=cv"
-        className={buttonClasses("secondary", "md", "w-full")}
-      >
-        <PenLine aria-hidden="true" size={20} />
-        Modifier le texte de mon CV
-      </Link>
     </div>
   );
 }
