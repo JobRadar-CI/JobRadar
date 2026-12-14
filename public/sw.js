@@ -6,10 +6,10 @@
 // No signed-in page is ever stored here: personal data lives only in IndexedDB,
 // which is cleared at sign-out.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC_CACHE = `jobradar-static-${VERSION}`;
 const OFFLINE_URL = "/hors-ligne";
-const PRECACHE = [OFFLINE_URL, "/brand/icon-192.png", "/manifest.webmanifest"];
+const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/manifest.webmanifest"];
 
 const isStatic = (url) =>
   url.pathname.startsWith("/_next/static/") ||
@@ -43,7 +43,9 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(STATIC_CACHE);
       await cache.addAll(PRECACHE.filter((u) => u !== OFFLINE_URL));
       await cacheOfflinePage().catch(() => undefined);
-      await self.skipWaiting();
+      // First install: start at once. Updates wait for « Mettre à jour » (M14),
+      // so a page never switches version in the middle of an action.
+      if (!self.registration.active) await self.skipWaiting();
     })(),
   );
 });
@@ -64,6 +66,10 @@ self.addEventListener("activate", (event) => {
 
 // The app asks for a refresh of the offline page after each deployment.
 self.addEventListener("message", (event) => {
+  if (event.data === "skip-waiting") {
+    self.skipWaiting();
+    return;
+  }
   if (event.data === "refresh-offline")
     event.waitUntil(cacheOfflinePage().catch(() => undefined));
 });
@@ -109,8 +115,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body : "",
-      icon: "/brand/icon-192.png",
-      badge: "/brand/icon-192.png",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-monochrome-512.png",
       tag: typeof data.tag === "string" ? data.tag : undefined,
       lang: "fr",
       data: { url: typeof data.url === "string" ? data.url : "/accueil" },

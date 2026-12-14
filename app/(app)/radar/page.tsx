@@ -34,7 +34,7 @@ export default async function RadarPage({
 
   return (
     <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white px-2 py-2">
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center gap-3 border-b border-line bg-white px-2 py-2">
         <Link
           href="/accueil"
           aria-label="Retour"

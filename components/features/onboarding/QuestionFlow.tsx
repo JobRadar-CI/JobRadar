@@ -82,7 +82,7 @@ export function QuestionFlow({
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-20 grid grid-cols-[64px_1fr_64px] items-center border-b border-line bg-white px-2 py-1">
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 grid grid-cols-[64px_1fr_64px] items-center border-b border-line bg-white px-2 py-1">
         <Link
           href="/onboarding/analyse"
           aria-label="Quitter les questions"

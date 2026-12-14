@@ -9,6 +9,7 @@ import {
   FileText,
   Search,
   ShieldCheck,
+  Smartphone,
   UserRound,
   WifiOff,
   type LucideIcon,
@@ -20,10 +21,18 @@ import { Card } from "@/components/ui/Card";
 import { userSession } from "@/lib/applications/queries";
 import { COMPLETE_ENOUGH } from "@/lib/profile/completeness";
 import { getProfileOverview } from "@/lib/profile/queries";
+import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = { title: "Profil" };
 
-type Item = { href: string; label: string; hint: string; icon: LucideIcon };
+type Item = {
+  href: string;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+  /** Hidden inside the installed app (display-mode: standalone). */
+  browserOnly?: boolean;
+};
 
 const ITEMS: Item[] = [
   {
@@ -61,6 +70,13 @@ const ITEMS: Item[] = [
     label: "Confidentialité",
     hint: "Analyse par Radar, visibilité, tes données",
     icon: ShieldCheck,
+  },
+  {
+    href: "/installer",
+    label: "Installer l’appli",
+    hint: "Sur ton écran d’accueil, sans store, 1 Mo",
+    icon: Smartphone,
+    browserOnly: true,
   },
   {
     href: "/hors-ligne",
@@ -134,11 +150,14 @@ export default async function ProfilePage() {
 
         <div className="flex flex-col gap-5">
           <nav aria-label="Mon espace" className="grid gap-2 md:grid-cols-2">
-            {ITEMS.map(({ href, label, hint, icon: Icon }) => (
+            {ITEMS.map(({ href, label, hint, icon: Icon, browserOnly }) => (
               <Link
                 key={href}
                 href={href}
-                className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-white px-4 py-3 hover:border-navy"
+                className={cn(
+                  "flex min-h-16 items-center gap-3 rounded-card border border-line bg-white px-4 py-3 hover:border-navy",
+                  browserOnly && "hide-in-app",
+                )}
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-bg text-navy">
                   <Icon aria-hidden="true" size={20} />

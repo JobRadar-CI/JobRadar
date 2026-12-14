@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/components/features/demo/DemoBanner";
 import { OfflineSync } from "@/components/features/pwa/OfflineSync";
+import { InstallInvite } from "@/components/features/pwa/InstallInvite";
 import { Fab } from "@/components/ui/Fab";
 import { TabBar } from "@/components/ui/TabBar";
 
@@ -14,6 +15,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Fab />
+      <InstallInvite />
       <TabBar />
     </div>
   );

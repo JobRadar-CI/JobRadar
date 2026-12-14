@@ -42,13 +42,14 @@
 | Domaine | État | Remarque |
 | --- | --- | --- |
 | Accueil public, inscription, connexion, CGU, confidentialité | ✅ | fidèle maquettes 1 et 2 |
-| Onboarding CV (dépôt, analyse, questions, CV refait, modifier, PDF) | ✅ démo | maquettes 3 à 6 |
+| Onboarding CV (dépôt, analyse, questions, CV refait, modifier, PDF) | ✅ démo | maquettes 3 à 6 ; 2 modèles seulement → créateur de CV (M3) |
 | Tableau de bord, offres, détail, favoris | ✅ démo | maquettes 7 à 9 |
 | Préparer une candidature, suivi | ✅ démo | maquettes 10 et 11 |
 | Chat Radar | ✅ règles | maquette 12 |
 | Page des pass | ⚠️ **vide en production** | maquette 13 non respectée en prod |
 | Espace recruteurs | ❌ page « Bientôt » | tout à créer |
-| Back-office admin | 🟡 partiel | tableau de bord, utilisateurs, offres signalées, journal |
+| Back-office admin | 🟡 partiel | dans `/admin` du site public ; à passer sur sous-domaine (M10) |
+| Application installable | ✅ fait (M14) | manifest complet, icônes, écrans de démarrage iPhone, invite Android, guide iPhone, `/installer` ; reste la vérification sur vrais appareils |
 | Hors ligne, notifications push | ✅ | e-mail « bientôt » |
 | Profil | 🟡 minimal | nom + ville seulement |
 
@@ -56,19 +57,22 @@
 
 ## 2. Ordre conseillé
 
+Ordre : **M0 → M14 → M1 → M3 → M2 → M4 → M5 → M10 → M6 → M7 → M8 → M9 → M11 → M12 → M13** (M14 et M3 avancés à la demande du responsable).
+
 | # | Module | Pourquoi à ce rang |
 | --- | --- | --- |
 | M0 | Corrections et dette visible | rapide, rend la démo crédible |
+| M14 | Application installable sur Android et iPhone | demandée explicitement, rapide, utile tout de suite |
 | M1 | Page des pass et paywalls (refonte complète) | demandée explicitement, cœur du modèle économique |
 | M2 | Profil complet et préférences de recherche | nourrit le matching, les alertes, le recruteur |
-| M3 | Espace « Mon CV » (versions, modèles, partage) | le CV est le produit phare |
+| M3 | Créateur de CV : éditeur et 20 modèles haut de gamme | le CV est le produit phare (demande du responsable) |
 | M4 | Espace recruteur — partie publique et compte | demandé explicitement |
 | M5 | Espace recruteur — offres, candidats, pipeline | suite de M4 |
 | M6 | Alertes, recherches enregistrées, centre de notifications | rétention |
 | M7 | Coller une offre vue ailleurs (WhatsApp / Facebook) | très utile en Côte d’Ivoire |
 | M8 | Préparation d’entretien (module dédié) | valeur du pass mensuel |
 | M9 | Radar enrichi (scénarios, actions, mémoire) | prêt pour le vrai modèle |
-| M10 | Back-office complet | piloter recruteurs, paiements, contenu |
+| M10 | Back-office complet sur sous-domaine + lien de démo + compte admin démo | demandé explicitement ; à avancer juste après M5 si besoin de montrer l’admin |
 | M11 | Site public : pages marketing, aide, FAQ, contact | conversion et confiance |
 | M12 | Versions ordinateur et finitions UX | qualité perçue |
 | M13 | Recette globale du parcours | avant le branchement des API |
@@ -178,31 +182,85 @@
 
 ---
 
-## M3 · Espace « Mon CV »
+## M3 · Créateur de CV (20 modèles haut de gamme)
 
-**Constat** : le lien « Mon CV » renvoie à l’onboarding. Pas de page dédiée, pas de gestion des versions, pas de nouveau dépôt simple.
+**Constat** : le CV refait existe avec 2 modèles PDF (Clair, Moderne) et une page « Modifier un passage ». Le responsable veut **un vrai système de création de CV**, avec **20 modèles avancés** au choix.
+
+### Principe
+Un seul contenu structuré (`CvProfile` existant, enrichi) → **20 modèles** qui le mettent en page. Changer de modèle, de couleur ou de police ne change jamais le contenu. Radar continue de proposer les améliorations (rien d’inventé) ; l’utilisateur garde la main sur tout.
 
 ### Écrans
-- **`/profil/cv`** : carte du CV actuel (score, modèle, date), aperçu, boutons « Télécharger », « Modifier un passage », « Changer de modèle », « Refaire mon CV avec Radar » (nouveau dépôt), « Partager ».
-- **Versions** : liste original / refait / adaptés à une offre (avec nom de l’offre), ouverture de chacune, suppression d’un CV adapté.
-- **Galerie de modèles** : Clair, Moderne + 1 ou 2 nouveaux (ex. « Compact » une page dense, « Premier emploi » formation en tête). Aperçu miniature, modèles premium marqués (le choix est lu dans `plans.features`).
-- **Section « Améliorer encore »** : liste des critères du score non atteints (déjà calculés par `lib/cv/score`) avec l’action qui corrige (ex. « Ajoute un chiffre à ton poste chez … » → ouvre la question correspondante).
-- **Partage par lien** : lien signé, expirant (7 jours), révocable, page publique en lecture seule `/cv/[token]` (sans e-mail ni téléphone si l’utilisateur le décoche).
-- **Parcours sans CV** (« Pas de CV ? ») : vérifier qu’il produit bien un CV complet et téléchargeable, avec un écran de fin propre.
-- **Photo / PDF scanné** : écran explicite « On ne lit pas encore les photos : réponds à 8 questions » (pas une erreur), avec la photo gardée pour plus tard.
+1. **Mon CV** (`/profil/cv`, hub) : CV actuel, score, versions (original, refait, adaptés à une offre), partage par lien (expirant, révocable, coordonnées masquables), section « Améliorer encore » (maquettes `m03-mon-cv`, `m03-partage`).
+2. **Éditeur** (`/cv/editer`) : 4 onglets **Contenu / Modèle / Style / Aperçu**.
+   - *Contenu* : sections **réordonnables** (glisser-déposer au doigt et au clavier), **activables/masquables** : identité, profil, expériences, formations, compétences, langues, certifications, projets, bénévolat, permis, centres d’intérêt, références (« sur demande »), section libre. Chaque élément éditable dans une feuille du bas ; puces réordonnables ; conseils de Radar en ligne (« ajoute un chiffre ») ; enregistrement automatique (indicateur « ✓ Enregistré ») et annulation (Ctrl+Z / bouton).
+   - *Modèle* : galerie des 20 modèles avec vignettes **générées à partir du vrai contenu de l’utilisateur**, filtres (ATS ++, avec photo, sobres, créatifs), badge ATS, cadenas sur les modèles réservés aux pass (lus en base).
+   - *Style* : couleur principale (palette de 8 + couleur libre vérifiée en contraste AA), 6 paires de polices, taille du texte (3 niveaux), espacement, photo oui/non (ronde ou carrée, recadrage), format A4 ou Lettre, option « Tenir sur une page » (resserre l’espacement puis signale ce qui dépasse).
+   - *Aperçu* : rendu **identique au PDF** (même moteur), zoom au pincement, bande de miniatures pour changer de modèle en direct, bouton « Télécharger le PDF ».
+3. **Exports** : PDF (principal), copie texte brut (pour les formulaires en ligne), et plus tard Word.
+
+### Les 20 modèles
+Maquettes : `../maquettes/cv-modeles/` (A4, contenu fictif d’Aya), planche : `planche-20-modeles-cv.png`, source : `cv-templates.html`.
+
+![Les 20 modèles](../maquettes/cv-modeles/planche-20-modeles-cv.png)
+
+| # | Nom | Mise en page | ATS | Maquette |
+| --- | --- | --- | --- | --- |
+| 01 | Clair | une colonne classique | ATS ++ | ![](../maquettes/cv-modeles/cv-01-clair.png) |
+| 02 | Moderne | bandeau d’en-tête | ATS + | ![](../maquettes/cv-modeles/cv-02-moderne.png) |
+| 03 | Abidjan | colonne latérale | ATS + | ![](../maquettes/cv-modeles/cv-03-abidjan.png) |
+| 04 | Lagune | titres en marge | ATS ++ | ![](../maquettes/cv-modeles/cv-04-lagune.png) |
+| 05 | Plateau | centré, élégant | ATS ++ | ![](../maquettes/cv-modeles/cv-05-plateau.png) |
+| 06 | Ébène | colonne latérale | ATS + | ![](../maquettes/cv-modeles/cv-06-ebene.png) |
+| 07 | Savane | frise chronologique | ATS + | ![](../maquettes/cv-modeles/cv-07-savane.png) |
+| 08 | Atlantique | bandeau d’en-tête | ATS + | ![](../maquettes/cv-modeles/cv-08-atlantique.png) |
+| 09 | Baobab | une colonne classique | ATS ++ | ![](../maquettes/cv-modeles/cv-09-baobab.png) |
+| 10 | Ivoire | minimaliste aéré | ATS ++ | ![](../maquettes/cv-modeles/cv-10-ivoire.png) |
+| 11 | Cacao | colonne latérale | ATS + | ![](../maquettes/cv-modeles/cv-11-cacao.png) |
+| 12 | Horizon | titres en marge | ATS + | ![](../maquettes/cv-modeles/cv-12-horizon.png) |
+| 13 | Prestige | centré, élégant | ATS ++ | ![](../maquettes/cv-modeles/cv-13-prestige.png) |
+| 14 | Chronologie | frise chronologique | ATS + | ![](../maquettes/cv-modeles/cv-14-chronologie.png) |
+| 15 | Compact | dense, deux zones | ATS ++ | ![](../maquettes/cv-modeles/cv-15-compact.png) |
+| 16 | Créatif | formes et couleurs | ATS + | ![](../maquettes/cv-modeles/cv-16-creatif.png) |
+| 17 | Manguier | formes et couleurs | ATS + | ![](../maquettes/cv-modeles/cv-17-manguier.png) |
+| 18 | Tech | dense, deux zones | ATS ++ | ![](../maquettes/cv-modeles/cv-18-tech.png) |
+| 19 | Académique | minimaliste aéré | ATS ++ | ![](../maquettes/cv-modeles/cv-19-academique.png) |
+| 20 | Premier emploi | bandeau d’en-tête | ATS ++ | ![](../maquettes/cv-modeles/cv-20-premier-emploi.png) |
+
+**ATS ++** : une colonne ou titres en marge, ordre de lecture linéaire, idéal pour les grandes entreprises et les plateformes en ligne. **ATS +** : mise en page riche (colonne latérale, frise, formes), lisible par les ATS grâce à un ordre de lecture correct dans le PDF, mais l’éditeur affiche le conseil « Pour une candidature en ligne, préfère un modèle ATS ++ ». Cela complète la règle de `CLAUDE.md` §11 (« pas de colonnes complexes ») : les modèles à colonnes restent proposés, avec cet avertissement ; le choix par défaut est toujours ATS ++. **Décision à confirmer par le responsable.**
+
+### Règles techniques
+- **Un seul moteur** pour l’aperçu et le PDF : chaque modèle est un composant `@react-pdf/renderer` (`lib/cv/templates/<slug>.tsx`) décrit par un **manifeste** (`id`, nom, mise en page, ATS, photo, polices, couleurs par défaut, gratuit/pass). L’aperçu écran utilise le rendu PDF (canvas via `pdfjs` chargé à la demande) ou un rendu HTML **testé pixel près** contre le PDF : choisir l’option la plus simple qui tient le budget JS.
+- **Polices** : uniquement des polices libres (OFL) embarquées et sous-ensemblées : Poppins, Inter, Lora, Playfair Display, Montserrat, Raleway, Merriweather, DM Sans, Work Sans, Nunito, Roboto Slab, Source Serif 4, Space Grotesk, Libre Baskerville, Manrope, Outfit.
+- **Texte sélectionnable**, liens cliquables (e-mail, téléphone), métadonnées PDF (titre, auteur), poids < 300 Ko sans photo, < 600 Ko avec photo.
+- **Débordement** : coupure de page propre (jamais au milieu d’une puce), en-tête répété en page 2 pour les modèles à colonne latérale.
+- **Photo** : facultative, recadrée côté client, stockée dans le bucket privé `cv`, jamais envoyée à un tiers ; désactivée par défaut (pratique RH à confirmer).
+- **Accès aux modèles** : les modèles gratuits (par défaut : Clair, Moderne, Abidjan, Ivoire, Compact, Premier emploi) et réservés aux pass sont **lus dans la table `cv_templates`** ; aucun modèle en dur côté droits.
+- **Vignettes** : générées côté serveur à la volée (PNG, mises en cache par hash du contenu + modèle + style).
 
 ### Données
-- `cv_documents` : ajouter `share_token`, `share_expires_at`, `share_hide_contact`, `title`.
+- Table `cv_templates` : id, slug, name, layout, ats_level, has_photo, default_style jsonb, tier (`free`/`pass`), active, sort, usage_count.
+- `cv_documents` : ajouter `template_id`, `style jsonb` (couleur, police, taille, espacement, photo, format), `section_order text[]`, `hidden_sections text[]`, `custom_sections jsonb`, `photo_path`, `share_token`, `share_expires_at`, `share_hide_contact`, `title`.
+- `CvProfile` (zod) : ajouter certifications, projets, bénévolat, permis, centres d’intérêt, section libre.
+
+### Simulation
+Rien d’externe : génération PDF locale. Les conseils de Radar restent par règles jusqu’au branchement de l’IA.
 
 ### Critères de fin
-- [ ] Depuis le profil on retrouve, télécharge, modifie et partage son CV sans repasser par l’onboarding.
-- [ ] Lien de partage expiré ou révoqué → page « Lien expiré ».
-- [ ] Nouveaux modèles PDF compatibles ATS (texte sélectionnable, relu par notre lecteur de CV dans un test).
-
+- [ ] Les 20 modèles produisent un PDF A4 conforme à leur maquette (capture du PDF jointe à la PR à côté de la maquette).
+- [ ] Changer de modèle, de couleur ou de police en direct ne modifie jamais le contenu (test).
+- [ ] Réordonner et masquer des sections fonctionne au doigt et au clavier.
+- [ ] Chaque PDF est relu par notre lecteur de CV (`lib/cv/extractor.ts`) et retrouve nom, postes, dates et compétences (test ATS automatisé sur les 20 modèles).
+- [ ] « Tenir sur une page » fonctionne avec le contenu démo sur les 20 modèles.
+- [ ] Modèles réservés aux pass : cadenas + paywall (M1) ; droits lus en base.
+- [ ] Budget JS respecté sur l’éditeur (moteur d’aperçu chargé à la demande).
 
 ### Maquettes du résultat attendu
 
 - `m03-mon-cv` : ![m03-mon-cv](../maquettes/modules/m03-mon-cv.png)
+- `m03-editeur` : ![m03-editeur](../maquettes/modules/m03-editeur.png)
+- `m03-modeles-galerie` : ![m03-modeles-galerie](../maquettes/modules/m03-modeles-galerie.png)
+- `m03-style` : ![m03-style](../maquettes/modules/m03-style.png)
+- `m03-apercu` : ![m03-apercu](../maquettes/modules/m03-apercu.png)
 - `m03-partage` : ![m03-partage](../maquettes/modules/m03-partage.png)
 
 ---
@@ -383,34 +441,69 @@ Prévu en « phase 2 » par `CLAUDE.md` §10 (`user_shared.ts`). En Côte d’Iv
 
 ---
 
-## M10 · Back-office complet
+## M10 · Back-office complet sur sous-domaine
 
-**Existant** : tableau de bord, utilisateurs, offres signalées, publication manuelle, sources, journal, coûts IA.
+**Constat** : un back-office partiel existe dans `/admin` (tableau de bord, utilisateurs, offres signalées, publication manuelle, sources, journal, coûts IA). Le responsable veut **l’admin complète, avec toutes les interfaces et fonctions**, sur un **sous-domaine dédié**, publiée sur Vercel avec un **lien de démo** en attendant le domaine, et un **compte admin par défaut**.
 
-### À ajouter
-- **Recruteurs et entreprises** : file de vérification (documents, site, téléphone), valider / refuser avec motif, suspendre.
-- **Modération des offres recruteurs** (M5) et des offres signalées par les candidats (M7).
-- **Paiements** : liste filtrable, détail (sans données sensibles), remboursement manuel noté, liste d’attente (M1) avec export CSV.
-- **Formules** : modifier `plans` (prix, quotas, textes, ordre, mise en avant) avec aperçu de la page des pass et journalisation.
-- **Contenu** : questions d’entretien (M8), FAQ (M11), modèles de messages recruteur.
-- **E-mails** : « boîte d’envoi » de l’`EmailSender` démo (ce qui serait parti), pour vérifier les textes avant Resend.
-- **Statistiques** : inscrits par jour, CV refaits, candidatures préparées, taux d’activation (inscription → CV refait), passes, offres par ville.
-- Rôles : `admin` complet et `moderator` (modération seulement).
+### Hébergement
+- **Cible** : `admin.<domaine>` (ex. `admin.jobradar.ci` quand le domaine sera choisi).
+- **Même application Next.js**, routage par hôte dans `proxy.ts` : une requête sur l’hôte admin est réécrite vers `app/admin/*` ; sur l’hôte public, `/admin` répond 404. Cookies de session séparés (domaine exact, `SameSite=Strict`), CSP plus stricte, `noindex`.
+- **En attendant le domaine : lien de démo** = un **second projet Vercel** relié au même dépôt (ex. `jobradar-admin-demo.vercel.app`), variable `APP_SURFACE=admin`, pointé sur **la base `jobradar-dev` avec des données fictives**, jamais sur la base de production. La création de ce projet Vercel et de son domaine se fait **avec l’accord du responsable** (CLAUDE.md §19).
+- Disposition **ordinateur d’abord** (1280 px et plus), utilisable sur tablette ; sur téléphone, lecture et actions simples seulement.
+
+### Compte admin par défaut
+- **Démo** : `admin@demo.jobradar.test`, créé par le script `pnpm admin:seed-demo` sur `jobradar-dev` uniquement. Mot de passe lu dans la variable `ADMIN_DEMO_PASSWORD` (Vercel, environnement de démo), **jamais dans le dépôt**, affiché seulement sur l’écran de connexion de la démo. Données remises à zéro chaque nuit (comme le compte « Visiter en démo »). Actions sensibles (vrais e-mails, suppression définitive) désactivées en démo.
+- **Production** : `pnpm admin:create --email <adresse>` (exécuté par le responsable, avec accord) crée le premier admin avec un mot de passe temporaire à **changer à la première connexion** et **double vérification (TOTP, Supabase MFA) obligatoire** avant tout accès. Aucun compte par défaut n’existe en production.
+- Connexion admin : e-mail + mot de passe + code TOTP ; 5 essais puis blocage 15 min ; journalisée.
+
+### Rôles
+`admin` (tout), `moderator` (modération, signalements), `support` (tickets, fiches utilisateurs en lecture), `viewer` (lecture seule, statistiques). Droits vérifiés côté serveur et en RLS (`private.has_admin_role(role)`).
+
+### Interfaces et fonctions (toutes)
+| Section | Fonctions |
+| --- | --- |
+| Tableau de bord | chiffres clés, inscriptions 30 j, entonnoir, éléments à traiter, coûts IA |
+| Utilisateurs | liste filtrable, fiche (profil, CV en lecture après action journalisée, candidatures, paiements, appareils), suspendre, réactiver, réinitialiser les quotas, supprimer (avec confirmation), exporter CSV sans données sensibles |
+| Recruteurs et entreprises | file de vérification, valider/refuser avec motif, suspendre, membres |
+| Offres | catalogue complet, recherche, édition, expiration, publication manuelle, sources (pause/relance, dernier passage) |
+| Modération | offres recruteurs, offres signalées, offres collées signalées, entreprises ; aperçu, signaux d’arnaque, décision motivée |
+| Paiements | liste, détail, remboursement manuel noté, liste d’attente, export |
+| Formules et quotas | prix, durées, quotas, avantages affichés, mise en avant, aperçu de la page des pass, publication journalisée |
+| Modèles de CV | activer/désactiver les 20 modèles, gratuit ou pass, ordre, taux d’utilisation |
+| Contenus | textes de la landing, FAQ, conseils, fiches métiers, témoignages (avec accord), questions d’entretien, modèles de messages recruteur |
+| E-mails et push | aperçu des modèles, boîte d’envoi (démo), campagne push ciblée (segment, aperçu, envoi programmé, avec confirmation) |
+| Support | tickets, réponses, statuts |
+| Conformité | registre des traitements, conservation, demandes des personnes (R13 de `RESTE_A_CONSTRUIRE.md`) |
+| État du système | tâches planifiées, erreurs, stockage (R15) |
+| Journal d’audit | toutes les actions admin, filtrable, exportable |
+| Équipe et rôles | inviter, changer de rôle, retirer, état MFA |
+| Paramètres | drapeaux de fonctionnalités (téléphone, Google, recruteurs, paiement, maintenance, parrainage, inscriptions) |
 
 ### Critères de fin
-- [ ] Toutes les actions admin écrivent dans `audit_log`.
-- [ ] Un `moderator` ne voit ni paiements ni formules (tests).
+- [ ] Le lien de démo admin fonctionne sur Vercel avec le compte démo, sur des données fictives, et la base de production n’est jamais lisible depuis ce projet.
+- [ ] Sur l’hôte public, toute URL `/admin` répond 404 ; sur l’hôte admin, toute page exige session + rôle + MFA (tests e2e).
+- [ ] Chaque section du tableau ci-dessus existe et chaque action écrit dans `audit_log`.
+- [ ] Un `moderator` ne voit ni paiements, ni formules, ni équipe ; un `viewer` ne peut rien modifier (tests).
+- [ ] Aucun mot de passe ni secret dans le dépôt (vérification CI).
+- [ ] `pnpm admin:create` documenté dans `docs/PROGRESS.md`, non exécuté en production sans accord.
 
+### Maquettes du résultat attendu (ordinateur, 1440 × 900)
 
-### Maquettes du résultat attendu
-
-- `m10-admin-verification` : ![m10-admin-verification](../maquettes/modules/m10-admin-verification.png)
+- `m10-admin-connexion` : ![](../maquettes/modules/m10-admin-connexion.png)
+- `m10-admin-tableau-de-bord` : ![](../maquettes/modules/m10-admin-tableau-de-bord.png)
+- `m10-admin-utilisateurs` : ![](../maquettes/modules/m10-admin-utilisateurs.png)
+- `m10-admin-moderation` : ![](../maquettes/modules/m10-admin-moderation.png)
+- `m10-admin-paiements` : ![](../maquettes/modules/m10-admin-paiements.png)
+- `m10-admin-formules` : ![](../maquettes/modules/m10-admin-formules.png)
+- `m10-admin-modeles-cv` : ![](../maquettes/modules/m10-admin-modeles-cv.png)
+- `m10-admin-parametres` : ![](../maquettes/modules/m10-admin-parametres.png)
+- Version téléphone (lecture, actions simples) : ![](../maquettes/modules/m10-admin-verification.png)
 
 ---
 
 ## M11 · Site public, aide et confiance
 
-- **Accueil** : ajouter sous le premier écran (sans alourdir le premier chargement, budget 200 Ko JS) : « Comment ça marche » en 3 étapes, exemples avant/après de CV, chiffres (masqués tant qu’ils ne sont pas réels), témoignages (section vide tant qu’il n’y en a pas de vrais, **jamais de faux témoignage**), tarifs résumés, FAQ, bandeau recruteurs. Reprendre les bonnes idées de la page `/services` de la branche `design/services-premium-20261212` (Codex) en respectant la charte.
+- **Accueil (landing page)** : spécification complète et maquettes dans [`LANDING_PAGE.md`](LANDING_PAGE.md) (fichier séparé). Résumé : ajouter sous le premier écran (sans alourdir le premier chargement, budget 200 Ko JS) : « Comment ça marche » en 3 étapes, exemples avant/après de CV, chiffres (masqués tant qu’ils ne sont pas réels), témoignages (section vide tant qu’il n’y en a pas de vrais, **jamais de faux témoignage**), tarifs résumés, FAQ, bandeau recruteurs. Reprendre les bonnes idées de la page `/services` de la branche `design/services-premium-20261212` (Codex) en respectant la charte.
 - **`/aide`** : FAQ par thème (compte, CV, offres, paiement, sécurité/arnaques), recherche.
 - **`/contact`** : formulaire (stocké en base `contact_messages`, visible dans l’admin), WhatsApp de contact quand il existera.
 - **`/arnaques`** : guide « Reconnaître une fausse offre » (contenu lié aux signaux déjà détectés).
@@ -452,6 +545,41 @@ Prévu en « phase 2 » par `CLAUDE.md` §10 (`user_shared.ts`). En Côte d’Iv
 
 ---
 
+## M14 · Application installable sur Android et iPhone
+
+**Objectif** : JobRadar s’installe depuis le navigateur et apparaît **comme une vraie application** : icône sur l’écran d’accueil, ouverture plein écran sans barre d’adresse, écran de démarrage, fonctionnement hors ligne. Sans store (PWA, CLAUDE.md §1 et §14).
+
+### Ce qui existe
+Manifest (`app/manifest.ts`), icônes 192/512 + maskable, service worker écrit à la main, bandeau d’installation (`beforeinstallprompt`) et instructions iPhone simples.
+
+### À construire
+1. **Manifest complet** : `name` « JobRadar », `short_name` « JobRadar », `id` `/`, `start_url` `/accueil?source=pwa`, `scope` `/`, `display` `standalone` (+ `display_override` `["standalone","minimal-ui"]`), `orientation` `portrait`, `theme_color` `#081D35`, `background_color` `#081D35` (splash navy), `lang` `fr-CI`, `categories` `["business","productivity"]`, **raccourcis** (Mes offres, Mes candidatures, Demander à Radar), **captures d’écran** (`screenshots`, formats `narrow` et `wide`) pour la fenêtre d’installation enrichie d’Android, `share_target` (M7).
+2. **Icônes** : 48, 72, 96, 128, 144, 192, 256, 384, 512 px ; versions **maskable** (zone de sécurité 80 %) ; **monochrome** (Android 13 thème) ; favicon SVG ; **`apple-touch-icon` 180 px** sans transparence.
+3. **iPhone (Safari)** : `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` `black-translucent`, `apple-mobile-web-app-title` « JobRadar », **images de démarrage** (`apple-touch-startup-image`) pour les tailles d’iPhone courantes (générées par script), zones sûres (`env(safe-area-inset-*)`) dans les barres du haut et du bas.
+4. **Invite d’installation Android** : feuille maison (maquette `m14-android-invite`) déclenchée par `beforeinstallprompt` **après une première action utile** (CV refait ou 1re offre gardée), jamais plus d’une fois par semaine ; bouton « Installer l’appli » aussi dans Profil et sur la landing. Mesure `appinstalled`.
+5. **Guide iPhone** : détection Safari iOS non installé → carte en 3 étapes pointant vers le bouton Partager (maquette `m14-iphone-guide`) ; si Chrome/Firefox iOS → « Ouvre cette page dans Safari ».
+6. **Mode application** : détection `display-mode: standalone` → masquer les bandeaux d’installation, liens externes ouverts dans le navigateur, bouton retour interne visible partout (pas de bouton retour système sur iPhone), pas de « pull-to-refresh » parasite.
+7. **Mises à jour** : nouvelle version du service worker → toast « Nouvelle version disponible · Mettre à jour ».
+8. **Badge d’application** (`navigator.setAppBadge`) avec le nombre de notifications non lues (M6), là où c’est pris en charge.
+9. **Notifications** : sur iPhone, Web Push seulement une fois l’app installée (iOS 16.4+) : l’écran Notifications l’explique.
+10. Page **`/installer`** (lien partageable sur WhatsApp) qui détecte l’appareil et montre la bonne méthode.
+
+### Critères de fin (tests sur vrais appareils, captures jointes à la PR)
+- [ ] **Android** (Chrome, un téléphone d’entrée de gamme + un milieu de gamme) : invite d’installation, icône sur l’écran d’accueil, ouverture plein écran, écran de démarrage navy, raccourcis par appui long, fonctionnement en mode avion.
+- [ ] **iPhone** (Safari, iOS 16.4+) : guide affiché, ajout à l’écran d’accueil, icône nette sans bord blanc, plein écran, barre d’état lisible, zones sûres respectées, notifications après installation.
+- [ ] Lighthouse : critères « installable » au vert ; manifest valide (pas d’avertissement dans les outils du navigateur).
+- [ ] Le bandeau n’apparaît jamais dans l’app installée.
+- [ ] Tests Playwright : manifest, icônes présentes et aux bonnes tailles, `apple-touch-icon`, comportement en `display-mode: standalone` simulé.
+
+### Maquettes du résultat attendu
+
+- `m14-android-invite` : ![](../maquettes/modules/m14-android-invite.png)
+- `m14-iphone-guide` : ![](../maquettes/modules/m14-iphone-guide.png)
+- `m14-ecran-accueil` : ![](../maquettes/modules/m14-ecran-accueil.png)
+- `m14-splash` : ![](../maquettes/modules/m14-splash.png)
+
+---
+
 ## M13 · Recette globale
 
 - Scénarios Playwright complets (390 × 844) :
@@ -459,7 +587,10 @@ Prévu en « phase 2 » par `CLAUDE.md` §10 (`user_shared.ts`). En Côte d’Iv
   2. recruteur : inscription → entreprise → offre → validation admin → candidats → entretien ;
   3. paiement démo : quota atteint → pass → quota levé → reçu ;
   4. hors ligne : offres gardées et CV en mode avion ;
-  5. offre collée frauduleuse signalée.
+  5. offre collée frauduleuse signalée ;
+  6. admin sur le lien de démo : connexion + MFA, modération d’une offre, changement d’un prix, publication journalisée ;
+  7. installation : manifest et comportement standalone (Playwright) + vérification manuelle sur un Android et un iPhone ;
+  8. créateur de CV : les 20 modèles exportés en PDF et relus par le lecteur de CV.
 - Jeu de données démo cohérent (candidat + recruteur) et remise à zéro nocturne testée.
 - Mise à jour de `docs/PROGRESS.md` : liste exacte de ce qu’il restera à brancher (Anthropic, Techmap, CinetPay, Resend, SMS, Sentry) avec, pour chacun, l’interface déjà prête, les variables d’environnement et le test à lancer après branchement.
 
@@ -475,16 +606,20 @@ Pas de nouvel écran : la recette réutilise toutes les maquettes ci-dessus. Les
 | Module | Tables | Colonnes ajoutées |
 | --- | --- | --- |
 | M1 | `payment_waitlist` | `plans.features/highlight/sort/active`, `payments.receipt_number` |
-| M3 | — | `cv_documents.share_token/share_expires_at/share_hide_contact/title` |
+| M3 | `cv_templates` | `cv_documents.template_id/style/section_order/hidden_sections/custom_sections/photo_path/share_token/share_expires_at/share_hide_contact/title` |
 | M4 | `companies`, `company_members` | — |
 | M5 | `recruiter_messages` | `jobs.company_id/status/rejection_reason/apply_mode/views_count/questions`, `applications.channel/recruiter_status/recruiter_notes/shared_cv_document_id/shared_at` |
 | M6 | `notifications`, `saved_searches` | — |
 | M8 | `interview_questions`, `interview_sessions` | `applications.interview_at/interview_place/interview_kind` |
+| M10 | `admin_roles` (ou colonne de rôle étendue), `feature_flags`, `push_campaigns` | `profiles.role` + `moderator`/`support`/`viewer` |
 | M11 | `contact_messages`, `faq_entries` | — |
 
 Chaque migration : RLS activée, tests pgTAP ajoutés, advisors sans nouvelle alerte, types régénérés (`pnpm db:types`), appliquée d’abord sur `jobradar-dev`.
 
 ## Annexe B · Questions ouvertes pour le responsable (ne bloquent pas le développement)
+
+- Modèles de CV à colonnes (ATS +) proposés avec avertissement, défaut ATS ++ : d’accord ? Quels modèles gratuits ?
+- Accord pour créer le projet Vercel de démo admin (`jobradar-admin-demo`) ?
 
 1. Grille de prix définitive (Pass 7 j / Mensuel ou Premium / Pro) et tarifs recruteurs.
 2. Un compte peut-il être à la fois candidat et recruteur ? (proposition MVP : non)

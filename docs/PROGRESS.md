@@ -615,3 +615,39 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Questions**
 - Quels modèles réserver aux pass ? Proposition actuelle : seul « Compact ». Un CV au modèle Compact repasse en Clair au téléchargement si le pass a expiré.
 - L’avertissement Supabase « fonction appelable sans compte » sur `shared_cv` est voulu (page publique du lien partagé).
+
+## 14 décembre 2026 · M14 · Application installable (branche `feat/m14-installable`)
+
+**Fait**
+- Manifest complet : `id`, `start_url` `/accueil?source=pwa`, `display_override`, portrait, fond et thème navy (écran de démarrage navy sur Android), `fr-CI`, catégories, 3 raccourcis (Mes offres, Mes candidatures, Demander à Radar), 3 captures pour la fenêtre d’installation enrichie d’Android (2 téléphone, 1 ordinateur, prises sur le compte démo, sans le bandeau « Mode démo »).
+- Icônes 48 à 512 px, maskable (zone de sécurité 80 %), monochrome (icônes à thème d’Android 13), `apple-icon` 180 px sans transparence, favicon SVG. Toutes générées par `node scripts/pwa-assets.mjs [--screens <url>]`.
+- iPhone : plein écran, barre d’état `black-translucent` sur bande navy, titre « JobRadar », 11 écrans de démarrage (iPhone SE à 16 Pro Max), zones sûres en haut et en bas.
+- Invite Android maison après une première action utile (CV refait ou première offre gardée), au plus une fois par semaine ; mesure `appinstalled`. Bouton « Installer l’appli » dans Profil, sur la landing et dans le bandeau public.
+- Guide iPhone en 3 étapes (Safari) ou « Ouvre cette page dans Safari » (Chrome, Firefox, Facebook… sur iPhone). Page partageable `/installer` qui détecte l’appareil.
+- Mode application : bandeaux et boutons d’installation masqués, pas de « tirer pour actualiser », liens externes ouverts dans le navigateur.
+- Mises à jour : le nouveau service worker attend ; toast « Nouvelle version disponible · Mettre à jour ». Version du service worker liée au déploiement.
+- Badge d’application avec le nombre de notifications non lues (là où c’est pris en charge). Écran Notifications : sur iPhone, explique qu’il faut installer l’appli (iOS 16.4+) avec un bouton vers `/installer`.
+- Tests : unitaires (détection d’appareil, règle « une fois par semaine », mises à jour, manifest) ; Playwright (manifest, icônes, captures, `apple-touch-icon`, écrans de démarrage, guide iPhone, mode installé simulé, bandeau fermé une semaine).
+
+**Reste (vérification manuelle par le responsable)**
+- Critères « vrais appareils » : installer sur un Android d’entrée de gamme + un milieu de gamme (Chrome) et sur un iPhone iOS 16.4+ (Safari), joindre les captures à la PR.
+- Le test e2e « une adresse invalide est signalée sur le champ » a échoué une fois sur la suite complète puis réussi 3 fois sur 3 : à surveiller (instable, sans lien avec M14).
+
+## 14 décembre 2026 · M14 · Application installable (Android et iPhone)
+
+**Contexte** : nouveau cahier reçu (`docs/MODULES_A_CONSTRUIRE.md` mis à jour, `docs/LANDING_PAGE.md` ajouté). Nouvel ordre : M0 → M14 → M1 → M3 → M2 → M4… M0, M1 et M2 sont faits ; le M3 en ligne couvre l’espace « Mon CV » ; le créateur de CV à 20 modèles (nouveau M3) reste à faire.
+
+**Fait (branche `feat/m14-installable`)**
+- Manifest complet : `start_url` `/accueil?source=pwa`, `display_override`, écran de démarrage navy, `lang` fr-CI, 3 raccourcis (Mes offres, Mes candidatures, Demander à Radar), 3 captures pour la fenêtre d’installation enrichie d’Android.
+- Icônes 48 à 512 px, maskable 192/512 (zone sûre), monochrome (Android 13), icône iPhone 180 px sans transparence, 11 écrans de démarrage iPhone. Tout est produit par `node scripts/pwa-assets.mjs` (et `--screens <url>` pour les captures), à relancer si le logo change.
+- iPhone : plein écran, barre d’état `black-translucent` avec bande navy, zones sûres sur les en-têtes collants.
+- Invitation (`InstallInvite`) : feuille du bas après une première action utile (CV refait ou offre gardée), jamais dans l’appli installée, au plus une fois par semaine ; Android = fenêtre système, iPhone Safari = guide en 3 étapes.
+- Bandeau public : masqué dans l’appli installée, fermé pour 7 jours, iPhone → `/installer`.
+- Page partageable `/installer` : détecte Android, iPhone Safari, iPhone autre navigateur (« Ouvre cette page dans Safari »), ordinateur, appli déjà installée. Entrée « Installer l’appli » dans Profil (cachée dans l’appli).
+- Mode appli : pas de rebond ni d’actualisation par glissement ; « Nouvelle version disponible · Mettre à jour » après chaque déploiement (le service worker attend l’accord, plus de bascule en pleine action).
+- Badge d’icône (`setAppBadge`) branché sur la cloche, prêt pour les non-lues de M6. Écran Notifications : explication iPhone (iOS 16.4+, appli installée) + lien vers `/installer`.
+- Correctif M3 : les polices du PDF sont aussi embarquées pour `/cv/[token]/pdf` (lien de CV partagé) sur Vercel.
+
+**Reste (vérification sur vrais appareils, à faire par le responsable)** : Android d’entrée et milieu de gamme, iPhone iOS 16.4+ ; captures à joindre à la PR. `share_target` arrive avec M7.
+
+**Questions** : aucune nouvelle.

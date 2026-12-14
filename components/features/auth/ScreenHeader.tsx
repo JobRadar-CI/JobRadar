@@ -16,7 +16,7 @@ export function ScreenHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 grid items-center border-b border-line bg-white px-2 py-1",
+        "sticky top-[env(safe-area-inset-top)] z-20 grid items-center border-b border-line bg-white px-2 py-1",
         actions ? "grid-cols-[96px_1fr_96px]" : "grid-cols-[44px_1fr_44px]",
       )}
     >
