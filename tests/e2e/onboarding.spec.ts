@@ -41,4 +41,17 @@ test.describe("Onboarding CV", () => {
       /\/connexion\?next=|\/onboarding\/cv-refait\?erreur=service/,
     );
   });
+
+  test("le PDF de l’éditeur n’est jamais servi à un visiteur", async ({
+    request,
+  }) => {
+    const response = await request.post("/api/cv/pdf?depuis=editeur", {
+      form: { content: "{}", look: "{}" },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(303);
+    expect(response.headers().location).toMatch(
+      /\/connexion\?next=|\/cv\/editer\?erreur=service/,
+    );
+  });
 });

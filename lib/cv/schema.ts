@@ -73,6 +73,7 @@ export type CvProfile = z.infer<typeof cvProfileSchema>;
 export type CvProject = z.infer<typeof projectSchema>;
 export type CvVolunteering = z.infer<typeof volunteeringSchema>;
 export type CvExperience = z.infer<typeof experienceSchema>;
+export type CvEducation = z.infer<typeof educationSchema>;
 
 export const emptyCvProfile = (): CvProfile => ({
   identity: { fullName: null, email: null, phone: null, city: null },

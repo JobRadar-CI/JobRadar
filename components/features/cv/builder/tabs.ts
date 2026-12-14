@@ -1,9 +1,9 @@
-export const BUILDER_TABS = ["modele", "style", "contenu", "apercu"] as const;
+export const BUILDER_TABS = ["contenu", "modele", "style", "apercu"] as const;
 export type BuilderTab = (typeof BUILDER_TABS)[number];
 
 export const TAB_LABELS: Record<BuilderTab, string> = {
   modele: "Modèle",
   style: "Style",
-  contenu: "Sections",
+  contenu: "Contenu",
   apercu: "Aperçu",
 };

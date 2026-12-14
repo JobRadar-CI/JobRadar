@@ -79,7 +79,7 @@ export default async function CvBuilderPage({
 
   const tab = (BUILDER_TABS as readonly string[]).includes(onglet ?? "")
     ? (onglet as BuilderTab)
-    : "modele";
+    : "contenu";
 
   return (
     <>
