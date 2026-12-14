@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(76);
+select plan(78);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -201,6 +201,18 @@ update public.applications set status = 'sent', sent_at = now();
 select ok(
   (select status_changed_at > now() - interval '1 minute' from public.applications limit 1),
   'changing the status of an application records when it changed');
+
+-- ── Applicant counts ("Candidat précoce"): numbers only ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is(
+  (select applicants from public.job_applicant_counts(array['44444444-4444-4444-8444-444444444444']::uuid[])),
+  1, 'a user sees how many people applied to an offer (a number, not who)');
+reset role;
+set local role anon;
+select throws_ok($$ select * from public.job_applicant_counts(array['44444444-4444-4444-8444-444444444444']::uuid[]) $$,
+  '42501', null, 'anonymous visitors cannot count applicants');
 
 -- ── Anonymous ──
 reset role;

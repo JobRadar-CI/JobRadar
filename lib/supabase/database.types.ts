@@ -396,6 +396,7 @@ export type Database = {
           category: string | null;
           city: string | null;
           company: string | null;
+          contact: string | null;
           contract_type: string | null;
           country: string;
           created_at: string;
@@ -410,6 +411,8 @@ export type Database = {
           fingerprint: string | null;
           id: string;
           is_suspicious: boolean;
+          owner_hidden_at: string | null;
+          owner_id: string | null;
           published_at: string | null;
           salary_max: number | null;
           salary_min: number | null;
@@ -427,6 +430,7 @@ export type Database = {
           category?: string | null;
           city?: string | null;
           company?: string | null;
+          contact?: string | null;
           contract_type?: string | null;
           country?: string;
           created_at?: string;
@@ -441,6 +445,8 @@ export type Database = {
           fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
+          owner_hidden_at?: string | null;
+          owner_id?: string | null;
           published_at?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
@@ -457,6 +463,7 @@ export type Database = {
           category?: string | null;
           city?: string | null;
           company?: string | null;
+          contact?: string | null;
           contract_type?: string | null;
           country?: string;
           created_at?: string;
@@ -471,6 +478,8 @@ export type Database = {
           fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
+          owner_hidden_at?: string | null;
+          owner_id?: string | null;
           published_at?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
@@ -934,6 +943,7 @@ export type Database = {
           cover_letters: number;
           created_at: string;
           cv_generations: number;
+          external_offers: number;
           id: string;
           matches_viewed: number;
           period_start: string;
@@ -946,6 +956,7 @@ export type Database = {
           cover_letters?: number;
           created_at?: string;
           cv_generations?: number;
+          external_offers?: number;
           id?: string;
           matches_viewed?: number;
           period_start: string;
@@ -957,6 +968,7 @@ export type Database = {
           cover_letters?: number;
           created_at?: string;
           cv_generations?: number;
+          external_offers?: number;
           id?: string;
           matches_viewed?: number;
           period_start?: string;
@@ -1003,6 +1015,13 @@ export type Database = {
       hit_rate_limit: {
         Args: { p_action: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
+      };
+      job_applicant_counts: {
+        Args: { p_job_ids: string[] };
+        Returns: {
+          applicants: number;
+          job_id: string;
+        }[];
       };
       log_admin_action: {
         Args: { p_action: string; p_meta?: Json; p_target: string };

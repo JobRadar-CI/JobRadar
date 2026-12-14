@@ -689,3 +689,24 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 - Pas de bibliothèque de glisser-déposer : un petit composant maison suffit et ne pèse presque rien.
 - Le téléchargement de l’éditeur passe par un formulaire (POST) : pas de fichier stocké, rendu identique à l’aperçu.
+
+## 14 décembre 2026 · Chantier 2 · Fiche d’offre plus riche (branche `feat/fiche-offre`)
+
+**Fait**
+- Carte d’offre de la liste :
+  - score mis en avant (anneau de 64 px, mention « match ») ;
+  - 2 ou 3 motifs courts tirés des données : « Compétence Sage trouvée » ou « 2 compétences trouvées : … », « Ville proche » / « Dans ta commune » / « Télétravail », « CDI recherché », « Salaire indiqué ».
+- Informations de la carte : ancienneté (« il y a 3 j »), type de contrat, ville, salaire **seulement s’il est indiqué** (plus de « Salaire non précisé »). Même règle sur la fiche détaillée et sur la liste hors ligne.
+- « Candidat précoce » : offre publiée il y a 72 h au plus **et** moins de 5 candidatures préparées sur JobRadar. Fonction `job_applicant_counts` : elle renvoie un nombre par offre, jamais qui a postulé. Si le comptage échoue, le badge n’est pas affiché (rien n’est supposé). Conseil de Radar adapté sur la fiche.
+- Migration `20261227000000_job_applicant_counts.sql`, appliquée sur **jobradar-dev uniquement**. Tests RLS : 2 nouveaux (un nombre seulement ; refusé aux visiteurs).
+- Tests :
+  - 7 tests unitaires (motifs : seulement des faits, rien quand les données manquent ; salaire ; candidat précoce) ;
+  - un test e2e sur `/kit` (score, motifs, badge, salaire absent quand il n’existe pas, rien ne déborde à 360 px).
+- Vérifié sur la base de test, à 375 px : motifs corrects, salaire seulement quand l’offre en a un, badge « Candidat précoce » sur une offre de moins d’une heure.
+
+**Décisions**
+- « Peu de candidats » = candidatures préparées ou envoyées **sur JobRadar** : c’est la seule donnée réelle dont on dispose. Seuils dans `lib/matching/highlights.ts` (72 h, moins de 5).
+- Les motifs courts ne montrent que des points positifs et vérifiables. Les points à surveiller restent sur la fiche détaillée.
+
+**Questions**
+- Seuils de « Candidat précoce » (72 h, moins de 5 candidatures) à valider.

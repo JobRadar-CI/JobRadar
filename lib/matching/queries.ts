@@ -9,6 +9,7 @@ import {
   scoreJob,
   similarities,
 } from "./refresh";
+import { EARLY, isEarlyApplicant, shortReasons } from "./highlights";
 import type { MatchReason } from "./score";
 
 const DAY = 86_400_000;
@@ -31,6 +32,10 @@ export type JobCard = {
   saved: boolean;
   /** Other cities of the same offer (same title + company), shown on one card. */
   otherCities: string[];
+  /** 2 or 3 short facts for the list ("Compétence Excel trouvée", "Salaire indiqué"). */
+  highlights: MatchReason[];
+  /** Recent offer with few JobRadar applicants. */
+  earlyApplicant: boolean;
 };
 
 async function session() {
@@ -112,6 +117,8 @@ const toCard = (
   reasons,
   saved,
   otherCities: [],
+  highlights: [],
+  earlyApplicant: false,
 });
 
 export type Dashboard = {
@@ -258,12 +265,45 @@ export async function getOffers(
     : new Map<string, number>();
   const personalised = sims.size > 0;
   const now = new Date();
+  const applicants = await applicantCounts(
+    supabase,
+    list
+      .filter(
+        (j) =>
+          j.published_at &&
+          now.getTime() - Date.parse(j.published_at) <=
+            EARLY.maxHours * 3_600_000,
+      )
+      .map((j) => j.id),
+  );
   const cards = list.map((job) => {
     const sim = sims.get(job.id);
-    if (sim === undefined || job.is_suspicious)
-      return toCard(job, null, [], savedIds.has(job.id));
-    const result = scoreJob(inputs.profile, job, sim, now);
-    return toCard(job, result.score, result.reasons, savedIds.has(job.id));
+    const result =
+      sim === undefined || job.is_suspicious
+        ? null
+        : scoreJob(inputs.profile, job, sim, now);
+    const card = toCard(
+      job,
+      result?.score ?? null,
+      result?.reasons ?? [],
+      savedIds.has(job.id),
+    );
+    if (job.is_suspicious) return card;
+    return {
+      ...card,
+      highlights: shortReasons(inputs.hasCv ? inputs.profile : null, {
+        city: job.city,
+        skills: job.skills,
+        salaryMin: job.salary_min,
+        salaryMax: job.salary_max,
+        contractType: job.contract_type,
+      }),
+      earlyApplicant: isEarlyApplicant(
+        job.published_at,
+        applicants.ok ? (applicants.counts.get(job.id) ?? 0) : null,
+        now,
+      ),
+    };
   });
   if (filters.tri !== "recent") {
     cards.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
@@ -274,6 +314,25 @@ export async function getOffers(
     jobs: grouped,
     personalised,
   };
+}
+
+/**
+ * How many JobRadar users prepared or sent an application to each offer (numbers
+ * only); an offer missing from the answer has none. When the count fails, no offer
+ * is called "Candidat précoce".
+ */
+async function applicantCounts(
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
+  ids: string[],
+): Promise<{ ok: boolean; counts: Map<string, number> }> {
+  const counts = new Map<string, number>();
+  if (!ids.length) return { ok: true, counts };
+  const { data, error } = await supabase.rpc("job_applicant_counts", {
+    p_job_ids: ids.slice(0, 100),
+  });
+  if (error) return { ok: false, counts };
+  for (const row of data ?? []) counts.set(row.job_id, row.applicants);
+  return { ok: true, counts };
 }
 
 export type OfferDetail = JobCard & {
@@ -308,6 +367,12 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     sim === undefined || job.is_suspicious
       ? null
       : scoreJob(inputs.profile, job, sim);
+  const recent =
+    !!job.published_at &&
+    Date.now() - Date.parse(job.published_at) <= EARLY.maxHours * 3_600_000;
+  const applicants = recent
+    ? await applicantCounts(supabase, [id])
+    : { ok: false, counts: new Map<string, number>() };
   // Opening an offer marks the recommendation as seen (no-op if it is not one).
   await supabase
     .from("job_matches")
@@ -321,6 +386,12 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
       result?.reasons ?? [],
       Boolean(saved),
     ),
+    earlyApplicant:
+      !job.is_suspicious &&
+      isEarlyApplicant(
+        job.published_at,
+        applicants.ok ? (applicants.counts.get(id) ?? 0) : null,
+      ),
     description: job.description,
     applyUrl: job.apply_url,
     skills: job.skills,
