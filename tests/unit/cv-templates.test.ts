@@ -226,3 +226,13 @@ describe("PDF with styles", () => {
     expect(read.text).toContain("Références disponibles sur demande");
   }, 30_000);
 });
+
+describe("deployment", () => {
+  test("every PDF font file is traced into the server functions", async () => {
+    const { PDF_FONT_FILES, fontFile } = await import("@/lib/cv/templates/pdf");
+    const config = readFileSync("next.config.ts", "utf8");
+    for (const { pkg, weights } of Object.values(PDF_FONT_FILES))
+      for (const w of weights) expect(config).toContain(fontFile(pkg, w));
+    expect(config).toContain('"/cv/editer": PDF_FONTS');
+  });
+});

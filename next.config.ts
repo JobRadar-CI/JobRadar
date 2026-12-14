@@ -1,10 +1,19 @@
 import type { NextConfig } from "next";
 import { contentSecurityPolicy, securityHeaders } from "./lib/security/headers";
 
+// Every font file a PDF may embed (lib/cv/templates/pdf.tsx PDF_FONT_FILES; receipts).
 const PDF_FONTS = [
   "./node_modules/@fontsource/inter/files/inter-latin-400-normal.woff",
   "./node_modules/@fontsource/inter/files/inter-latin-700-normal.woff",
   "./node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff",
+  "./node_modules/@fontsource/montserrat/files/montserrat-latin-700-normal.woff",
+  "./node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff",
+  "./node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff",
+  "./node_modules/@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff",
+  "./node_modules/@fontsource/lora/files/lora-latin-400-normal.woff",
+  "./node_modules/@fontsource/lora/files/lora-latin-700-normal.woff",
+  "./node_modules/@fontsource/merriweather/files/merriweather-latin-700-normal.woff",
+  "./node_modules/@fontsource/roboto-slab/files/roboto-slab-latin-700-normal.woff",
 ];
 
 const nextConfig: NextConfig = {
@@ -21,6 +30,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/cv/pdf": PDF_FONTS,
     "/cv/*/pdf": PDF_FONTS,
+    // CV builder: its server action renders the PDF to count the pages.
+    "/cv/editer": PDF_FONTS,
+    "/api/payments/receipt": PDF_FONTS,
   },
   poweredByHeader: false,
   // Each deployment registers its own service worker URL, so installed apps see
