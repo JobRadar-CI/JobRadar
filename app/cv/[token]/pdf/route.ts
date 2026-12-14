@@ -20,7 +20,7 @@ export async function GET(
     );
   let pdf: Buffer;
   try {
-    pdf = await renderCvPdf(shared.profile, shared.template);
+    pdf = await renderCvPdf(shared.profile, shared.look);
   } catch {
     console.warn("[cv-shared] render failed");
     return new NextResponse("PDF indisponible. Réessaie plus tard.", {

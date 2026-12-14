@@ -1,14 +1,25 @@
 import type { ReactNode } from "react";
-import {
-  formatPeriod,
-  formatPhone,
-  SECTION_ORDER,
-  type CvSection,
-  type CvTemplate,
-} from "@/lib/cv/pdf/format";
+import { formatPeriod, formatPhone } from "@/lib/cv/pdf/format";
+import { getTemplate, templateOrder } from "@/lib/cv/templates/manifest";
 import type { CvChange } from "@/lib/cv/rewrite";
 import type { CvProfile } from "@/lib/cv/schema";
 import { cn } from "@/lib/ui/cn";
+
+type CvSection =
+  | "profil"
+  | "experience"
+  | "formation"
+  | "competences"
+  | "langues"
+  | "certifications";
+const SHOWN: readonly string[] = [
+  "profil",
+  "experience",
+  "formation",
+  "competences",
+  "langues",
+  "certifications",
+];
 
 const SECTION_OF: Record<string, CvSection> = {
   summary: "profil",
@@ -22,9 +33,9 @@ const SECTION_OF: Record<string, CvSection> = {
 
 const sectionOf = (key: string) => SECTION_OF[key.split(":")[0]!];
 
-/** Screen look of each PDF template (same colours, same section order). */
+/** Screen look by family of templates (the exact look is in the CV builder). */
 const LOOK: Record<
-  CvTemplate,
+  "clair" | "moderne" | "compact" | "premier",
   {
     header: string;
     headline: string;
@@ -76,10 +87,23 @@ export function CvPreview({
 }: {
   profile: CvProfile;
   changes: CvChange[];
-  template: CvTemplate;
+  template: string;
   label?: string;
 }) {
-  const look = LOOK[template];
+  const def = getTemplate(template);
+  const look =
+    LOOK[
+      def.slug === "premier-emploi"
+        ? "premier"
+        : def.layout === "dense"
+          ? "compact"
+          : def.design.header === "band"
+            ? "moderne"
+            : "clair"
+    ];
+  const sectionOrder = templateOrder(def).filter((s): s is CvSection =>
+    SHOWN.includes(s),
+  );
   const added = new Set(changes.map((c) => c.key));
   const badges = new Map<CvSection, string[]>();
   for (const change of changes) {
@@ -92,7 +116,7 @@ export function CvPreview({
   let order = 0;
   const badgeDelays = new Map<string, number>();
   // Badges appear top to bottom, in the order of the CV sections.
-  for (const section of SECTION_ORDER[template])
+  for (const section of sectionOrder)
     for (const name of badges.get(section) ?? [])
       badgeDelays.set(`${section}/${name}`, order++);
 
@@ -241,7 +265,7 @@ export function CvPreview({
         ) : null}
       </header>
       <div className="px-4 pb-4">
-        {SECTION_ORDER[template].map((key) => sections[key])}
+        {sectionOrder.map((key) => sections[key])}
       </div>
     </article>
   );

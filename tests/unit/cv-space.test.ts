@@ -2,11 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { analyzeCv } from "@/lib/cv/analyze";
 import { parseCvText } from "@/lib/cv/parse-text";
-import {
-  isPremiumTemplate,
-  SECTION_ORDER,
-  CV_TEMPLATES,
-} from "@/lib/cv/pdf/format";
 import { rewriteCv } from "@/lib/cv/rewrite";
 import { emptyCvProfile } from "@/lib/cv/schema";
 import { improvementTips, newShareToken, shareExpiry } from "@/lib/cv/space";
@@ -71,22 +66,6 @@ describe("improvement tips", () => {
     expect(tips.find((t) => t.id === "contact")?.href).toBe(
       "/profil/informations",
     );
-  });
-});
-
-describe("templates", () => {
-  test("first-job template puts education before experience", () => {
-    const order = SECTION_ORDER.premier;
-    expect(order.indexOf("formation")).toBeLessThan(
-      order.indexOf("experience"),
-    );
-    expect(SECTION_ORDER.clair.indexOf("experience")).toBeLessThan(
-      SECTION_ORDER.clair.indexOf("formation"),
-    );
-  });
-
-  test("only Compact needs a pass", () => {
-    expect(CV_TEMPLATES.filter(isPremiumTemplate)).toEqual(["compact"]);
   });
 });
 

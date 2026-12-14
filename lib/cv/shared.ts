@@ -1,18 +1,19 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { isCvTemplate, type CvTemplate } from "./pdf/format";
 import { cvProfileSchema, type CvProfile } from "./schema";
+import type { CvLook } from "./templates/input";
 
 export type SharedCv =
   | {
       status: "ok";
       profile: CvProfile;
-      template: CvTemplate;
+      look: CvLook;
       expiresAt: string;
     }
   | { status: "expired" };
 
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,80}$/);
+const strings = z.array(z.string()).nullable().catch(null);
 
 /** A CV shared by link (/cv/[token]); unknown, revoked or expired links read as "expired". */
 export async function getSharedCv(token: string): Promise<SharedCv> {
@@ -29,7 +30,13 @@ export async function getSharedCv(token: string): Promise<SharedCv> {
   return {
     status: "ok",
     profile: profile.data,
-    template: isCvTemplate(row.template) ? row.template : "clair",
+    look: {
+      template: typeof row.template === "string" ? row.template : null,
+      // The photo is never part of a shared CV.
+      style: { ...(row.style as object), photo: false },
+      sectionOrder: strings.parse(row.section_order),
+      hiddenSections: strings.parse(row.hidden_sections),
+    },
     expiresAt: String(row.expires_at),
   };
 }

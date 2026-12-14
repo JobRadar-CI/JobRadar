@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { CvPreview } from "@/components/features/cv/CvPreview";
+import { CvSheet } from "@/components/features/cv/CvSheet";
+import { FitSheet } from "@/components/features/cv/FitSheet";
 import { buttonClasses } from "@/components/ui/Button";
 import { Wordmark } from "@/components/ui/Logo";
 import { getSharedCv } from "@/lib/cv/shared";
+import { layoutInput } from "@/lib/cv/templates/input";
+import { sheetWidthPx } from "@/lib/cv/templates/style";
 
 export const metadata: Metadata = {
   title: "CV partagé",
@@ -25,6 +28,8 @@ export default async function SharedCvPage({
 }) {
   const { token } = await params;
   const shared = await getSharedCv(token);
+  const input =
+    shared.status === "ok" ? layoutInput(shared.profile, shared.look) : null;
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -47,12 +52,12 @@ export default async function SharedCvPage({
                 Lien valable jusqu’au {dateFr(shared.expiresAt)}.
               </p>
             </div>
-            <CvPreview
-              profile={shared.profile}
-              changes={[]}
-              template={shared.template}
-              label="CV partagé"
-            />
+            <FitSheet
+              pageWidthPx={sheetWidthPx(input!)}
+              className="overflow-hidden rounded-[18px] border border-line"
+            >
+              <CvSheet input={input!} label="CV partagé" />
+            </FitSheet>
             <a
               href={`/cv/${encodeURIComponent(token)}/pdf`}
               className={buttonClasses("primary", "md", "w-full")}

@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(70);
+select plan(76);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -60,6 +60,13 @@ select is((select count(*)::int from public.profiles), 1, 'Koffi only sees his o
 select is_empty($$ select 1 from public.applications $$, 'Koffi cannot see Aya''s applications');
 select is_empty($$ select 1 from public.cv_documents $$, 'Koffi cannot see Aya''s CV');
 select is_empty($$ select 1 from public.saved_jobs $$, 'Koffi cannot see Aya''s saved jobs');
+select is((select count(*)::int from public.cv_templates), 20, 'every user sees the 20 CV templates');
+select is_empty($$ update public.cv_templates set tier = 'free' where slug = 'prestige' returning 1 $$,
+  'a user cannot make a pass template free');
+select throws_ok($$ insert into public.cv_templates (slug, name, layout, ats_level) values ('pirate', 'Pirate', 'classic', '++') $$,
+  '42501', null, 'a user cannot add a template');
+select throws_ok($$ insert into public.cv_documents (user_id, kind, template) values ('22222222-2222-4222-8222-222222222222', 'improved', 'inconnu') $$,
+  '23503', null, 'a CV can only use a known template');
 select is_empty($$ select 1 from public.conversations $$, 'Koffi cannot see Aya''s conversations');
 select is_empty($$ select 1 from public.messages $$, 'Koffi cannot see Aya''s messages');
 select is_empty($$ select 1 from public.payments $$, 'Koffi cannot see Aya''s payments');
@@ -200,6 +207,11 @@ reset role;
 set local role anon;
 select throws_ok($$ select 1 from public.jobs $$, '42501', null, 'anonymous visitors cannot read jobs');
 select is((select count(*)::int from public.plans), 3, 'anonymous visitors can read the price list');
+select is((select count(*)::int from public.cv_templates where tier = 'free'), 6, 'anonymous visitors see the 6 free templates on the pricing page');
+reset role;
+update public.cv_documents set template = 'prestige' where kind = 'improved' and user_id = '11111111-1111-4111-8111-111111111111';
+select is((select usage_count from public.cv_templates where slug = 'prestige'), 1, 'choosing a template counts one use');
+set local role anon;
 select throws_ok($$ select 1 from public.cv_documents $$, '42501', null, 'anonymous visitors cannot read CVs directly');
 select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') ->> 'status', 'ok', 'a shared CV opens with its link');
 select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') #>> '{cv,identity,fullName}', 'Aya', 'the shared CV shows its content');

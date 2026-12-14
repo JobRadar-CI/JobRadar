@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Stepper } from "@/components/ui/Stepper";
 import { getImprovedCv } from "@/lib/cv/improved";
-import { isCvTemplate, TEMPLATE_LABELS } from "@/lib/cv/pdf/format";
+import { getTemplate, isCvTemplate } from "@/lib/cv/templates/manifest";
 
 export const metadata: Metadata = { title: "Ton nouveau CV" };
 
@@ -55,9 +55,9 @@ export default async function RewrittenCvPage({
             replace
             scroll={false}
             className="inline-flex min-h-11 items-center"
-            aria-label={`Modèle : ${TEMPLATE_LABELS[template]}. Passer au modèle ${TEMPLATE_LABELS[other]}`}
+            aria-label={`Modèle : ${getTemplate(template).name}. Passer au modèle ${getTemplate(other).name}`}
           >
-            <Chip tone="mint">Modèle : {TEMPLATE_LABELS[template]}</Chip>
+            <Chip tone="mint">Modèle : {getTemplate(template).name}</Chip>
           </Link>
         </div>
 

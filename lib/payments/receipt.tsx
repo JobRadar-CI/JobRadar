@@ -6,7 +6,7 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { registerFonts } from "@/lib/cv/pdf/render";
+import { registerCvFonts as registerFonts } from "@/lib/cv/templates/pdf";
 import { LEGAL, PENDING } from "@/lib/legal";
 
 const NAVY = "#081D35";

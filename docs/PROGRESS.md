@@ -651,3 +651,25 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Reste (vérification sur vrais appareils, à faire par le responsable)** : Android d’entrée et milieu de gamme, iPhone iOS 16.4+ ; captures à joindre à la PR. `share_target` arrive avec M7.
 
 **Questions** : aucune nouvelle.
+
+## 14 décembre 2026 · M3 · Créateur de CV, partie 1/2 (branche `feat/m3-createur-cv`)
+
+**Découpage** : le créateur de CV est livré en 2 PR. Partie 1 (celle-ci) : 20 modèles, style, sections, aperçu, téléchargement. Partie 2 : saisie de chaque élément dans des feuilles du bas (dont les nouvelles sections), enregistrement par champ avec annulation, glisser-déposer, photo recadrée.
+
+**Fait**
+- Base : table `cv_templates` (20 modèles, droits gratuit/Pass, ordre, activation, compteur d’usage), lisible par tous, modifiable par les admins seulement. `cv_documents` reçoit `style`, `section_order`, `hidden_sections`, `custom_sections`, `photo_path` ; `template` est contrôlé par clé étrangère ; « premier » devient « premier-emploi ». Le CV partagé par lien garde son style (sans photo). Tests RLS : 76 (dont 6 nouveaux).
+- Un seul moteur de mise en page pour les 20 modèles (`lib/cv/templates/layout.tsx`), rendu en PDF (react-pdf) et à l’écran (HTML en points, mêmes polices) : l’aperçu est ce qui sera téléchargé.
+- 9 mises en page : classique, bandeau, colonne latérale (colonne principale lue en premier par les logiciels de recrutement), titres en marge, centrée, frise, minimaliste, dense, formes.
+- Gratuits par défaut (lu en base) : Clair, Moderne, Abidjan, Ivoire, Compact, Premier emploi. Les 14 autres demandent un Pass ; un modèle verrouillé peut être essayé en aperçu, le PDF reste en Clair.
+- Style : 8 couleurs + couleur libre (assombrie automatiquement si le contraste AA n’est pas atteint), 6 paires de polices libres, taille, espacement, A4 ou Lettre US, photo du profil ronde ou carrée, « Tenir sur une page » (resserre l’espacement puis le texte, sinon prévient).
+- Écran `/cv/editer` : onglets Modèle (filtres ATS ++, Avec photo, Sobres, Créatifs), Style, Sections (masquer, monter, descendre), Aperçu ; aperçu en direct à droite sur ordinateur ; enregistrement automatique ; nombre de pages affiché ; « Télécharger en PDF » et « Copier en texte ». Le compte démo peut tout essayer sans enregistrer.
+- Schéma du CV : sections facultatives projets, bénévolat, permis, centres d’intérêt, « Références disponibles sur demande », section libre (rendues si remplies).
+- Tests : les 20 PDF relus comme par un logiciel de recrutement (une page, texte sélectionnable, accents, expériences retrouvées) ; contenu identique quand le style change ; « Tenir sur une page » ; contraste des couleurs.
+
+**Décisions**
+- Aperçu en HTML plutôt qu’avec `pdfjs` (non installé, trop lourd pour le budget JS) : même moteur et mêmes polices, donc même rendu ; le nombre de pages vient du vrai PDF calculé côté serveur.
+- Nouvelles dépendances : 6 polices libres `@fontsource` (Montserrat, DM Sans, Playfair Display, Lora, Merriweather, Roboto Slab), chargées seulement sur les écrans de CV.
+- Pas d’espacement des lettres dans les titres : il coupe « PROFIL » en « P R O F I L » pour les logiciels de recrutement.
+
+**Questions**
+- Les maquettes des 20 modèles citées par le cahier ne sont pas sur ce poste : les modèles suivent la description du cahier et la charte. À comparer quand les maquettes seront disponibles.
