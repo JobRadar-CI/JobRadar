@@ -23,6 +23,7 @@ test.describe("Authentification", () => {
     "/recrutement/entreprise",
     "/recrutement/offres",
     "/recrutement/offres/nouvelle",
+    "/recrutement/candidats",
   ]) {
     test(`${path} exige d’être connecté`, async ({ page }) => {
       await page.goto(path);

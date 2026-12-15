@@ -5,7 +5,33 @@ export type StatusTone = "mint" | "dark" | "warn" | "blue" | "neutral";
 export type ApplicationState = {
   status: ApplicationStatus;
   nextReminderAt: string | null;
+  channel?: "self" | "jobradar";
+  recruiterStage?: string | null;
+  recruiterSeenAt?: string | null;
 };
+
+/** M5 · What the candidate sees of the recruiter's pipeline. */
+export function recruiterChip(
+  app: ApplicationState,
+): { label: string; tone: StatusTone } | null {
+  if (app.channel !== "jobradar") return null;
+  switch (app.recruiterStage) {
+    case "shortlisted":
+      return { label: "Présélectionnée", tone: "mint" };
+    case "interview":
+      return { label: "Entretien proposé", tone: "dark" };
+    case "offer":
+      return { label: "Offre reçue", tone: "mint" };
+    case "hired":
+      return { label: "Embauche confirmée", tone: "mint" };
+    case "rejected":
+      return { label: "Non retenue", tone: "neutral" };
+    default:
+      return app.recruiterSeenAt
+        ? { label: "Vue par le recruteur", tone: "blue" }
+        : { label: "Envoyée via JobRadar", tone: "mint" };
+  }
+}
 
 /** A sent application whose reminder date has passed. */
 export function needsFollowUp(
@@ -24,6 +50,8 @@ export function statusChip(
   app: ApplicationState,
   now = new Date(),
 ): { label: string; tone: StatusTone } {
+  const recruiter = recruiterChip(app);
+  if (recruiter) return recruiter;
   if (needsFollowUp(app, now)) return { label: "À relancer", tone: "warn" };
   switch (app.status) {
     case "prepared":

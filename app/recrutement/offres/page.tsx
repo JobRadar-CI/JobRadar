@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Eye, Plus } from "lucide-react";
+import { Eye, Plus, Users } from "lucide-react";
 import { JobStatusChip } from "@/components/features/recruiters/JobStatusChip";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { candidateCounts } from "@/lib/recruiters/candidates";
 import { listCompanyJobs } from "@/lib/recruiters/jobs";
 import { requireRecruiter } from "@/lib/recruiters/queries";
 
@@ -30,7 +31,10 @@ export default async function RecruiterOffersPage({
   searchParams: Promise<{ ok?: string }>;
 }) {
   const [{ ok }, space] = await Promise.all([searchParams, requireRecruiter()]);
-  const jobs = await listCompanyJobs(space);
+  const [jobs, counts] = await Promise.all([
+    listCompanyJobs(space),
+    candidateCounts(space),
+  ]);
   const live = jobs.filter((j) => j.status === "published" && !j.expired);
 
   return (
@@ -97,6 +101,11 @@ export default async function RecruiterOffersPage({
                     <span className="inline-flex items-center gap-1">
                       <Eye aria-hidden="true" className="size-4" /> {job.views}{" "}
                       vue{job.views > 1 ? "s" : ""}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users aria-hidden="true" className="size-4" />{" "}
+                      {counts.perJob.get(job.id) ?? 0} candidature
+                      {(counts.perJob.get(job.id) ?? 0) > 1 ? "s" : ""}
                     </span>
                     {job.status === "published" && job.expiresAt ? (
                       <span>Jusqu’au {dateFr(job.expiresAt)}</span>

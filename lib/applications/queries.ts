@@ -32,6 +32,10 @@ export type ApplicationJob = {
   skills: string[];
   salaryMin: number | null;
   salaryMax: number | null;
+  /** M5 · Offer published on JobRadar by a company. */
+  companyId: string | null;
+  applyMode: string | null;
+  questions: string[];
 };
 
 export type ApplicationSummary = {
@@ -42,6 +46,20 @@ export type ApplicationSummary = {
   statusChangedAt: string;
   nextReminderAt: string | null;
   job: ApplicationJob | null;
+  /** M5 · Sent through JobRadar: the recruiter's stage is mirrored here. */
+  channel: "self" | "jobradar";
+  recruiterStage: RecruiterStage | null;
+  recruiterSeenAt: string | null;
+  interviewAt: string | null;
+  interviewPlace: string | null;
+};
+
+export type RecruiterMessage = {
+  id: string;
+  body: string;
+  template: string;
+  createdAt: string;
+  readAt: string | null;
 };
 
 export type ApplicationDetail = ApplicationSummary & {
@@ -49,10 +67,11 @@ export type ApplicationDetail = ApplicationSummary & {
   drafts: ApplicationDrafts | null;
   cvDocumentId: string | null;
   tailoredCv: CvProfile | null;
+  messages: RecruiterMessage[];
 };
 
 const JOB_FIELDS =
-  "id, title, company, city, apply_url, category, skills, salary_min, salary_max" as const;
+  "id, title, company, city, apply_url, category, skills, salary_min, salary_max, company_id, apply_mode, questions" as const;
 
 type JobRow = {
   id: string;
@@ -64,7 +83,44 @@ type JobRow = {
   skills: string[];
   salary_min: number | null;
   salary_max: number | null;
+  company_id: string | null;
+  apply_mode: string | null;
+  questions: unknown;
 };
+
+const MIRROR_FIELDS =
+  "channel, recruiter_stage, recruiter_seen_at, interview_at, interview_place" as const;
+
+const STAGES = [
+  "new",
+  "shortlisted",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+] as const;
+export type RecruiterStage = (typeof STAGES)[number];
+
+function toMirror(a: {
+  channel: string;
+  recruiter_stage: string | null;
+  recruiter_seen_at: string | null;
+  interview_at: string | null;
+  interview_place: string | null;
+}) {
+  return {
+    channel:
+      a.channel === "jobradar" ? ("jobradar" as const) : ("self" as const),
+    recruiterStage: (STAGES as readonly string[]).includes(
+      a.recruiter_stage ?? "",
+    )
+      ? (a.recruiter_stage as RecruiterStage)
+      : null,
+    recruiterSeenAt: a.recruiter_seen_at,
+    interviewAt: a.interview_at,
+    interviewPlace: a.interview_place,
+  };
+}
 
 const toJob = (j: JobRow | null): ApplicationJob | null =>
   j
@@ -78,6 +134,11 @@ const toJob = (j: JobRow | null): ApplicationJob | null =>
         skills: j.skills,
         salaryMin: j.salary_min,
         salaryMax: j.salary_max,
+        companyId: j.company_id,
+        applyMode: j.apply_mode,
+        questions: Array.isArray(j.questions)
+          ? j.questions.filter((q): q is string => typeof q === "string")
+          : [],
       }
     : null;
 
@@ -90,7 +151,7 @@ export async function listApplications(
   const { data, error } = await session.db
     .from("applications")
     .select(
-      `id, status, created_at, sent_at, status_changed_at, next_reminder_at, job:jobs(${JOB_FIELDS})`,
+      `id, status, created_at, sent_at, status_changed_at, next_reminder_at, ${MIRROR_FIELDS}, job:jobs(${JOB_FIELDS})`,
     )
     .order("status_changed_at", { ascending: false })
     .limit(200);
@@ -103,6 +164,7 @@ export async function listApplications(
     statusChangedAt: a.status_changed_at,
     nextReminderAt: a.next_reminder_at,
     job: toJob(a.job as JobRow | null),
+    ...toMirror(a),
   }));
 }
 
@@ -116,7 +178,7 @@ export async function getApplication(
   const { data: a } = await session.db
     .from("applications")
     .select(
-      `id, status, created_at, sent_at, status_changed_at, next_reminder_at, cover_letter, drafts, cv_document_id, job:jobs(${JOB_FIELDS})`,
+      `id, status, created_at, sent_at, status_changed_at, next_reminder_at, ${MIRROR_FIELDS}, cover_letter, drafts, cv_document_id, job:jobs(${JOB_FIELDS})`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -132,6 +194,16 @@ export async function getApplication(
     tailoredCv = parsed.success ? parsed.data : null;
   }
   const drafts = applicationDraftsSchema.safeParse(a.drafts);
+  const mirror = toMirror(a);
+  const { data: messages } =
+    mirror.channel === "jobradar"
+      ? await session.db
+          .from("recruiter_messages")
+          .select("id, body, template, created_at, read_at")
+          .eq("application_id", a.id)
+          .order("created_at", { ascending: true })
+          .limit(50)
+      : { data: [] };
   return {
     id: a.id,
     status: applicationStatusSchema.catch("prepared").parse(a.status),
@@ -144,6 +216,14 @@ export async function getApplication(
     drafts: drafts.success ? drafts.data : null,
     cvDocumentId: a.cv_document_id,
     tailoredCv,
+    ...mirror,
+    messages: (messages ?? []).map((m) => ({
+      id: m.id,
+      body: m.body,
+      template: m.template,
+      createdAt: m.created_at,
+      readAt: m.read_at,
+    })),
   };
 }
 

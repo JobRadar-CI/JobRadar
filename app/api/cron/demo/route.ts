@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCronAuthorized } from "@/lib/cron";
+import { resetRecruiterDemo } from "@/lib/demo/recruiter-reset";
 import { resetDemoAccount } from "@/lib/demo/reset";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * Demo account reset, called by Supabase Cron (CRON_SECRET bearer):
+ * Demo accounts reset (candidate, and recruiter since M5), called by Supabase Cron (CRON_SECRET bearer):
  * `?mode=full` every night, `?mode=password` every hour. Returns counts only.
  */
 async function handle(request: NextRequest) {
@@ -21,8 +22,13 @@ async function handle(request: NextRequest) {
   const mode =
     request.nextUrl.searchParams.get("mode") === "full" ? "full" : "password";
   const result = await resetDemoAccount(db, mode);
-  console.info(`[cron/demo] ${JSON.stringify(result)}`);
-  return NextResponse.json(result, { status: result.ok ? 200 : 500 });
+  // M5 · Recruiter demo: fictional company, offers and candidates.
+  const recruiter = await resetRecruiterDemo(db, mode);
+  console.info(`[cron/demo] ${JSON.stringify({ result, recruiter })}`);
+  return NextResponse.json(
+    { ...result, recruiter },
+    { status: result.ok && recruiter.ok ? 200 : 500 },
+  );
 }
 
 export const GET = handle;

@@ -75,3 +75,93 @@ export async function setApplicationStatusAction(
   revalidatePath("/accueil");
   return { ok: true };
 }
+
+export type ApplyState = { error: string | null };
+
+const applySchema = z.object({
+  applicationId: z.uuid(),
+  lettre: letterVariantSchema.catch("standard"),
+  answers: z.array(z.string().trim().max(1000)).max(3),
+  consent: z.literal("on", {
+    error: "Coche la case pour accepter le partage de ta candidature.",
+  }),
+});
+
+const APPLY_ERRORS: Record<string, string> = {
+  job_not_open: "Cette offre n’accepte plus de candidatures via JobRadar.",
+  answers_invalid: "Réponds à chaque question (1 000 caractères au plus).",
+  no_cv: "Il te faut d’abord un CV analysé. Dépose ton CV puis reviens.",
+  candidates_only:
+    "Seul un compte candidat peut postuler. En mode démo, crée ton propre compte.",
+};
+
+/** M5 · "Envoyer ma candidature" via JobRadar, after an explicit confirmation. */
+export async function applyViaJobRadarAction(
+  _prev: ApplyState,
+  formData: FormData,
+): Promise<ApplyState> {
+  const parsed = applySchema.safeParse({
+    applicationId: formData.get("applicationId"),
+    lettre: formData.get("lettre"),
+    answers: formData.getAll("answer").map(String),
+    consent: formData.get("consent") ?? undefined,
+  });
+  if (!parsed.success)
+    return {
+      error:
+        parsed.error.issues[0]?.message ?? "Vérifie le formulaire et réessaie.",
+    };
+  const s = await userSession();
+  if (!s) redirect("/connexion?next=/candidatures");
+  if (!(await withinRateLimit(s.db, "application_jobradar")))
+    return { error: "Trop d’envois en peu de temps. Réessaie dans une heure." };
+  const { data: app } = await s.db
+    .from("applications")
+    .select("id, job_id, drafts, channel")
+    .eq("id", parsed.data.applicationId)
+    .maybeSingle();
+  if (!app?.job_id) return { error: "Candidature introuvable." };
+  if (app.channel === "jobradar")
+    redirect(`/candidatures/${app.id}/preparer?ok=jobradar`);
+  const drafts = applicationDraftsSchema.safeParse(app.drafts);
+  const letter = drafts.success
+    ? drafts.data.letters[parsed.data.lettre]
+    : null;
+  if (letter) {
+    await s.db
+      .from("applications")
+      .update({ cover_letter: letter })
+      .eq("id", app.id);
+  }
+  const { error } = await s.db.rpc("apply_via_jobradar", {
+    p_job_id: app.job_id,
+    p_answers: parsed.data.answers,
+  });
+  if (error && error.message !== "already_applied") {
+    const known = Object.keys(APPLY_ERRORS).find((k) =>
+      error.message.includes(k),
+    );
+    if (!known) console.warn(`[apply] failed code=${error.code ?? "unknown"}`);
+    return {
+      error: known
+        ? APPLY_ERRORS[known]!
+        : "L’envoi n’a pas marché. Réessaie dans un instant.",
+    };
+  }
+  revalidatePath("/candidatures");
+  revalidatePath("/accueil");
+  redirect(`/candidatures/${app.id}/preparer?ok=jobradar`);
+}
+
+/** M5 · The candidate opens the recruiter's messages: they are marked read. */
+export async function markMessagesReadAction(applicationId: string) {
+  const appId = id.safeParse(applicationId);
+  if (!appId.success) return;
+  const s = await userSession();
+  if (!s) return;
+  await s.db
+    .from("recruiter_messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("application_id", appId.data)
+    .is("read_at", null);
+}

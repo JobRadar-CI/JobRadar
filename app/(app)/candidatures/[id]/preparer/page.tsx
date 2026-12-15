@@ -12,10 +12,14 @@ import {
 import { z } from "zod";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { CopyButton } from "@/components/features/applications/CopyButton";
+import { RecruiterFollowUp } from "@/components/features/applications/RecruiterFollowUp";
 import { buttonClasses, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
-import { markAppliedAction } from "@/lib/applications/actions";
+import {
+  markAppliedAction,
+  markMessagesReadAction,
+} from "@/lib/applications/actions";
 import { statusChip } from "@/lib/applications/display";
 import { getApplication, userSession } from "@/lib/applications/queries";
 import type { ApplicationDrafts } from "@/lib/applications/schema";
@@ -60,7 +64,7 @@ export default async function PreparePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ version?: string }>;
+  searchParams: Promise<{ version?: string; ok?: string }>;
 }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -70,9 +74,11 @@ export default async function PreparePage({
       redirect(`/connexion?next=/candidatures/${id}/preparer`);
     notFound();
   }
-  const version = versionSchema
-    .catch("standard")
-    .parse((await searchParams).version);
+  const query = await searchParams;
+  const version = versionSchema.catch("standard").parse(query.version);
+  if (app.messages.some((m) => !m.readAt)) await markMessagesReadAction(app.id);
+  const viaJobRadar =
+    app.job?.applyMode === "jobradar" && app.channel !== "jobradar";
   const job = app.job;
   const drafts = app.drafts;
   const draft = drafts ? draftFor(drafts, version) : null;
@@ -87,6 +93,16 @@ export default async function PreparePage({
         backHref={job ? `/offres/${job.id}` : "/candidatures"}
       />
       <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
+        {query.ok === "jobradar" ? (
+          <p
+            role="status"
+            className="rounded-field bg-mint-100 px-4 py-3 font-semibold text-mint-700"
+          >
+            Candidature envoyée ! Le recruteur la reçoit dans son espace. Tu
+            verras ici quand il l’aura vue.
+          </p>
+        ) : null}
+        {app.channel === "jobradar" ? <RecruiterFollowUp app={app} /> : null}
         {app.status !== "prepared" ? (
           <p className="flex items-center gap-2 text-muted">
             Statut : <Chip tone={chip.tone}>{chip.label}</Chip>
@@ -188,7 +204,15 @@ export default async function PreparePage({
         ) : null}
 
         <div className="flex max-w-xl flex-col gap-3 pt-2">
-          {job?.applyUrl ? (
+          {viaJobRadar ? (
+            <ButtonLink
+              href={`/candidatures/${app.id}/postuler?lettre=${isLetter ? version : "standard"}`}
+              block
+            >
+              Postuler via JobRadar
+            </ButtonLink>
+          ) : null}
+          {job?.applyUrl && !viaJobRadar ? (
             <a
               href={job.applyUrl}
               target="_blank"
@@ -199,7 +223,7 @@ export default async function PreparePage({
               <ExternalLink aria-hidden="true" size={18} />
             </a>
           ) : null}
-          {app.status === "prepared" ? (
+          {app.status === "prepared" && !viaJobRadar ? (
             <form action={markAppliedAction}>
               <input type="hidden" name="applicationId" value={app.id} />
               <input
@@ -224,7 +248,9 @@ export default async function PreparePage({
             </ButtonLink>
           )}
           <p className="text-center text-sm text-muted">
-            Radar ne postule jamais à ta place : c’est toi qui envoies.
+            {viaJobRadar
+              ? "Tu vérifies ce qui sera partagé avant l’envoi."
+              : "Radar ne postule jamais à ta place : c’est toi qui envoies."}
           </p>
         </div>
       </div>

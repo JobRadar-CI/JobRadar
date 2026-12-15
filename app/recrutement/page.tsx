@@ -4,6 +4,7 @@ import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
 import { CompanyStatusBanner } from "@/components/features/recruiters/CompanyStatusBanner";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { candidateCounts } from "@/lib/recruiters/candidates";
 import { listCompanyJobs } from "@/lib/recruiters/jobs";
 import { requireRecruiter } from "@/lib/recruiters/queries";
 
@@ -21,12 +22,13 @@ export default async function RecruiterDashboard({
   ]);
   const { company } = space;
   const firstName = space.fullName?.split(" ")[0];
-  const [{ count: members }, jobs] = await Promise.all([
+  const [{ count: members }, jobs, counts] = await Promise.all([
     space.db
       .from("company_members")
       .select("id", { count: "exact", head: true })
       .eq("company_id", company.id),
     listCompanyJobs(space),
+    candidateCounts(space),
   ]);
   const live = jobs.filter((j) => j.status === "published" && !j.expired);
   const waiting = jobs.filter((j) => j.status === "submitted").length;
@@ -168,7 +170,49 @@ export default async function RecruiterDashboard({
                 </dd>
               </div>
             </dl>
-            <ButtonLink href="/recrutement/offres/nouvelle" variant="accent">
+            <dl className="grid grid-cols-3 gap-2 border-t border-white/15 pt-4">
+              <div>
+                <dt className="text-sm text-white/70">Cette semaine</dt>
+                <dd className="font-display text-3xl font-extrabold text-white">
+                  {counts.thisWeek}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-white/70">À traiter</dt>
+                <dd className="font-display text-3xl font-extrabold text-mint">
+                  {counts.toProcess}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-white/70">Prochain entretien</dt>
+                <dd className="font-display text-lg leading-9 font-extrabold text-white">
+                  {counts.nextInterview
+                    ? new Date(counts.nextInterview).toLocaleDateString(
+                        "fr-FR",
+                        {
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "Africa/Abidjan",
+                        },
+                      )
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+            {counts.toProcess ? (
+              <ButtonLink
+                href="/recrutement/candidats?etape=nouveaux"
+                variant="accent"
+              >
+                Voir les {counts.toProcess} nouvelle
+                {counts.toProcess > 1 ? "s" : ""} candidature
+                {counts.toProcess > 1 ? "s" : ""}
+              </ButtonLink>
+            ) : null}
+            <ButtonLink
+              href="/recrutement/offres/nouvelle"
+              variant={counts.toProcess ? "secondary" : "accent"}
+            >
               Publier une offre
             </ButtonLink>
           </Card>

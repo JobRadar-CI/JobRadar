@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(143);
+select plan(172);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -449,7 +449,8 @@ select lives_ok($$ select public.record_job_view('e1000000-0000-4000-8000-000000
 
 reset role;
 set local role anon;
-select is((select count(*)::int from public.jobs where company_id is not null), 1,
+select is((select count(*)::int from public.jobs where company_id in
+  ('e0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-000000000001')), 1,
   'visitors see published company offers only');
 
 reset role;
@@ -474,6 +475,102 @@ select is((select status from public.jobs where id = 'e1000000-0000-4000-8000-00
   'a closed offer cannot be deleted (its history stays)');
 select is((select rejection_reason from public.jobs where id = 'f1000000-0000-4000-8000-000000000001'), 'Entreprise à vérifier',
   'the rejection reason is kept for the recruiter');
+
+-- ── M5 · Applying through JobRadar: the recruiter sees only what was shared ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+insert into public.jobs (id, source_id, external_id, title, company_id, description, apply_mode, questions)
+values ('e2000000-0000-4000-8000-000000000001', (select id from public.job_sources where kind = 'recruiter'), 'x',
+        'Caissière', 'e0000000-0000-4000-8000-000000000001',
+        'Caissière pour notre magasin de Cocody : encaissements, accueil des clients et tenue de la caisse.',
+        'jobradar', '["Quand peux-tu commencer ?"]');
+select is(public.submit_job('e2000000-0000-4000-8000-000000000001'), 'published', 'an offer with a question is published');
+select throws_ok($$ select public.apply_via_jobradar('e2000000-0000-4000-8000-000000000001', array['Lundi']) $$,
+  '42501', null, 'a recruiter cannot apply');
+
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select throws_ok($$ select public.apply_via_jobradar('e2000000-0000-4000-8000-000000000001', '{}') $$,
+  'P0001', 'answers_invalid', 'every question of the offer needs an answer');
+select throws_ok($$ select public.apply_via_jobradar('f1000000-0000-4000-8000-000000000001', '{}') $$,
+  'P0001', 'job_not_open', 'nobody applies to an unpublished offer');
+select lives_ok($$ select public.apply_via_jobradar('e2000000-0000-4000-8000-000000000001', array['Dès lundi']) $$,
+  'a candidate applies through JobRadar');
+select throws_ok($$ select public.apply_via_jobradar('e2000000-0000-4000-8000-000000000001', array['Dès lundi']) $$,
+  'P0001', 'already_applied', 'a candidate applies only once');
+select is((select channel || '/' || status || '/' || recruiter_stage from public.applications
+  where job_id = 'e2000000-0000-4000-8000-000000000001'), 'jobradar/sent/new', 'the application is marked as sent through JobRadar');
+select throws_ok($$ update public.applications set recruiter_stage = 'hired' where job_id = 'e2000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'a candidate cannot change the recruiter''s stage');
+select is_empty($$ select 1 from public.inbound_applications $$, 'a candidate cannot read the recruiter''s side');
+
+select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated"}', true);
+select is_empty($$ select 1 from public.inbound_applications $$, 'another company cannot see the application');
+
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select is((select answers -> 0 ->> 'answer' from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001'),
+  'Dès lundi', 'the recruiter reads the answers to her questions');
+select ok((select cv is not null from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001'),
+  'the recruiter reads the shared CV');
+select throws_ok($$ update public.inbound_applications set cv = '{}' where job_id = 'e2000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'the recruiter cannot change what the candidate shared');
+select throws_ok($$ update public.inbound_applications set status = 'interview' where job_id = 'e2000000-0000-4000-8000-000000000001' $$,
+  'P0001', 'interview_date_required', 'an interview needs a date');
+select lives_ok($$ update public.inbound_applications set status = 'interview', interview_at = now() + interval '3 days',
+  interview_place = 'Cocody, Riviera 2', note = 'Bon profil' where job_id = 'e2000000-0000-4000-8000-000000000001' $$,
+  'the recruiter invites the candidate to an interview');
+select lives_ok($$ insert into public.recruiter_messages (inbound_id, sender_id, body, template)
+  select id, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'Bonjour, nous t''invitons en entretien.', 'interview'
+  from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001' $$,
+  'the recruiter sends a message');
+
+select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated"}', true);
+select throws_ok(format($$ insert into public.recruiter_messages (inbound_id, sender_id, body) values (%L, %L, 'Spam') $$,
+  (select id from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001'),
+  'ffffffff-ffff-4fff-8fff-ffffffffffff'), '42501', null, 'another company cannot write on this application');
+
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select is((select status || '/' || recruiter_stage || '/' || interview_place from public.applications
+  where job_id = 'e2000000-0000-4000-8000-000000000001'), 'interview/interview/Cocody, Riviera 2',
+  'the candidate sees "Entretien proposé" with the place');
+select is((select count(*)::int from public.recruiter_messages m join public.applications a on a.id = m.application_id
+  where a.job_id = 'e2000000-0000-4000-8000-000000000001'), 1, 'the candidate reads the recruiter''s message on her application');
+select lives_ok($$ update public.recruiter_messages set read_at = now() $$, 'the candidate marks it read');
+select throws_ok($$ update public.recruiter_messages set body = 'Changé' $$, '42501', null, 'the candidate cannot change a message');
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is_empty($$ select 1 from public.recruiter_messages $$, 'other candidates never see the message');
+
+-- ── M5 · Recruiter demo: the demo company and its offers stay hidden ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select throws_ok($$ update public.companies set is_demo = true where id = 'e0000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'a recruiter cannot flag her company as the demo');
+reset role;
+set local role service_role;
+update public.companies set is_demo = true where id = 'e0000000-0000-4000-8000-000000000001';
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+insert into public.jobs (id, source_id, external_id, title, company_id, description)
+values ('e3000000-0000-4000-8000-000000000001', (select id from public.job_sources where kind = 'recruiter'), 'x',
+        'Vendeuse', 'e0000000-0000-4000-8000-000000000001',
+        'Vendeuse pour notre boutique de Marcory : conseil aux clients, mise en rayon et encaissements.');
+select is(public.submit_job('e3000000-0000-4000-8000-000000000001'), 'published', 'the demo company publishes');
+select ok((select demo_only from public.jobs where id = 'e3000000-0000-4000-8000-000000000001'),
+  'an offer of the demo company is a demo offer');
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is_empty($$ select 1 from public.jobs where id = 'e3000000-0000-4000-8000-000000000001' $$,
+  'real candidates never see the demo company''s offers');
+select is_empty($$ select 1 from public.companies where id = 'e0000000-0000-4000-8000-000000000001' $$,
+  'real users never see the demo company');
+reset role;
+set local role anon;
+select is_empty($$ select 1 from public.companies where id = 'e0000000-0000-4000-8000-000000000001' $$,
+  'visitors never see the demo company page');
+select is_empty($$ select 1 from public.jobs where id = 'e3000000-0000-4000-8000-000000000001' $$,
+  'visitors never see the demo offers');
 
 -- ── Anonymous ──
 reset role;

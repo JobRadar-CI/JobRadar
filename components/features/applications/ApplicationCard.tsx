@@ -46,7 +46,12 @@ export function ApplicationCard({
     status: app.status,
     nextReminderAt: app.nextReminderAt,
   });
-  const chip = statusChip(state);
+  const chip = statusChip({
+    ...state,
+    channel: app.channel,
+    recruiterStage: app.recruiterStage,
+    recruiterSeenAt: app.recruiterSeenAt,
+  });
   const href = `/candidatures/${app.id}/preparer`;
 
   const change = (status: ApplicationStatus) =>
