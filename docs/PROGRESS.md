@@ -710,3 +710,6 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Questions**
 - Seuils de « Candidat précoce » (72 h, moins de 5 candidatures) à valider.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-fiche-offre-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
