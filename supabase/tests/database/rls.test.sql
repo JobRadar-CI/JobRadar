@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(85);
+select plan(87);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -240,6 +240,18 @@ select is(
   (select count(*)::int from public.match_jobs('11111111-1111-4111-8111-111111111111', 200, null) m
    where m.job_id = '77777777-7777-4777-8777-777777777777'),
   0, 'an external offer is never recommended in the catalogue');
+
+-- ── Applicant counts ("Candidat précoce"): numbers only ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is(
+  (select applicants from public.job_applicant_counts(array['44444444-4444-4444-8444-444444444444']::uuid[])),
+  1, 'a user sees how many people applied to an offer (a number, not who)');
+reset role;
+set local role anon;
+select throws_ok($$ select * from public.job_applicant_counts(array['44444444-4444-4444-8444-444444444444']::uuid[]) $$,
+  '42501', null, 'anonymous visitors cannot count applicants');
 
 -- ── Anonymous ──
 reset role;

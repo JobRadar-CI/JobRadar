@@ -1016,6 +1016,13 @@ export type Database = {
         Args: { p_action: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
       };
+      job_applicant_counts: {
+        Args: { p_job_ids: string[] };
+        Returns: {
+          applicants: number;
+          job_id: string;
+        }[];
+      };
       log_admin_action: {
         Args: { p_action: string; p_meta?: Json; p_target: string };
         Returns: undefined;

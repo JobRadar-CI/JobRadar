@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import {
   Check,
+  Clock,
   EyeOff,
   ExternalLink,
   Lock,
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { z } from "zod";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
@@ -27,7 +29,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { RadarMark } from "@/components/ui/Logo";
 import { ScoreRing } from "@/components/ui/ScoreRing";
-import { publishedLabel, salaryLabel } from "@/lib/jobs/display";
+import { hasSalary, publishedLabel, salaryLabel } from "@/lib/jobs/display";
 import { getOffer, type OfferDetail } from "@/lib/matching/queries";
 import { verdictFor } from "@/lib/matching/score";
 import { getUserId } from "@/lib/supabase/server";
@@ -44,6 +46,8 @@ function radarTip(job: OfferDetail): string {
   const hours = job.publishedAt
     ? (Date.now() - Date.parse(job.publishedAt)) / 3_600_000
     : null;
+  if (job.earlyApplicant && !job.isExternal)
+    return "Offre récente et encore peu de candidats sur JobRadar : postule maintenant pour être parmi les premiers.";
   // An external offer's date is the day the user added it, not its publication.
   if (!job.isExternal && hours !== null && hours < 48)
     return "Offre toute récente : les premiers candidats sont les plus lus. Postule vite.";
@@ -123,15 +127,26 @@ export default async function OfferPage({
         </header>
 
         <div className="flex flex-wrap gap-2">
+          {job.earlyApplicant && !job.isExternal ? (
+            <Chip tone="mint">
+              <Zap aria-hidden="true" size={14} />
+              Candidat précoce
+            </Chip>
+          ) : null}
           {job.contractType ? <Chip>{job.contractType}</Chip> : null}
-          <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
+          {hasSalary(job.salaryMin, job.salaryMax) ? (
+            <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
+          ) : null}
           {job.isExternal ? (
             <Chip tone="dark">
               <Lock aria-hidden="true" size={14} />
               Offre externe · visible par toi seul
             </Chip>
           ) : published ? (
-            <Chip>Publiée {published}</Chip>
+            <Chip>
+              <Clock aria-hidden="true" size={14} />
+              Publiée {published}
+            </Chip>
           ) : null}
           {!job.isSuspicious &&
           !job.isExternal &&
