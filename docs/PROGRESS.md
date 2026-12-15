@@ -716,4 +716,4 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Reste à faire / questions**
 - Brancher l’adaptateur IA d’extraction quand il sera validé (coût par annonce à estimer).
 - Les compteurs du tableau de bord admin (« offres actives ») incluent les offres externes : seulement un chiffre, aucun contenu visible.
-- Aperçu Vercel : voir la PR.
+- Aperçu Vercel : https://jobradar-git-feat-offre-externe-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
