@@ -690,6 +690,78 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Pas de bibliothèque de glisser-déposer : un petit composant maison suffit et ne pèse presque rien.
 - Le téléchargement de l’éditeur passe par un formulaire (POST) : pas de fichier stocké, rendu identique à l’aperçu.
 
+## 14 décembre 2026 · Chantier 1 · Offres externes (branche `feat/offre-externe`)
+
+**Fait**
+- Onglets « Offres » / « Mes offres externes » en haut de la page Offres (`/offres/externes`).
+- Ajout en 2 étapes : coller un lien ou le texte de l’annonce → fiche pré-remplie (poste, entreprise, ville, contrat, salaire, compétences, date limite, contact, texte) → l’utilisateur corrige puis enregistre. Un champ absent de l’annonce reste vide (bordure pointillée et « Pas trouvé dans l’annonce »).
+- Liens Facebook, WhatsApp, Instagram, LinkedIn, TikTok, X, Telegram : pas de lecture, message clair qui demande de coller le texte. Page illisible ou trop courte : même message.
+- Après l’enregistrement : fiche de l’offre avec score sur 100 et motifs (compétences trouvées ou manquantes, ville, contrat), « Plus tard » (favori), « Préparer ma candidature » (agent Radar, comme pour les autres offres), « Masquer » / « Réafficher », « Supprimer ». Alerte arnaque par les mêmes règles que le catalogue.
+- Offre privée : ligne de `jobs` avec `owner_id`. Seul son auteur la lit, même les admins ne la voient pas. Elle n’apparaît jamais dans le catalogue, la recherche, l’agent ou les recommandations (`match_jobs` modifiée). Le compte démo est vidé chaque nuit.
+- Sécurité :
+  - lecture des liens côté serveur protégée contre le SSRF : http/https et ports 80/443 seulement, pas d’identifiants dans le lien, noms locaux refusés, adresses privées, locales, partagées et réservées refusées au moment de la connexion (le DNS ne peut pas rediriger vers le réseau interne), 3 redirections maximum vérifiées une à une, 600 Ko et 7 s maximum ;
+  - le texte de l’annonce est une donnée : extraction par règles, rien n’est exécuté ;
+  - quota `external_offers` : 10 par mois en gratuit, 200 par mois avec un pass (garde-fou) ;
+  - limite de fréquence : 20 par heure.
+- Migrations `20261226000000_external_offers.sql` et `20261226000100_external_offers_policies.sql`, appliquées sur **jobradar-dev uniquement**. Tests RLS : 85/85 (9 nouveaux : chacun ne voit, ne modifie et ne supprime que ses offres ; pas d’offre au nom d’un autre ; rien dans le catalogue).
+- Tests : 27 tests unitaires (adresses bloquées, liens refusés, lecture de page, extraction d’une annonce Facebook type, rien d’inventé, frais de dossier jamais lus comme salaire, formulaire) ; e2e : `/offres/externes` exige d’être connecté.
+- Vérifié sur la base de test, écran de 375 px : lien Facebook → demande du texte ; texte collé → fiche correcte ; une phrase piège dans l’annonce n’a aucun effet ; score 56 avec motifs ; candidature préparée ; offre absente du catalogue ; « Masquer » marche.
+
+**Décisions**
+- Pas de nouvelle table : une offre externe est une ligne privée de `jobs`. Le score, les favoris et la préparation de candidature marchent donc sans copie de code.
+- Extraction par règles (adaptateur de démonstration gratuit). Un adaptateur IA (`AI_MODEL_FAST`, sorties structurées, annonce passée comme bloc de données) pourra la remplacer derrière `OfferExtractor`, après accord sur le coût.
+- Le quota est compté quand l’annonce est lue, pas à l’enregistrement (c’est l’étape qui coûtera avec l’IA).
+- La date limite devient la date de fin de l’offre. Sans date limite, l’offre est suivie 45 jours.
+
+**Reste à faire / questions**
+- Brancher l’adaptateur IA d’extraction quand il sera validé (coût par annonce à estimer).
+- Les compteurs du tableau de bord admin (« offres actives ») incluent les offres externes : seulement un chiffre, aucun contenu visible.
+- Aperçu Vercel : https://jobradar-git-feat-offre-externe-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+## 14 décembre 2026 · Chantier 2 · Fiche d’offre plus riche (branche `feat/fiche-offre`)
+
+**Fait**
+- Carte d’offre de la liste :
+  - score mis en avant (anneau de 64 px, mention « match ») ;
+  - 2 ou 3 motifs courts tirés des données : « Compétence Sage trouvée » ou « 2 compétences trouvées : … », « Ville proche » / « Dans ta commune » / « Télétravail », « CDI recherché », « Salaire indiqué ».
+- Informations de la carte : ancienneté (« il y a 3 j »), type de contrat, ville, salaire **seulement s’il est indiqué** (plus de « Salaire non précisé »). Même règle sur la fiche détaillée et sur la liste hors ligne.
+- « Candidat précoce » : offre publiée il y a 72 h au plus **et** moins de 5 candidatures préparées sur JobRadar. Fonction `job_applicant_counts` : elle renvoie un nombre par offre, jamais qui a postulé. Si le comptage échoue, le badge n’est pas affiché (rien n’est supposé). Conseil de Radar adapté sur la fiche.
+- Migration `20261227000000_job_applicant_counts.sql`, appliquée sur **jobradar-dev uniquement**. Tests RLS : 2 nouveaux (un nombre seulement ; refusé aux visiteurs).
+- Tests :
+  - 7 tests unitaires (motifs : seulement des faits, rien quand les données manquent ; salaire ; candidat précoce) ;
+  - un test e2e sur `/kit` (score, motifs, badge, salaire absent quand il n’existe pas, rien ne déborde à 360 px).
+- Vérifié sur la base de test, à 375 px : motifs corrects, salaire seulement quand l’offre en a un, badge « Candidat précoce » sur une offre de moins d’une heure.
+
+**Décisions**
+- « Peu de candidats » = candidatures préparées ou envoyées **sur JobRadar** : c’est la seule donnée réelle dont on dispose. Seuils dans `lib/matching/highlights.ts` (72 h, moins de 5).
+- Les motifs courts ne montrent que des points positifs et vérifiables. Les points à surveiller restent sur la fiche détaillée.
+
+**Questions**
+- ~~Seuils de « Candidat précoce » à valider~~ : validés par le responsable le 15 décembre 2026 (72 h, moins de 5 candidatures).
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-fiche-offre-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
+## 15 décembre 2026 · Chantier 3 · Filtres sauvegardés (branche `feat/filtres-sauvegardes`)
+
+**Fait**
+- Dans Offres, dès qu’un métier, une ville, un contrat ou « Moins de 7 jours » est choisi : « Enregistrer ce filtre », avec un nom proposé (« Comptable, Abidjan, CDI ») et modifiable.
+- Barre « Mes filtres » sous les filtres rapides : un tap réapplique le filtre ; le filtre actif est surligné.
+- Page `/offres/filtres` (« Gérer ») : ouvrir, renommer, supprimer, avec le compteur « 3 sur 5 ».
+- Limite : 5 filtres en gratuit, 30 avec un pass. Elle est contrôlée en base par un déclencheur, quel que soit le client. Au-delà, un message propose de supprimer un filtre ou de voir les pass. Deux filtres ne peuvent pas porter le même nom.
+- Table `saved_filters` avec RLS (lecture et écriture par le propriétaire seulement). Migration `20261228000000_saved_filters.sql`, appliquée sur **jobradar-dev uniquement**. Tests RLS : 6 nouveaux (5 filtres permis, le 6e refusé en gratuit, permis avec un pass, personne ne lit, renomme ou supprime ceux d’un autre, pas de filtre au nom d’un autre).
+- Tests : 3 tests unitaires (valeurs gardées et vérifiées, nom proposé, lien, longueur du nom) ; e2e : `/offres/filtres` exige d’être connecté.
+- Vérifié sur la base de test, à 375 px : enregistrer (nom proposé), réappliquer en un tap (filtre surligné), renommer, supprimer.
+
+**Décisions**
+- Seuls les filtres de recherche sont gardés (texte, ville, contrat, récence). Le tri et « Favoris » n’en font pas partie.
+- Limite dans `plans.limits.saved_filters_max`, modifiable sans toucher au code.
+
+**Questions**
+- ~~Limite avec un pass~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 5 en gratuit, 30 avec un pass. Assez pour plusieurs métiers et villes ; modifiable dans `plans.limits` sans toucher au code.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-filtres-sauvegardes-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
 ## 15 décembre 2026 · Chantier 4 · Propositions de Radar à l'ouverture (branche `feat/radar-suggestions`)
 
 **Fait**

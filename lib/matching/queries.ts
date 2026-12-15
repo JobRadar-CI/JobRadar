@@ -9,6 +9,8 @@ import {
   scoreJob,
   similarities,
 } from "./refresh";
+import { EARLY, isEarlyApplicant, shortReasons } from "./highlights";
+import { pickFilters, type SavedFilterValues } from "./saved-filters";
 import type { MatchReason } from "./score";
 
 const DAY = 86_400_000;
@@ -31,6 +33,10 @@ export type JobCard = {
   saved: boolean;
   /** Other cities of the same offer (same title + company), shown on one card. */
   otherCities: string[];
+  /** 2 or 3 short facts for the list ("Compétence Excel trouvée", "Salaire indiqué"). */
+  highlights: MatchReason[];
+  /** Recent offer with few JobRadar applicants. */
+  earlyApplicant: boolean;
 };
 
 async function session() {
@@ -112,6 +118,8 @@ const toCard = (
   reasons,
   saved,
   otherCities: [],
+  highlights: [],
+  earlyApplicant: false,
 });
 
 export type Dashboard = {
@@ -214,6 +222,7 @@ export async function getOffers(
   let query = supabase
     .from("jobs")
     .select(JOB_CARD_FIELDS, { count: "exact" })
+    .is("owner_id", null)
     .gt("expires_at", new Date().toISOString());
   const q = filters.q?.trim().slice(0, 100);
   if (q)
@@ -258,12 +267,45 @@ export async function getOffers(
     : new Map<string, number>();
   const personalised = sims.size > 0;
   const now = new Date();
+  const applicants = await applicantCounts(
+    supabase,
+    list
+      .filter(
+        (j) =>
+          j.published_at &&
+          now.getTime() - Date.parse(j.published_at) <=
+            EARLY.maxHours * 3_600_000,
+      )
+      .map((j) => j.id),
+  );
   const cards = list.map((job) => {
     const sim = sims.get(job.id);
-    if (sim === undefined || job.is_suspicious)
-      return toCard(job, null, [], savedIds.has(job.id));
-    const result = scoreJob(inputs.profile, job, sim, now);
-    return toCard(job, result.score, result.reasons, savedIds.has(job.id));
+    const result =
+      sim === undefined || job.is_suspicious
+        ? null
+        : scoreJob(inputs.profile, job, sim, now);
+    const card = toCard(
+      job,
+      result?.score ?? null,
+      result?.reasons ?? [],
+      savedIds.has(job.id),
+    );
+    if (job.is_suspicious) return card;
+    return {
+      ...card,
+      highlights: shortReasons(inputs.hasCv ? inputs.profile : null, {
+        city: job.city,
+        skills: job.skills,
+        salaryMin: job.salary_min,
+        salaryMax: job.salary_max,
+        contractType: job.contract_type,
+      }),
+      earlyApplicant: isEarlyApplicant(
+        job.published_at,
+        applicants.ok ? (applicants.counts.get(job.id) ?? 0) : null,
+        now,
+      ),
+    };
   });
   if (filters.tri !== "recent") {
     cards.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
@@ -276,6 +318,25 @@ export async function getOffers(
   };
 }
 
+/**
+ * How many JobRadar users prepared or sent an application to each offer (numbers
+ * only); an offer missing from the answer has none. When the count fails, no offer
+ * is called "Candidat précoce".
+ */
+async function applicantCounts(
+  supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>,
+  ids: string[],
+): Promise<{ ok: boolean; counts: Map<string, number> }> {
+  const counts = new Map<string, number>();
+  if (!ids.length) return { ok: true, counts };
+  const { data, error } = await supabase.rpc("job_applicant_counts", {
+    p_job_ids: ids.slice(0, 100),
+  });
+  if (error) return { ok: false, counts };
+  for (const row of data ?? []) counts.set(row.job_id, row.applicants);
+  return { ok: true, counts };
+}
+
 export type OfferDetail = JobCard & {
   description: string | null;
   applyUrl: string | null;
@@ -284,6 +345,10 @@ export type OfferDetail = JobCard & {
   trustScore: number;
   scamSignals: string[];
   expiresAt: string | null;
+  /** External offer added by the user (private to them). */
+  isExternal: boolean;
+  contact: string | null;
+  hidden: boolean;
 };
 
 export async function getOffer(id: string): Promise<OfferDetail | null> {
@@ -293,7 +358,7 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
   const { data: job } = await supabase
     .from("jobs")
     .select(
-      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals`,
+      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals, owner_id, contact, owner_hidden_at`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -308,6 +373,12 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     sim === undefined || job.is_suspicious
       ? null
       : scoreJob(inputs.profile, job, sim);
+  const recent =
+    !!job.published_at &&
+    Date.now() - Date.parse(job.published_at) <= EARLY.maxHours * 3_600_000;
+  const applicants = recent
+    ? await applicantCounts(supabase, [id])
+    : { ok: false, counts: new Map<string, number>() };
   // Opening an offer marks the recommendation as seen (no-op if it is not one).
   await supabase
     .from("job_matches")
@@ -321,6 +392,12 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
       result?.reasons ?? [],
       Boolean(saved),
     ),
+    earlyApplicant:
+      !job.is_suspicious &&
+      isEarlyApplicant(
+        job.published_at,
+        applicants.ok ? (applicants.counts.get(id) ?? 0) : null,
+      ),
     description: job.description,
     applyUrl: job.apply_url,
     skills: job.skills,
@@ -328,5 +405,114 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     trustScore: job.trust_score,
     scamSignals: job.scam_signals,
     expiresAt: job.expires_at,
+    isExternal: job.owner_id !== null,
+    contact: job.contact,
+    hidden: job.owner_hidden_at !== null,
+  };
+}
+
+export type ExternalOffers = {
+  visible: JobCard[];
+  hidden: JobCard[];
+  /** False when the user has no CV yet: no score can be computed. */
+  personalised: boolean;
+};
+
+/** The user's own external offers (RLS: only theirs), newest first, with their score. */
+export async function getExternalOffers(): Promise<ExternalOffers | null> {
+  const s = await session();
+  if (!s) return null;
+  const { supabase, userId } = s;
+  const [{ data: rows }, { data: savedRows }] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select(`${JOB_CARD_FIELDS}, owner_hidden_at`)
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase.from("saved_jobs").select("job_id"),
+  ]);
+  const list = rows ?? [];
+  const savedIds = new Set((savedRows ?? []).map((r) => r.job_id));
+  const [inputs, sims] = await Promise.all([
+    loadMatchInputs(supabase, userId),
+    list.length
+      ? similarities(
+          supabase,
+          userId,
+          list.map((j) => j.id),
+        ).catch(() => new Map<string, number>())
+      : Promise.resolve(new Map<string, number>()),
+  ]);
+  const now = new Date();
+  const cards = list.map((job) => {
+    const sim = sims.get(job.id);
+    const result =
+      sim === undefined || job.is_suspicious
+        ? null
+        : scoreJob(inputs.profile, job, sim, now);
+    return {
+      card: toCard(
+        job,
+        result?.score ?? null,
+        result?.reasons ?? [],
+        savedIds.has(job.id),
+      ),
+      hidden: job.owner_hidden_at !== null,
+    };
+  });
+  return {
+    visible: cards.filter((c) => !c.hidden).map((c) => c.card),
+    hidden: cards.filter((c) => c.hidden).map((c) => c.card),
+    personalised: inputs.hasCv,
+  };
+}
+
+export type SavedFilter = {
+  id: string;
+  name: string;
+  filters: SavedFilterValues;
+};
+
+/** The user's saved filters (RLS: their own), oldest first, and their plan's cap. */
+export async function getSavedFilters(): Promise<{
+  filters: SavedFilter[];
+  max: number | null;
+} | null> {
+  const s = await session();
+  if (!s) return null;
+  const now = new Date().toISOString();
+  const [{ data: rows }, { data: subs }, { data: plans }] = await Promise.all([
+    s.supabase
+      .from("saved_filters")
+      .select("id, name, filters")
+      .order("created_at")
+      .limit(50),
+    s.supabase
+      .from("subscriptions")
+      .select("plan")
+      .eq("user_id", s.userId)
+      .lte("starts_at", now)
+      .gt("ends_at", now)
+      .order("ends_at", { ascending: false })
+      .limit(1),
+    s.supabase.from("plans").select("code, limits"),
+  ]);
+  const plan = subs?.[0]?.plan ?? "free";
+  const limits = (plans?.find((p) => p.code === plan)?.limits ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const max =
+    typeof limits.saved_filters_max === "number"
+      ? limits.saved_filters_max
+      : null;
+  return {
+    filters: (rows ?? []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      filters: pickFilters((r.filters ?? {}) as Record<string, unknown>),
+    })),
+    max,
   };
 }

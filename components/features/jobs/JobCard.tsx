@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Check, TriangleAlert } from "lucide-react";
+import { Check, Clock, TriangleAlert, Zap } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
 import { ScoreRing } from "@/components/ui/ScoreRing";
-import { publishedLabel, salaryLabel } from "@/lib/jobs/display";
+import { hasSalary, publishedLabel, salaryLabel } from "@/lib/jobs/display";
 import { citiesLabel } from "@/lib/matching/group";
 import type { JobCard as JobCardData } from "@/lib/matching/queries";
 import { cn } from "@/lib/ui/cn";
@@ -45,22 +45,36 @@ export function JobCard({
               Suspecte
             </Chip>
           ) : job.score !== null ? (
-            <ScoreRing score={job.score} size={60} />
+            <div className="flex shrink-0 flex-col items-center gap-0.5">
+              <ScoreRing score={job.score} size={64} />
+              <span className="text-xs font-semibold text-muted">match</span>
+            </div>
           ) : null}
         </div>
 
         {job.isSuspicious ? null : (
           <>
             <div className="flex flex-wrap gap-2">
+              {job.earlyApplicant ? (
+                <Chip tone="mint">
+                  <Zap aria-hidden="true" size={14} />
+                  Candidat précoce
+                </Chip>
+              ) : null}
               {job.contractType ? <Chip>{job.contractType}</Chip> : null}
-              <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
+              {hasSalary(job.salaryMin, job.salaryMax) ? (
+                <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
+              ) : null}
               {job.publishedAt ? (
-                <Chip>{publishedLabel(job.publishedAt)}</Chip>
+                <Chip>
+                  <Clock aria-hidden="true" size={14} />
+                  {publishedLabel(job.publishedAt)}
+                </Chip>
               ) : null}
             </div>
-            {job.reasons.length ? (
+            {job.highlights.length ? (
               <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-navy">
-                {job.reasons.slice(0, 2).map((reason) => (
+                {job.highlights.slice(0, 3).map((reason) => (
                   <li
                     key={reason.text}
                     className="flex min-w-0 items-start gap-1"

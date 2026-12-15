@@ -36,6 +36,10 @@ export function companyColor(company: string | null): string {
 const fcfa = (n: number) =>
   `${n.toLocaleString("fr-FR").replace(/\p{Zs}/gu, " ")}`;
 
+/** True when the offer states a salary (never guessed). */
+export const hasSalary = (min: number | null, max: number | null) =>
+  Boolean(min || max);
+
 /** "450 000 – 600 000 FCFA", "300 000 FCFA", "Salaire non précisé". */
 export function salaryLabel(min: number | null, max: number | null): string {
   if (!min && !max) return "Salaire non précisé";
