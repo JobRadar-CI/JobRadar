@@ -706,7 +706,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Limite dans `plans.limits.saved_filters_max`, modifiable sans toucher au code.
 
 **Questions**
-- Limite avec un pass : 30 proposé. À confirmer.
+- ~~Limite avec un pass~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 5 en gratuit, 30 avec un pass. Assez pour plusieurs métiers et villes ; modifiable dans `plans.limits` sans toucher au code.
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-filtres-sauvegardes-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
