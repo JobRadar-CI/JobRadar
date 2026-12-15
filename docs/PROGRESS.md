@@ -914,3 +914,6 @@ M5 est découpé en deux PR, comme M3 :
 - Les maquettes `m05-*` sont introuvables (`docs/maquettes/modules/` n'existe pas). Les écrans suivent le design system.
 - Délai annoncé pour la validation d'une offre : « en général sous 1 jour ouvré ». À confirmer.
 - Paiement côté recruteur : rien n'est facturé. Un éventuel paiement restera derrière un interrupteur, sur décision du responsable.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-m5-recruteurs-offres-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte. PR #35 en brouillon.
