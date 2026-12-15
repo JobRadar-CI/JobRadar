@@ -957,3 +957,9 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-m5-recruteurs-candidats-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte. PR #36 en brouillon, empilée sur #35.
+
+## 15 décembre 2026 · M5 en production, correctif démo recruteur (branche `fix/recruiter-demo-error`)
+
+- M5 fusionné dans main (PR #35 puis #36) avec l'accord du responsable. Les 4 migrations M5 sont appliquées en production ; tests RLS verts en production (exécutés puis annulés). Déploiement Vercel réussi.
+- En production, le compte démo recruteur est créé par la tâche horaire (xx:45) et rempli par la remise à zéro de nuit (01:30).
+- Correctif : quand la démo recruteur est indisponible, le bouton de `/recruteurs` affiche maintenant « La démo recruteur n'est pas disponible pour le moment. Réessaie plus tard. ». Avant, la page revenait sans aucun message. La page reste statique (message renvoyé au formulaire, sans paramètre d'URL). Vérifié en local contre la base de test : message affiché en cas d'échec, démo ouverte quand le compte est prêt. lint, typecheck, 318 tests unitaires, 72 e2e verts.
