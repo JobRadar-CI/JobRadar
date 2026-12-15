@@ -761,3 +761,30 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-filtres-sauvegardes-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
+## 15 décembre 2026 · Chantier 4 · Propositions de Radar à l'ouverture (branche `feat/radar-suggestions`)
+
+**Fait**
+- À l'ouverture de Radar, sous le message d'accueil (ou sous la dernière conversation) : bloc « Par quoi on commence ? » avec 3 ou 4 actions choisies selon le profil :
+  - « Voir mes meilleurs matchs » (« 7 offres à 70+ pour toi ») ;
+  - « Poser une question sur une offre » : pré-remplit le champ avec « À propos de l'offre « Comptable » chez … : » ; rien n'est envoyé tant que l'utilisateur n'a pas écrit ;
+  - « Améliorer mon CV » (seulement si le CV n'est pas encore refait ou a un score sous 80, avec « Score actuel : 62/100 ») ;
+  - « Ajuster mes préférences » ;
+  - selon la situation : « Préparer mon entretien » (candidature au stade entretien), « Relancer un recruteur » (relance arrivée à échéance) ;
+  - sans CV : « Déposer mon CV », « Ajuster mes préférences », « Trouve-moi des offres ».
+- Le bloc disparaît dès le premier message. Il n'apparaît pas quand Radar est ouvert sur un sujet précis (relance, entretien, lettre).
+- **Aucun appel d'IA pour choisir les actions** : de simples lectures en base (profil, CV, recommandations, candidatures), sous RLS. Les actions « message » sont comprises par les intentions existantes (`lib/agent/intents.ts`), ce qui est vérifié par un test.
+- Code : `lib/agent/starters.ts` (choix des actions, fonction pure testée) ; `RadarChat` affiche les actions.
+- Tests : 5 tests unitaires (profil type, 3 à 4 actions au plus, sans CV, action CV seulement si utile, intentions reconnues) ; e2e : `/radar` exige d'être connecté (existant).
+- Pas de migration.
+- Vérifié sur la base de test, à 375 px : 4 actions adaptées au compte, « Poser une question » pré-remplit le champ, « Préparer mon entretien » obtient la réponse habituelle de Radar, rien ne déborde.
+
+**Décisions**
+- « Meilleurs matchs » = recommandations à 70 ou plus. CV « à améliorer » = pas encore refait ou score sous 80.
+- Une question sur une offre pré-remplit le message au lieu de l'envoyer : l'utilisateur garde la main, et aucun message n'est décompté de son quota sans qu'il l'ait voulu.
+
+**Questions**
+- Aucune.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-radar-suggestions-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.

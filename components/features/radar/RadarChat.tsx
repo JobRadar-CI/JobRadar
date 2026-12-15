@@ -4,7 +4,8 @@ import Link from "next/link";
 import { UpgradeSheet } from "@/components/features/billing/UpgradeSheet";
 import { passHref, type SheetOffer } from "@/lib/payments/paywall";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ChevronRight } from "lucide-react";
+import type { Starter } from "@/lib/agent/starters";
 import { RadarMark } from "@/components/ui/Logo";
 import type { AgentEvent, ChatContext, ChatMessage } from "@/lib/agent/types";
 import { cn } from "@/lib/ui/cn";
@@ -37,16 +38,27 @@ export function RadarChat({
   context,
   opener,
   offers = [],
+  starters = [],
 }: {
   initial: ChatMessage[];
   context: ChatContext;
   opener: string | null;
   /** Paid plans, for the upgrade sheet when the daily messages are used up. */
   offers?: SheetOffer[];
+  /** What Radar proposes when the chat opens (chantier 4), chosen without AI. */
+  starters?: Starter[];
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(
-    initial.length ? initial : [WELCOME],
+    initial.length
+      ? initial
+      : [
+          starters.length
+            ? { ...WELCOME, content: { text: WELCOME.content.text } }
+            : WELCOME,
+        ],
   );
+  const [started, setStarted] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [streaming, setStreaming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{
@@ -67,6 +79,7 @@ export function RadarChat({
       const message = text.trim();
       if (!message || busy) return;
       setError(null);
+      setStarted(true);
       setBusy(true);
       setDraft("");
       // Optimistic: the user's message shows at once (CLAUDE.md §20).
@@ -139,9 +152,12 @@ export function RadarChat({
     }
   }, [opener, send]);
 
+  const showStarters = starters.length > 0 && !started && !opener && !busy;
   const last = messages.at(-1);
   const suggestions =
-    !busy && last?.role === "assistant" ? (last.content.suggestions ?? []) : [];
+    !busy && !showStarters && last?.role === "assistant"
+      ? (last.content.suggestions ?? [])
+      : [];
 
   return (
     <div className="flex flex-1 flex-col">
@@ -199,6 +215,35 @@ export function RadarChat({
             )}
           </li>
         ) : null}
+        {showStarters ? (
+          <li className="flex flex-col gap-2 pl-12">
+            <p id="radar-starters" className="text-sm font-semibold text-muted">
+              Par quoi on commence ?
+            </p>
+            <ul
+              aria-labelledby="radar-starters"
+              className="flex flex-col gap-2"
+            >
+              {starters.map((s) => (
+                <li key={s.id}>
+                  <StarterButton
+                    starter={s}
+                    onPrompt={(text) => void send(text)}
+                    onDraft={(text) => {
+                      setStarted(true);
+                      setDraft(text);
+                      requestAnimationFrame(() => {
+                        const input = inputRef.current;
+                        input?.focus();
+                        input?.setSelectionRange(text.length, text.length);
+                      });
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </li>
+        ) : null}
         {suggestions.length ? (
           <li className="flex flex-wrap gap-2 pl-12">
             {suggestions.map((s, i) => (
@@ -233,6 +278,7 @@ export function RadarChat({
         </label>
         <input
           id="radar-input"
+          ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={1000}
@@ -297,5 +343,54 @@ function Bubble({ message }: { message: ChatMessage }) {
         ) : null}
       </div>
     </li>
+  );
+}
+
+const STARTER_CLASS =
+  "flex min-h-14 w-full items-center gap-3 rounded-card border border-line bg-white px-4 py-2 text-left transition-transform duration-150 ease-soft hover:border-navy active:scale-[0.98]";
+
+/** One proposed action: a page to open, a message to send, or a message to finish. */
+function StarterButton({
+  starter,
+  onPrompt,
+  onDraft,
+}: {
+  starter: Starter;
+  onPrompt: (text: string) => void;
+  onDraft: (text: string) => void;
+}) {
+  const body = (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold text-navy">{starter.label}</span>
+        {starter.hint ? (
+          <span className="truncate text-sm text-muted">{starter.hint}</span>
+        ) : null}
+      </span>
+      <ChevronRight
+        aria-hidden="true"
+        size={18}
+        className="shrink-0 text-muted"
+      />
+    </>
+  );
+  if (starter.kind === "link")
+    return (
+      <Link href={starter.href} className={STARTER_CLASS}>
+        {body}
+      </Link>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        starter.kind === "prompt"
+          ? onPrompt(starter.text)
+          : onDraft(starter.text)
+      }
+      className={STARTER_CLASS}
+    >
+      {body}
+    </button>
   );
 }
