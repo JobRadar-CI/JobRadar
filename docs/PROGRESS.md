@@ -712,3 +712,6 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Questions**
 - Quota des avis : 3 par mois en gratuit, 60 avec un pass. À confirmer.
 - Brancher un vrai modèle pour l'avis : à décider avec la clé Anthropic (coût estimé faible avec le petit modèle).
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-entretien-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
