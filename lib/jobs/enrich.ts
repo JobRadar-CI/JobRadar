@@ -87,6 +87,12 @@ const SKILLS: Array<[string, RegExp]> = [
   ["Planification", /planning|planifi/],
 ];
 
+/** Known skills named in a text (folded comparison), in the list order. */
+export function detectSkills(text: string): string[] {
+  const body = fold(text);
+  return SKILLS.filter(([, re]) => re.test(body)).map(([skill]) => skill);
+}
+
 /** What makes an offer suspicious (CLAUDE.md §9). Each signal lowers the trust score. */
 export const SCAM_SIGNALS = {
   fees: "Frais demandés au candidat",

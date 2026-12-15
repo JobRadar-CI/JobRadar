@@ -1,5 +1,6 @@
-/** The four free limits that open the upgrade sheet (M1). */
-export type PaywallContext = "lettres" | "messages" | "cv" | "offres";
+/** The free limits that open the upgrade sheet (M1). */
+export type PaywallContext =
+  "lettres" | "messages" | "cv" | "offres" | "externes";
 
 export const PAYWALL: Record<PaywallContext, { title: string; text: string }> =
   {
@@ -14,6 +15,10 @@ export const PAYWALL: Record<PaywallContext, { title: string; text: string }> =
     cv: {
       title: "Ton CV refait gratuit est déjà utilisé",
       text: "Avec un pass, Radar refait ton CV autant de fois que tu veux. Tu peux toujours modifier ton CV actuel.",
+    },
+    externes: {
+      title: "Tes offres externes du mois sont utilisées",
+      text: "Avec un pass, ajoute toutes les offres vues sur Facebook, WhatsApp ou ailleurs, avec ton score pour chacune.",
     },
     offres: {
       title: "Tu as vu tes 10 meilleures offres de la semaine",

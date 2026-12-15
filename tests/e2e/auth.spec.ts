@@ -6,6 +6,7 @@ test.describe("Authentification", () => {
   for (const path of [
     "/accueil",
     "/offres",
+    "/offres/externes",
     "/offres/filtres",
     "/offres/00000000-0000-4000-8000-000000000000",
     "/candidatures",
