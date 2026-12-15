@@ -14,6 +14,25 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          key: string;
+          updated_at: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          updated_at?: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          key?: string;
+          updated_at?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
       applications: {
         Row: {
           cover_letter: string | null;
@@ -120,6 +139,7 @@ export type Database = {
           created_by: string | null;
           description: string | null;
           id: string;
+          last_job_rejected_at: string | null;
           logo_path: string | null;
           name: string;
           rccm: string | null;
@@ -141,6 +161,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          last_job_rejected_at?: string | null;
           logo_path?: string | null;
           name: string;
           rccm?: string | null;
@@ -161,6 +182,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          last_job_rejected_at?: string | null;
           logo_path?: string | null;
           name?: string;
           rccm?: string | null;
@@ -543,14 +565,18 @@ export type Database = {
       };
       jobs: {
         Row: {
+          apply_email: string | null;
+          apply_mode: string | null;
           apply_url: string | null;
           category: string | null;
           city: string | null;
           company: string | null;
+          company_id: string | null;
           contact: string | null;
           contract_type: string | null;
           country: string;
           created_at: string;
+          created_by: string | null;
           currency: string;
           demo_only: boolean;
           description: string | null;
@@ -562,29 +588,41 @@ export type Database = {
           fingerprint: string | null;
           id: string;
           is_suspicious: boolean;
+          missions: string | null;
           owner_hidden_at: string | null;
           owner_id: string | null;
           published_at: string | null;
+          questions: NonNullable<Json>;
+          rejection_reason: string | null;
+          requirements: string | null;
           salary_max: number | null;
           salary_min: number | null;
           scam_signals: string[];
           search: unknown;
           skills: string[];
           source_id: string;
+          status: string;
+          submitted_at: string | null;
           title: string;
           trust_score: number;
           updated_at: string;
+          views_count: number;
+          work_mode: string | null;
         };
         ComputedFields: never;
         Insert: {
+          apply_email?: string | null;
+          apply_mode?: string | null;
           apply_url?: string | null;
           category?: string | null;
           city?: string | null;
           company?: string | null;
+          company_id?: string | null;
           contact?: string | null;
           contract_type?: string | null;
           country?: string;
           created_at?: string;
+          created_by?: string | null;
           currency?: string;
           demo_only?: boolean;
           description?: string | null;
@@ -596,28 +634,40 @@ export type Database = {
           fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
+          missions?: string | null;
           owner_hidden_at?: string | null;
           owner_id?: string | null;
           published_at?: string | null;
+          questions?: NonNullable<Json>;
+          rejection_reason?: string | null;
+          requirements?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
           scam_signals?: string[];
           search?: never;
           skills?: string[];
           source_id: string;
+          status?: string;
+          submitted_at?: string | null;
           title: string;
           trust_score?: number;
           updated_at?: string;
+          views_count?: number;
+          work_mode?: string | null;
         };
         Update: {
+          apply_email?: string | null;
+          apply_mode?: string | null;
           apply_url?: string | null;
           category?: string | null;
           city?: string | null;
           company?: string | null;
+          company_id?: string | null;
           contact?: string | null;
           contract_type?: string | null;
           country?: string;
           created_at?: string;
+          created_by?: string | null;
           currency?: string;
           demo_only?: boolean;
           description?: string | null;
@@ -629,20 +679,35 @@ export type Database = {
           fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
+          missions?: string | null;
           owner_hidden_at?: string | null;
           owner_id?: string | null;
           published_at?: string | null;
+          questions?: NonNullable<Json>;
+          rejection_reason?: string | null;
+          requirements?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
           scam_signals?: string[];
           search?: never;
           skills?: string[];
           source_id?: string;
+          status?: string;
+          submitted_at?: string | null;
           title?: string;
           trust_score?: number;
           updated_at?: string;
+          views_count?: number;
+          work_mode?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "jobs_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "jobs_source_id_fkey";
             columns: ["source_id"];
@@ -1174,6 +1239,10 @@ export type Database = {
         Args: { p_company_id: string; p_reason?: string; p_status: string };
         Returns: undefined;
       };
+      admin_set_job_status: {
+        Args: { p_job_id: string; p_reason?: string; p_status: string };
+        Returns: undefined;
+      };
       admin_users: {
         Args: { p_limit?: number; p_search?: string };
         Returns: {
@@ -1221,6 +1290,11 @@ export type Database = {
           similarity: number;
         }[];
       };
+      record_job_view: { Args: { p_job_id: string }; Returns: undefined };
+      recruiter_job_action: {
+        Args: { p_action: string; p_days?: number; p_job_id: string };
+        Returns: undefined;
+      };
       register_company: {
         Args: {
           p_city: string;
@@ -1248,6 +1322,7 @@ export type Database = {
           provider_ref: string;
         }[];
       };
+      submit_job: { Args: { p_job_id: string }; Returns: string };
       use_quota: {
         Args: { p_dry_run?: boolean; p_kind: string };
         Returns: Json;

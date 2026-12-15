@@ -5,7 +5,10 @@ import { CompanyLogo } from "@/components/features/recruiters/CompanyLogo";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
+import Link from "next/link";
+import { listPublicCompanyJobs } from "@/lib/recruiters/jobs";
 import { getPublicCompany } from "@/lib/recruiters/queries";
+import { createClient } from "@/lib/supabase/server";
 import { COMPANY_SIZES } from "@/lib/recruiters/schema";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,12 +26,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : { title: "Entreprise introuvable" };
 }
 
-/** M4 · Public page of a verified company. Its open offers arrive with M5. */
+/** M4/M5 · Public page of a verified company and its open offers. */
 export default async function CompanyPublicPage({ params }: Props) {
   const { slug } = await params;
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) notFound();
   const company = await getPublicCompany(slug);
   if (!company) notFound();
+  const db = await createClient();
+  const jobs = db ? await listPublicCompanyJobs(db, company.id) : [];
   const size = COMPANY_SIZES.find((s) => s.value === company.size)?.label;
   let host: string | null = null;
   try {
@@ -112,21 +117,40 @@ export default async function CompanyPublicPage({ params }: Props) {
           >
             Offres ouvertes
           </h2>
-          <EmptyState
-            title="Pas encore d’offre ouverte"
-            action={
-              <ButtonLink
-                href="/inscription"
-                variant="secondary"
-                size="compact"
-              >
-                Recevoir les offres
-              </ButtonLink>
-            }
-          >
-            Crée ton compte JobRadar : Radar te prévient dès qu’une offre te
-            correspond.
-          </EmptyState>
+          {jobs.length ? (
+            <ul className="flex flex-col gap-3">
+              {jobs.map((job) => (
+                <li key={job.id}>
+                  <Link href={`/offres/${job.id}`} className="block">
+                    <Card className="flex flex-col gap-1 p-4 transition-shadow hover:shadow-md">
+                      <p className="font-bold text-navy">{job.title}</p>
+                      <p className="text-sm text-muted">
+                        {[job.contractType, job.city]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </Card>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title="Pas encore d’offre ouverte"
+              action={
+                <ButtonLink
+                  href="/inscription"
+                  variant="secondary"
+                  size="compact"
+                >
+                  Recevoir les offres
+                </ButtonLink>
+              }
+            >
+              Crée ton compte JobRadar : Radar te prévient dès qu’une offre te
+              correspond.
+            </EmptyState>
+          )}
         </section>
       </div>
     </div>

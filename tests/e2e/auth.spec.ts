@@ -18,6 +18,11 @@ test.describe("Authentification", () => {
     "/radar",
     "/candidatures/entretien",
     "/admin",
+    "/admin/entreprises",
+    "/recrutement",
+    "/recrutement/entreprise",
+    "/recrutement/offres",
+    "/recrutement/offres/nouvelle",
   ]) {
     test(`${path} exige d’être connecté`, async ({ page }) => {
       await page.goto(path);

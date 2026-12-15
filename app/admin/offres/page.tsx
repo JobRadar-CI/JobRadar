@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ManualJobForm } from "@/components/features/admin/ManualJobForm";
+import { RecruiterJobQueue } from "@/components/features/admin/RecruiterJobQueue";
 import { Card } from "@/components/ui/Card";
 import { hideJobAction, markJobSafeAction } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/guard";
@@ -13,6 +14,15 @@ const DONE: Record<string, string> = {
   creee: "Offre publiée.",
   "creee-suspecte":
     "Offre enregistrée, mais elle ressemble à une arnaque : elle reste marquée « suspecte » tant que tu ne la valides pas ci-dessous.",
+  publiee: "Offre de recruteur publiée.",
+  refusee: "Offre de recruteur refusée. Le recruteur voit le motif.",
+  motif: "Indique un motif pour refuser une offre.",
+  "non-verifiee": "Vérifie d’abord l’entreprise de cette offre.",
+  frais:
+    "Cette offre demande des frais aux candidats : elle ne peut pas être publiée.",
+  "auto-on": "Publication directe activée pour les entreprises vérifiées.",
+  "auto-off":
+    "Publication directe désactivée : toutes les offres passent par la validation.",
   "0": "L’action n’a pas marché. Réessaie.",
 };
 
@@ -43,6 +53,8 @@ export default async function AdminOffers({
           {DONE[ok]}
         </p>
       ) : null}
+
+      <RecruiterJobQueue db={s.db} />
 
       <Card>
         <h2 className="mb-1 font-display text-xl font-bold text-navy">

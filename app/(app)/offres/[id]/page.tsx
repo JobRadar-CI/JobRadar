@@ -29,7 +29,8 @@ import { applicationIdForJob } from "@/lib/applications/queries";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { RadarMark } from "@/components/ui/Logo";
-import { findVerifiedCompany } from "@/lib/recruiters/queries";
+import { WORK_MODES } from "@/lib/recruiters/jobs-schema";
+import { findVerifiedCompany, recordJobView } from "@/lib/recruiters/queries";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { hasSalary, publishedLabel, salaryLabel } from "@/lib/jobs/display";
 import { getOffer, type OfferDetail } from "@/lib/matching/queries";
@@ -85,7 +86,7 @@ export default async function OfferPage({
       searchParams,
       job.isExternal || job.isSuspicious
         ? Promise.resolve(null)
-        : findVerifiedCompany(job.company),
+        : findVerifiedCompany(job.company, job.companyId),
     ]);
 
   const where = [
@@ -98,6 +99,8 @@ export default async function OfferPage({
   ]
     .filter(Boolean)
     .join(" · ");
+  // M5: one more view for the company (ignored for its own members).
+  if (job.companyId && job.status === "published") await recordJobView(job.id);
   const description = job.description ?? "";
   const long = description.length > PREVIEW_CHARS;
   const published = publishedLabel(job.publishedAt);
@@ -141,6 +144,9 @@ export default async function OfferPage({
             </Chip>
           ) : null}
           {job.contractType ? <Chip>{job.contractType}</Chip> : null}
+          {job.workMode && job.workMode !== "on_site" ? (
+            <Chip>{WORK_MODES[job.workMode as keyof typeof WORK_MODES]}</Chip>
+          ) : null}
           {hasSalary(job.salaryMin, job.salaryMax) ? (
             <Chip>{salaryLabel(job.salaryMin, job.salaryMax)}</Chip>
           ) : null}
@@ -270,6 +276,34 @@ export default async function OfferPage({
                 ))}
               </div>
             ) : null}
+          </Card>
+        ) : null}
+
+        {job.missions ? (
+          <Card className="border border-line">
+            <h2 className="mb-2 font-bold text-navy">Missions</h2>
+            <p className="whitespace-pre-line text-muted">{job.missions}</p>
+          </Card>
+        ) : null}
+        {job.requirements ? (
+          <Card className="border border-line">
+            <h2 className="mb-2 font-bold text-navy">Profil recherché</h2>
+            <p className="whitespace-pre-line text-muted">{job.requirements}</p>
+          </Card>
+        ) : null}
+        {job.applyMode === "email" && job.applyEmail ? (
+          <Card className="border border-line">
+            <h2 className="mb-1 font-bold text-navy">Comment postuler</h2>
+            <p className="text-navy">
+              Par e-mail à{" "}
+              <a
+                href={`mailto:${job.applyEmail}`}
+                className="font-semibold break-all text-blue underline"
+              >
+                {job.applyEmail}
+              </a>
+              . Prépare d’abord ton CV adapté et ta lettre ci-dessous.
+            </p>
           </Card>
         ) : null}
 

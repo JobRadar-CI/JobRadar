@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(120);
+select plan(143);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -337,7 +337,8 @@ select is((select role from public.profiles where user_id = 'aaaaaaaa-aaaa-4aaa-
   'recruiter', 'registering sets the recruiter role on the server');
 
 set local role anon;
-select is_empty($$ select 1 from public.companies $$, 'visitors see no company before verification');
+select is_empty($$ select 1 from public.companies where slug in ('ebene-distribution', 'ebene-distribution-2') $$,
+  'visitors see no company before verification');
 
 reset role;
 set local role authenticated;
@@ -349,7 +350,8 @@ select throws_ok($$ select public.admin_set_company_status((select id from publi
 
 reset role;
 set local role anon;
-select is((select count(*)::int from public.companies), 1, 'visitors see verified companies only');
+select is((select count(*)::int from public.companies where slug in ('ebene-distribution', 'ebene-distribution-2')), 1,
+  'visitors see verified companies only');
 
 reset role;
 select set_config('test.invite', (select token from public.company_invitations where email = 'awa@test.local'), true);
@@ -382,10 +384,102 @@ delete from public.company_members where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbb
 select is_empty($$ select 1 from public.companies where slug = 'ebene-distribution-2' $$,
   'a company left without members is deleted');
 
+-- ── M5 · Recruiter offers: drafts stay inside the company, fees are blocked ──
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'esther@test.local', '{"full_name":"Esther"}'),
+  ('ffffffff-ffff-4fff-8fff-ffffffffffff', 'fabrice@test.local', '{"full_name":"Fabrice"}');
+update public.profiles set role = 'recruiter'
+  where user_id in ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'ffffffff-ffff-4fff-8fff-ffffffffffff');
+insert into public.companies (id, name, slug, status) values
+  ('e0000000-0000-4000-8000-000000000001', 'Société Verte', 'societe-verte', 'verified'),
+  ('f0000000-0000-4000-8000-000000000001', 'Société Neuve', 'societe-neuve', 'pending');
+insert into public.company_members (company_id, user_id, role) values
+  ('e0000000-0000-4000-8000-000000000001', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'owner'),
+  ('f0000000-0000-4000-8000-000000000001', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'owner');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select lives_ok($$ insert into public.jobs (id, source_id, external_id, title, company_id, description, status, trust_score)
+  values ('e1000000-0000-4000-8000-000000000001',
+          (select id from public.job_sources where kind = 'recruiter'), 'x', 'Magasinier',
+          'e0000000-0000-4000-8000-000000000001',
+          'Frais de dossier de 5 000 FCFA à payer avant l''entretien. Poste de magasinier à Yopougon.',
+          'published', 100) $$,
+  'a recruiter creates an offer for her company');
+select is((select status || '/' || trust_score || '/' || company from public.jobs where id = 'e1000000-0000-4000-8000-000000000001'),
+  'draft/50/Société Verte', 'a new offer is always a draft, whatever the client sends');
+select throws_ok($$ update public.jobs set status = 'published' where id = 'e1000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'a recruiter cannot publish by hand');
+select throws_ok($$ select public.submit_job('e1000000-0000-4000-8000-000000000001') $$,
+  'P0001', 'job_fees', 'an offer asking candidates for fees cannot be submitted');
+update public.jobs set description = 'Poste de magasinier à Yopougon : réception, rangement et inventaire du stock, en équipe.'
+  where id = 'e1000000-0000-4000-8000-000000000001';
+select is(public.submit_job('e1000000-0000-4000-8000-000000000001'), 'published',
+  'a verified company publishes directly');
+
+select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated"}', true);
+select lives_ok($$ insert into public.jobs (id, source_id, external_id, title, company_id, description)
+  values ('f1000000-0000-4000-8000-000000000001',
+          (select id from public.job_sources where kind = 'recruiter'), 'x', 'Comptable',
+          'f0000000-0000-4000-8000-000000000001',
+          'Comptable confirmé pour la tenue des comptes, les déclarations fiscales et le reporting mensuel.') $$,
+  'another recruiter creates an offer');
+select is(public.submit_job('f1000000-0000-4000-8000-000000000001'), 'submitted',
+  'a company in verification waits for an admin');
+select throws_ok($$ select public.submit_job('e1000000-0000-4000-8000-000000000001') $$,
+  '42501', null, 'nobody submits another company''s offer');
+update public.jobs set title = 'Piraté' where id = 'e1000000-0000-4000-8000-000000000001';
+select throws_ok($$ select public.admin_set_job_status('f1000000-0000-4000-8000-000000000001', 'published') $$,
+  '42501', null, 'a recruiter cannot moderate offers');
+
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select is((select title from public.jobs where id = 'e1000000-0000-4000-8000-000000000001'), 'Magasinier',
+  'another recruiter cannot edit the offer');
+select is_empty($$ select 1 from public.jobs where id = 'f1000000-0000-4000-8000-000000000001' $$,
+  'a recruiter cannot see another company''s unpublished offer');
+
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select isnt_empty($$ select 1 from public.jobs where id = 'e1000000-0000-4000-8000-000000000001' $$,
+  'candidates see a published company offer');
+select is_empty($$ select 1 from public.jobs where id = 'f1000000-0000-4000-8000-000000000001' $$,
+  'candidates do not see an offer waiting for moderation');
+select lives_ok($$ select public.record_job_view('e1000000-0000-4000-8000-000000000001') $$,
+  'a candidate''s view is counted');
+
+reset role;
+set local role anon;
+select is((select count(*)::int from public.jobs where company_id is not null), 1,
+  'visitors see published company offers only');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select throws_ok($$ select public.admin_set_job_status('f1000000-0000-4000-8000-000000000001', 'published') $$,
+  'P0001', 'company_not_verified', 'an offer of an unverified company cannot be published');
+select lives_ok($$ select public.admin_set_job_status('f1000000-0000-4000-8000-000000000001', 'rejected', 'Entreprise à vérifier') $$,
+  'an admin rejects an offer with a reason');
+
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select is((select views_count from public.jobs where id = 'e1000000-0000-4000-8000-000000000001'), 1,
+  'the recruiter sees the views of her offer');
+select lives_ok($$ select public.recruiter_job_action('e1000000-0000-4000-8000-000000000001', 'close') $$,
+  'a recruiter closes her offer');
+delete from public.jobs where id = 'e1000000-0000-4000-8000-000000000001';
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is_empty($$ select 1 from public.jobs where id = 'e1000000-0000-4000-8000-000000000001' $$,
+  'a closed offer leaves the catalogue');
+reset role;
+select is((select status from public.jobs where id = 'e1000000-0000-4000-8000-000000000001'), 'closed',
+  'a closed offer cannot be deleted (its history stays)');
+select is((select rejection_reason from public.jobs where id = 'f1000000-0000-4000-8000-000000000001'), 'Entreprise à vérifier',
+  'the rejection reason is kept for the recruiter');
+
 -- ── Anonymous ──
 reset role;
 set local role anon;
-select throws_ok($$ select 1 from public.jobs $$, '42501', null, 'anonymous visitors cannot read jobs');
+select throws_ok($$ select description from public.jobs $$, '42501', null, 'anonymous visitors cannot read offer details');
+select is_empty($$ select 1 from public.jobs where company_id is null $$, 'anonymous visitors cannot list the catalogue');
 select is((select count(*)::int from public.plans), 3, 'anonymous visitors can read the price list');
 select is((select count(*)::int from public.cv_templates where tier = 'free'), 6, 'anonymous visitors see the 6 free templates on the pricing page');
 reset role;
