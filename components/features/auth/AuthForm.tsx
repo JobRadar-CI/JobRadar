@@ -55,8 +55,11 @@ export function AuthForm({
   phoneEnabled,
   next,
   initialError,
+  audience = "candidate",
 }: {
   mode: "signup" | "login";
+  /** Recruiters (M4) accept the terms; they have no CV for Radar to analyse. */
+  audience?: "candidate" | "recruiter";
   phoneEnabled: boolean;
   next: string;
   initialError?: string;
@@ -82,6 +85,7 @@ export function AuthForm({
   const sent = state.status === "sent" ? state : null;
   const remaining = useCountdown(sent?.sentAt ?? null);
   const signup = mode === "signup";
+  const recruiter = audience === "recruiter";
   const fieldError = (field: string) =>
     state.status === "error" && state.field === field
       ? state.message
@@ -104,7 +108,7 @@ export function AuthForm({
 
   return (
     <div className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-6">
-      {signup ? <Stepper total={4} current={1} /> : null}
+      {signup && !recruiter ? <Stepper total={4} current={1} /> : null}
       <div>
         <h2 className="font-display text-[26px] leading-tight font-extrabold text-navy">
           {title}
@@ -158,6 +162,7 @@ export function AuthForm({
         noValidate
       >
         <input type="hidden" name="mode" value={mode} />
+        <input type="hidden" name="audience" value={audience} />
         <input type="hidden" name="channel" value={channel} />
         <input type="hidden" name="next" value={next} />
         {sent ? (
@@ -235,8 +240,9 @@ export function AuthForm({
                   className="mt-0.5 size-5 shrink-0 accent-navy"
                 />
                 <span>
-                  J’accepte que Radar analyse mon CV pour me proposer des
-                  offres.{" "}
+                  {recruiter
+                    ? "J’accepte les conditions d’utilisation de l’espace recruteur."
+                    : "J’accepte que Radar analyse mon CV pour me proposer des offres."}{" "}
                   <Link
                     href="/confidentialite"
                     className="underline underline-offset-2"

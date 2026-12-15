@@ -814,3 +814,57 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-entretien-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
+## 15 décembre 2026 · M4 · Espace recruteur, partie publique et compte (branche `feat/m4-recruteurs`)
+
+**Fait**
+- Page publique `/recruteurs` (remplace « Bientôt ») :
+  - accroche « Recrutez les bons profils, déjà préparés », 3 avantages, 3 étapes, tarifs, FAQ ;
+  - bouton « Publier une offre » vers l'inscription et « J'ai déjà un compte ».
+- Inscription recruteur `/recruteurs/inscription` :
+  - déconnecté : le même lien de connexion par e-mail que les candidats, sans la case « analyse de mon CV » (remplacée par l'acceptation des conditions) ni la barre d'étapes candidat ;
+  - connecté : formulaire « Toi » (nom, téléphone, fonction) puis « L'entreprise » (raison sociale, secteur, taille, ville, site web, RCCM facultatif) ;
+  - l'entreprise est créée « En vérification » par la fonction serveur `register_company`. C'est elle seule qui passe le compte en rôle `recruiter`, jamais le navigateur.
+- Espace `/recrutement` avec sa propre mise en page : barre du bas sur téléphone, rail latéral sur ordinateur, sans la barre candidat. 5 onglets :
+  - Tableau de bord : statut de vérification et « Pour bien démarrer » ;
+  - Offres et Candidats : états vides en attendant M5 ;
+  - Entreprise : présentation, logo, équipe, invitations ;
+  - Compte : nom, téléphone, déconnexion, suppression.
+- Un candidat qui ouvre `/recrutement` reçoit une 404. Un recruteur qui ouvre l'espace candidat ou l'onboarding est renvoyé vers `/recrutement`.
+- Logo : bucket public `logos` (1 Mo, PNG/JPEG/WebP). Le type est lu dans les octets du fichier. Seuls les membres de l'entreprise peuvent écrire.
+- Équipe :
+  - le responsable invite un collègue par e-mail. Tant que les e-mails sont simulés, le lien d'invitation (14 jours) s'affiche pour être envoyé à la main ;
+  - le collègue crée son compte avec cette adresse et rejoint l'entreprise comme « Membre » ;
+  - le responsable peut retirer un membre ou annuler une invitation.
+- Page publique `/entreprises/[slug]` pour les entreprises vérifiées : badge « Entreprise vérifiée », secteur, ville, taille, site, présentation, avantages. « Offres ouvertes » est vide jusqu'à M5.
+- Fiche d'offre : si le nom de l'entreprise de l'offre correspond exactement à une entreprise vérifiée, la pastille « Entreprise vérifiée » mène à sa page (lien provisoire par le nom jusqu'à `jobs.company_id` en M5).
+- Admin : nouvel onglet « Entreprises » (`/admin/entreprises`). La file « À vérifier » permet de vérifier, refuser (motif obligatoire, visible par le recruteur) ou remettre en vérification. Chaque décision est écrite dans le journal d'audit.
+- Migrations sur **jobradar-dev uniquement** :
+  - `20261230000000_m4_recruiters.sql` : tables `companies`, `company_members` et `company_invitations` avec RLS, fonctions `register_company`, `accept_company_invitation` et `admin_set_company_status`, bucket `logos` ;
+  - `20261230000100_m4_company_ownership.sql` : quand le responsable part, le plus ancien membre le devient. Une entreprise sans membre est supprimée. Un membre retiré redevient un compte simple.
+- Tests RLS : 24 nouveaux, 120 au total, tous verts sur la base de test. Ils vérifient notamment :
+  - un recruteur ne voit pas l'entreprise d'un autre ;
+  - il ne peut ni valider sa propre entreprise ni modifier celle d'un autre ;
+  - un visiteur ne voit que les entreprises vérifiées ;
+  - une invitation ne marche que pour son adresse e-mail ;
+  - renommer une entreprise vérifiée la remet en vérification.
+- Tests : 6 tests unitaires (formulaire, site web, type d'image) ; 6 tests e2e (page publique, conditions, 404, accès protégé). 304 unitaires et 66 e2e verts.
+- Vérifié sur la base de test, à 375 px et sur ordinateur :
+  - inscription recruteur, puis statut « En vérification » ;
+  - présentation enregistrée ;
+  - invitation créée puis acceptée par un second compte ;
+  - un compte candidat reçoit une 404 sur `/recrutement` et un message clair sur l'inscription recruteur ;
+  - page publique de l'entreprise une fois vérifiée.
+
+**Décisions**
+- **Un compte = un rôle** au MVP. Un compte candidat qui a déjà un CV ou une candidature ne peut pas devenir recruteur : il faut une autre adresse e-mail. Un compte tout neuf peut le devenir.
+- Un recruteur appartient à une seule entreprise au MVP.
+- Tant que l'entreprise est en vérification, le recruteur peut tout préparer. La règle « pas de publication avant vérification » sera appliquée par M5, qui crée les offres.
+- Renommer une entreprise vérifiée, ou changer son RCCM, la remet en vérification. Seul un admin change le statut.
+- Les membres ne voient pas le nom de leurs collègues (la RLS des profils l'interdit) : ils s'affichent « Collègue » avec leur fonction.
+- Les maquettes m04-recruteurs-public et m04-inscription-entreprise sont **introuvables** (ni dans le dépôt ni sur le Bureau, les Documents ou les Téléchargements). Les écrans suivent le design system existant.
+
+**Questions**
+- Tarifs recruteurs : la page dit « Créer ton compte est gratuit, les tarifs de publication seront annoncés avant l'ouverture ». Faut-il afficher « Gratuit pendant le lancement » ? C'est au responsable de décider.
+- Compte de démonstration recruteur : le compte démo actuel est un candidat (un compte = un rôle). Faut-il un second compte démo « recruteur » rempli ? Proposition : oui, avec M5, quand il y aura des offres et des candidats à montrer.
+- Délai de vérification annoncé : « en général sous 2 jours ouvrés ». À confirmer.

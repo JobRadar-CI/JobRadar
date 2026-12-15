@@ -112,6 +112,157 @@ export type Database = {
         };
         Relationships: [];
       };
+      companies: {
+        Row: {
+          benefits: string | null;
+          city: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          logo_path: string | null;
+          name: string;
+          rccm: string | null;
+          rejection_reason: string | null;
+          sector: string | null;
+          size: string | null;
+          slug: string;
+          status: string;
+          updated_at: string;
+          verified_at: string | null;
+          verified_by: string | null;
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          benefits?: string | null;
+          city?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          logo_path?: string | null;
+          name: string;
+          rccm?: string | null;
+          rejection_reason?: string | null;
+          sector?: string | null;
+          size?: string | null;
+          slug: string;
+          status?: string;
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+          website?: string | null;
+        };
+        Update: {
+          benefits?: string | null;
+          city?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          logo_path?: string | null;
+          name?: string;
+          rccm?: string | null;
+          rejection_reason?: string | null;
+          sector?: string | null;
+          size?: string | null;
+          slug?: string;
+          status?: string;
+          updated_at?: string;
+          verified_at?: string | null;
+          verified_by?: string | null;
+          website?: string | null;
+        };
+        Relationships: [];
+      };
+      company_invitations: {
+        Row: {
+          accepted_at: string | null;
+          company_id: string;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          invited_by: string | null;
+          role: string;
+          token: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          company_id: string;
+          created_at?: string;
+          email: string;
+          expires_at?: string;
+          id?: string;
+          invited_by?: string | null;
+          role?: string;
+          token?: string;
+          updated_at?: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          company_id?: string;
+          created_at?: string;
+          email?: string;
+          expires_at?: string;
+          id?: string;
+          invited_by?: string | null;
+          role?: string;
+          token?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "company_invitations_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      company_members: {
+        Row: {
+          company_id: string;
+          created_at: string;
+          id: string;
+          job_title: string | null;
+          role: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company_id: string;
+          created_at?: string;
+          id?: string;
+          job_title?: string | null;
+          role?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          company_id?: string;
+          created_at?: string;
+          id?: string;
+          job_title?: string | null;
+          role?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "company_members_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       conversations: {
         Row: {
           context: string;
@@ -1013,11 +1164,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_company_invitation: { Args: { p_token: string }; Returns: string };
       activate_payment: {
         Args: { p_check: Json; p_provider_ref: string };
         Returns: string;
       };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_set_company_status: {
+        Args: { p_company_id: string; p_reason?: string; p_status: string };
+        Returns: undefined;
+      };
       admin_users: {
         Args: { p_limit?: number; p_search?: string };
         Returns: {
@@ -1064,6 +1220,20 @@ export type Database = {
           job_id: string;
           similarity: number;
         }[];
+      };
+      register_company: {
+        Args: {
+          p_city: string;
+          p_full_name: string;
+          p_job_title: string;
+          p_name: string;
+          p_phone: string;
+          p_rccm: string;
+          p_sector: string;
+          p_size: string;
+          p_website: string;
+        };
+        Returns: string;
       };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };

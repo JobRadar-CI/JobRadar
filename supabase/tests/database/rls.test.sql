@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(96);
+select plan(120);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -293,6 +293,94 @@ select lives_ok($$ insert into public.saved_filters (name, filters) values ('Six
   'a pass allows more filters');
 reset role;
 delete from public.subscriptions where user_id = '11111111-1111-4111-8111-111111111111' and plan = 'week' and starts_at > now() - interval '2 hours';
+
+-- ── M4 · Companies: recruiters see only their own; verification by admins only ──
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'bintou@test.local', '{"full_name":"Bintou"}'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'moussa@test.local', '{"full_name":"Moussa"}'),
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'admin@test.local', '{"full_name":"Admin"}'),
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'awa@test.local', '{"full_name":"Awa"}');
+update public.profiles set role = 'admin' where user_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select throws_ok($$ select public.register_company('Ma boîte', null, null, null, null, null, null, null, null) $$,
+  'P0001', 'candidate_account', 'a candidate with a CV cannot become a recruiter');
+
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select is(public.register_company('Ébène Distribution', 'Commerce', '11-50', 'Abidjan', 'https://ebene.example', null, 'Bintou Traoré', '+2250708123456', 'DRH'),
+  'ebene-distribution', 'a new account registers its company');
+select is((select status from public.companies where slug = 'ebene-distribution'), 'pending',
+  'a new company waits for verification');
+select throws_ok($$ update public.companies set status = 'verified' where slug = 'ebene-distribution' $$,
+  '42501', null, 'a recruiter cannot verify her own company');
+select lives_ok($$ update public.companies set description = 'Distribution de produits frais.' where slug = 'ebene-distribution' $$,
+  'the owner can edit her company');
+select throws_ok($$ select public.admin_set_company_status((select id from public.companies where slug = 'ebene-distribution'), 'verified') $$,
+  '42501', null, 'only admins decide on a company');
+select lives_ok($$ insert into public.company_invitations (company_id, email, invited_by)
+  values ((select id from public.companies where slug = 'ebene-distribution'), 'awa@test.local', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') $$,
+  'the owner can invite a colleague');
+
+select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","role":"authenticated"}', true);
+select is(public.register_company('Ebene distribution', null, null, null, null, null, null, null, null),
+  'ebene-distribution-2', 'two companies never share a slug');
+select is_empty($$ select 1 from public.companies where slug = 'ebene-distribution' $$,
+  'a recruiter cannot see another company still in verification');
+select is_empty($$ select 1 from public.company_invitations $$, 'nor its invitations');
+update public.companies set description = 'Piraté' where slug = 'ebene-distribution';
+reset role;
+select is((select description from public.companies where slug = 'ebene-distribution'),
+  'Distribution de produits frais.', 'nobody else can edit a company');
+select is((select role from public.profiles where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  'recruiter', 'registering sets the recruiter role on the server');
+
+set local role anon;
+select is_empty($$ select 1 from public.companies $$, 'visitors see no company before verification');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select lives_ok($$ select public.admin_set_company_status((select id from public.companies where slug = 'ebene-distribution'), 'verified') $$,
+  'an admin verifies a company');
+select throws_ok($$ select public.admin_set_company_status((select id from public.companies where slug = 'ebene-distribution-2'), 'rejected', '') $$,
+  '22023', null, 'a rejection needs a reason');
+
+reset role;
+set local role anon;
+select is((select count(*)::int from public.companies), 1, 'visitors see verified companies only');
+
+reset role;
+select set_config('test.invite', (select token from public.company_invitations where email = 'awa@test.local'), true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select throws_ok($$ select public.accept_company_invitation(current_setting('test.invite')) $$,
+  'P0001', 'invalid_invitation', 'an invitation only works for its e-mail address');
+select set_config('request.jwt.claims', '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated"}', true);
+select is(public.accept_company_invitation(current_setting('test.invite')),
+  (select id from public.companies where slug = 'ebene-distribution'), 'the invited colleague joins the company');
+select is((select count(*)::int from public.company_members), 2, 'members see their team');
+
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+update public.companies set name = 'Ébène Distribution SA' where slug = 'ebene-distribution';
+select is((select status from public.companies where slug = 'ebene-distribution'), 'pending',
+  'renaming a verified company sends it back to verification');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated"}', true);
+delete from public.company_members where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+reset role;
+select is((select count(*)::int from public.company_members where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 1,
+  'a member cannot remove the owner');
+delete from public.company_members where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+select is((select role from public.company_members where user_id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'), 'owner',
+  'when the owner leaves, the next member becomes owner');
+select is((select role from public.profiles where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 'candidate',
+  'a removed member loses the recruiter role');
+delete from public.company_members where user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+select is_empty($$ select 1 from public.companies where slug = 'ebene-distribution-2' $$,
+  'a company left without members is deleted');
 
 -- ── Anonymous ──
 reset role;

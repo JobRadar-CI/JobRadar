@@ -1,12 +1,17 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { DemoBanner } from "@/components/features/demo/DemoBanner";
 import { OfflineSync } from "@/components/features/pwa/OfflineSync";
 import { InstallInvite } from "@/components/features/pwa/InstallInvite";
 import { Fab } from "@/components/ui/Fab";
 import { TabBar } from "@/components/ui/TabBar";
+import { getAccount } from "@/lib/recruiters/queries";
 
 /** Signed-in area: bottom tab bar on phones, side rail on large screens. */
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  // One account = one role (M4): recruiters have their own space.
+  const account = await getAccount();
+  if (account?.role === "recruiter") redirect("/recrutement");
   return (
     <div className="min-h-dvh lg:pl-60">
       <OfflineSync />
