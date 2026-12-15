@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(78);
+select plan(87);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -201,6 +201,45 @@ update public.applications set status = 'sent', sent_at = now();
 select ok(
   (select status_changed_at > now() - interval '1 minute' from public.applications limit 1),
   'changing the status of an application records when it changed');
+
+-- ── External offers: private to their author ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select lives_ok($$
+  insert into public.jobs (id, source_id, external_id, title, owner_id, contact, expires_at, embedding)
+  values ('77777777-7777-4777-8777-777777777777',
+    (select id from public.job_sources where kind = 'user_shared' and name = 'Offres ajoutées par les utilisateurs'),
+    'ext-1', 'Comptable (offre vue sur Facebook)', '11111111-1111-4111-8111-111111111111', 'rh@exemple.ci',
+    now() + interval '30 days', array_fill(0.03125::real, array[1024])::extensions.vector)
+$$, 'a user can add a private external offer');
+select ok(exists (select 1 from public.jobs where id = '77777777-7777-4777-8777-777777777777'), 'the author sees her external offer');
+select throws_ok($$
+  insert into public.jobs (source_id, external_id, title, owner_id)
+  values ((select id from public.job_sources where kind = 'user_shared' and name = 'Offres ajoutées par les utilisateurs'),
+    'ext-2', 'Offre au nom d''un autre', '22222222-2222-4222-8222-222222222222')
+$$, '42501', null, 'a user cannot add an offer in someone else''s name');
+select throws_ok($$
+  insert into public.jobs (source_id, external_id, title)
+  values ('33333333-3333-4333-8333-333333333333', 'ext-3', 'Offre dans le catalogue')
+$$, '42501', null, 'a user cannot add an offer to the public catalogue');
+select is(
+  (select count(*)::int from public.match_jobs('11111111-1111-4111-8111-111111111111', 50, array['77777777-7777-4777-8777-777777777777']::uuid[])),
+  1, 'the author gets a score on her external offer');
+select is(((public.use_quota('external_offers', true)) ->> 'limit')::int, 10, 'the free plan allows 10 external offers a month');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is_empty($$ select 1 from public.jobs where id = '77777777-7777-4777-8777-777777777777' $$, 'nobody else can read an external offer');
+update public.jobs set title = 'Piraté' where id = '77777777-7777-4777-8777-777777777777';
+delete from public.jobs where id = '77777777-7777-4777-8777-777777777777';
+reset role;
+select is((select title from public.jobs where id = '77777777-7777-4777-8777-777777777777'),
+  'Comptable (offre vue sur Facebook)', 'nobody else can change or delete an external offer');
+select is(
+  (select count(*)::int from public.match_jobs('11111111-1111-4111-8111-111111111111', 200, null) m
+   where m.job_id = '77777777-7777-4777-8777-777777777777'),
+  0, 'an external offer is never recommended in the catalogue');
 
 -- ── Applicant counts ("Candidat précoce"): numbers only ──
 reset role;

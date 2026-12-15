@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
 import { JobCard } from "@/components/features/jobs/JobCard";
+import { OffersTabs } from "@/components/features/jobs/OffersTabs";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
@@ -83,6 +84,7 @@ export default async function OffersPage({
       ) : null}
       <div className="sticky top-[env(safe-area-inset-top)] z-10 flex flex-col gap-3 border-b border-line bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
         <h1 className="sr-only">Offres d’emploi</h1>
+        <OffersTabs current="catalogue" />
         <form action="/offres" role="search" className="relative">
           {Object.entries(params).map(([k, v]) =>
             k !== "q" && v ? (

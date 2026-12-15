@@ -221,6 +221,7 @@ export async function getOffers(
   let query = supabase
     .from("jobs")
     .select(JOB_CARD_FIELDS, { count: "exact" })
+    .is("owner_id", null)
     .gt("expires_at", new Date().toISOString());
   const q = filters.q?.trim().slice(0, 100);
   if (q)
@@ -343,6 +344,10 @@ export type OfferDetail = JobCard & {
   trustScore: number;
   scamSignals: string[];
   expiresAt: string | null;
+  /** External offer added by the user (private to them). */
+  isExternal: boolean;
+  contact: string | null;
+  hidden: boolean;
 };
 
 export async function getOffer(id: string): Promise<OfferDetail | null> {
@@ -352,7 +357,7 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
   const { data: job } = await supabase
     .from("jobs")
     .select(
-      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals`,
+      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals, owner_id, contact, owner_hidden_at`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -399,5 +404,65 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     trustScore: job.trust_score,
     scamSignals: job.scam_signals,
     expiresAt: job.expires_at,
+    isExternal: job.owner_id !== null,
+    contact: job.contact,
+    hidden: job.owner_hidden_at !== null,
+  };
+}
+
+export type ExternalOffers = {
+  visible: JobCard[];
+  hidden: JobCard[];
+  /** False when the user has no CV yet: no score can be computed. */
+  personalised: boolean;
+};
+
+/** The user's own external offers (RLS: only theirs), newest first, with their score. */
+export async function getExternalOffers(): Promise<ExternalOffers | null> {
+  const s = await session();
+  if (!s) return null;
+  const { supabase, userId } = s;
+  const [{ data: rows }, { data: savedRows }] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select(`${JOB_CARD_FIELDS}, owner_hidden_at`)
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase.from("saved_jobs").select("job_id"),
+  ]);
+  const list = rows ?? [];
+  const savedIds = new Set((savedRows ?? []).map((r) => r.job_id));
+  const [inputs, sims] = await Promise.all([
+    loadMatchInputs(supabase, userId),
+    list.length
+      ? similarities(
+          supabase,
+          userId,
+          list.map((j) => j.id),
+        ).catch(() => new Map<string, number>())
+      : Promise.resolve(new Map<string, number>()),
+  ]);
+  const now = new Date();
+  const cards = list.map((job) => {
+    const sim = sims.get(job.id);
+    const result =
+      sim === undefined || job.is_suspicious
+        ? null
+        : scoreJob(inputs.profile, job, sim, now);
+    return {
+      card: toCard(
+        job,
+        result?.score ?? null,
+        result?.reasons ?? [],
+        savedIds.has(job.id),
+      ),
+      hidden: job.owner_hidden_at !== null,
+    };
+  });
+  return {
+    visible: cards.filter((c) => !c.hidden).map((c) => c.card),
+    hidden: cards.filter((c) => c.hidden).map((c) => c.card),
+    personalised: inputs.hasCv,
   };
 }

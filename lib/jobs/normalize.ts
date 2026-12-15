@@ -5,7 +5,7 @@ import type { ContractType } from "./types";
 export const MAX_AGE_DAYS = 45;
 const DAY = 86_400_000;
 
-const ABIDJAN_COMMUNES = [
+export const ABIDJAN_COMMUNES = [
   "Cocody",
   "Plateau",
   "Yopougon",
