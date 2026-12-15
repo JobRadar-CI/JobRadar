@@ -871,3 +871,46 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-m4-recruteurs-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
+## 15 décembre 2026 · M5 partie 1/2 · Offres des recruteurs (branche `feat/m5-recruteurs-offres`)
+
+M5 est découpé en deux PR, comme M3 :
+- partie 1 (celle-ci) : le recruteur crée, soumet et publie ses offres ; validation admin ; page entreprise avec offres ;
+- partie 2 : « Postuler via JobRadar », liste des candidats triés par score, fiche candidat, pipeline, messages, compte démo recruteur.
+
+**Fait**
+- Création d'offre en 4 étapes (`/recrutement/offres/nouvelle`) :
+  - Poste : intitulé, contrat, ville, lieu (sur place, hybride, télétravail) ;
+  - Détails : salaire en FCFA (« non précisé » possible mais déconseillé), description, missions, profil recherché, compétences avec suggestions ;
+  - Candidature : via JobRadar (recommandé), par e-mail ou par lien, jusqu'à 3 questions aux candidats, date limite (60 jours au plus) ;
+  - Aperçu « comme le verra le candidat ».
+- **Anti-arnaque** : une offre qui demande de l'argent aux candidats (frais de dossier, de formation, caution…) ne peut pas être publiée. Le contrôle est fait dans l'aperçu, puis à nouveau par la base de données (impossible de le contourner).
+- Cycle de vie : brouillon → en validation → publiée ou refusée (avec motif), puis clôturée.
+  - Une entreprise vérifiée sans refus dans les 90 derniers jours publie directement. Sinon l'offre passe en validation. L'admin peut couper la publication directe.
+  - Modifier une offre publiée d'une entreprise qui n'a plus droit à la publication directe la renvoie en validation. Modifier une offre refusée la remet en brouillon.
+- Liste des offres (`/recrutement/offres`) : statut, vues, date limite. Fiche d'une offre : chiffres, motif de refus, actions (publier, retirer de la validation, prolonger de 15 jours, clôturer, dupliquer, supprimer un brouillon).
+- Tableau de bord recruteur : offres en ligne, en validation, vues ; étape « Publier ta première offre ».
+- Admin `/admin/offres` : file « Offres de recruteurs à valider » (publier, ou refuser avec motif obligatoire) et interrupteur de publication directe. Une offre d'entreprise non vérifiée ne peut pas être publiée. Chaque décision va dans le journal d'audit.
+- Côté candidat :
+  - l'offre d'une entreprise apparaît dans le catalogue et le matching dès sa publication ;
+  - pastille « Entreprise vérifiée » liée par `company_id` (plus par le nom) ;
+  - missions, profil recherché et adresse e-mail de candidature affichés ;
+  - chaque ouverture par un candidat compte une vue (pas celles des membres de l'entreprise).
+- Page publique `/entreprises/[slug]` : liste des offres ouvertes.
+- Migration `20261231000000_m5_recruiter_offers.sql` sur **jobradar-dev uniquement** :
+  - nouvelles colonnes de `jobs` (entreprise, statut, motif de refus, mode de candidature, lieu, missions, profil, questions, vues…), source « Offres des recruteurs » ;
+  - table `app_settings` (réglage `recruiter_auto_publish`) ;
+  - fonctions `submit_job`, `recruiter_job_action`, `admin_set_job_status`, `record_job_view` ; `match_jobs` ne propose que les offres publiées ;
+  - un recruteur ne peut ni publier à la main, ni toucher aux offres d'une autre entreprise, ni voir leurs brouillons.
+- Tests RLS : 22 nouveaux, 143 au total, tous verts sur la base de test. Unitaires : 6 nouveaux (310 verts). E2E : routes recruteur protégées ajoutées (66 + 7 verts).
+- Vérifié sur la base de test (375 px et ordinateur) : offre avec frais bloquée dans l'aperçu et par le serveur ; offre corrigée publiée directement ; vue par un candidat avec badge et score ; page entreprise avec l'offre ; refus admin sans motif refusé, puis avec motif ; interrupteur de publication directe.
+
+**Décisions**
+- Publication directe activée par défaut pour les entreprises vérifiées sans refus récent (90 jours). Réglable par l'admin.
+- Une offre de recruteur dure 30 jours par défaut, 60 au plus ; prolongation de 15 jours.
+- Pour tester l'admin sur la base de test, un compte `admin-test@jobradar-dev.test` a été créé (base de test seulement).
+
+**Questions**
+- Les maquettes `m05-*` sont introuvables (`docs/maquettes/modules/` n'existe pas). Les écrans suivent le design system.
+- Délai annoncé pour la validation d'une offre : « en général sous 1 jour ouvré ». À confirmer.
+- Paiement côté recruteur : rien n'est facturé. Un éventuel paiement restera derrière un interrupteur, sur décision du responsable.

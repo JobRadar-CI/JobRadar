@@ -197,11 +197,21 @@ export async function getPublicCompany(slug: string): Promise<Company | null> {
  */
 export async function findVerifiedCompany(
   name: string | null,
+  companyId: string | null = null,
 ): Promise<{ slug: string; name: string } | null> {
-  const clean = name?.trim();
-  if (!clean || clean.length < 2) return null;
   const db = await createClient();
   if (!db) return null;
+  if (companyId) {
+    const { data } = await db
+      .from("companies")
+      .select("slug, name")
+      .eq("id", companyId)
+      .eq("status", "verified")
+      .maybeSingle();
+    return data;
+  }
+  const clean = name?.trim();
+  if (!clean || clean.length < 2) return null;
   const pattern = clean.replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data } = await db
     .from("companies")
@@ -211,4 +221,13 @@ export async function findVerifiedCompany(
     .limit(1)
     .maybeSingle();
   return data;
+}
+
+/** Counts a view of a published company offer (no-op for its own members). */
+export async function recordJobView(jobId: string) {
+  const db = await createClient();
+  if (!db) return;
+  const { error } = await db.rpc("record_job_view", { p_job_id: jobId });
+  if (error)
+    console.warn(`[jobs] view not recorded code=${error.code ?? "unknown"}`);
 }

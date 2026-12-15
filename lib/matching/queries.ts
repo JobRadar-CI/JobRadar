@@ -223,6 +223,7 @@ export async function getOffers(
     .from("jobs")
     .select(JOB_CARD_FIELDS, { count: "exact" })
     .is("owner_id", null)
+    .eq("status", "published")
     .gt("expires_at", new Date().toISOString());
   const q = filters.q?.trim().slice(0, 100);
   if (q)
@@ -349,6 +350,14 @@ export type OfferDetail = JobCard & {
   isExternal: boolean;
   contact: string | null;
   hidden: boolean;
+  /** M5 · Offer published by a company on JobRadar. */
+  companyId: string | null;
+  missions: string | null;
+  requirements: string | null;
+  workMode: string | null;
+  applyMode: string | null;
+  applyEmail: string | null;
+  status: string;
 };
 
 export async function getOffer(id: string): Promise<OfferDetail | null> {
@@ -358,7 +367,7 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
   const { data: job } = await supabase
     .from("jobs")
     .select(
-      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals, owner_id, contact, owner_hidden_at`,
+      `${JOB_CARD_FIELDS}, description, apply_url, category, trust_score, scam_signals, owner_id, contact, owner_hidden_at, company_id, missions, requirements, work_mode, apply_mode, apply_email, status`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -408,6 +417,13 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     isExternal: job.owner_id !== null,
     contact: job.contact,
     hidden: job.owner_hidden_at !== null,
+    companyId: job.company_id,
+    missions: job.missions,
+    requirements: job.requirements,
+    workMode: job.work_mode,
+    applyMode: job.apply_mode,
+    applyEmail: job.apply_email,
+    status: job.status,
   };
 }
 

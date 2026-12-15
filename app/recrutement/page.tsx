@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
 import { CompanyStatusBanner } from "@/components/features/recruiters/CompanyStatusBanner";
+import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { listCompanyJobs } from "@/lib/recruiters/jobs";
 import { requireRecruiter } from "@/lib/recruiters/queries";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -19,10 +21,16 @@ export default async function RecruiterDashboard({
   ]);
   const { company } = space;
   const firstName = space.fullName?.split(" ")[0];
-  const { count: members } = await space.db
-    .from("company_members")
-    .select("id", { count: "exact", head: true })
-    .eq("company_id", company.id);
+  const [{ count: members }, jobs] = await Promise.all([
+    space.db
+      .from("company_members")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", company.id),
+    listCompanyJobs(space),
+  ]);
+  const live = jobs.filter((j) => j.status === "published" && !j.expired);
+  const waiting = jobs.filter((j) => j.status === "submitted").length;
+  const views = jobs.reduce((sum, j) => sum + j.views, 0);
 
   const steps = [
     { done: true, label: "Créer ton espace recruteur", href: null },
@@ -45,6 +53,11 @@ export default async function RecruiterDashboard({
       done: company.status === "verified",
       label: "Vérification par l’équipe JobRadar",
       href: null,
+    },
+    {
+      done: live.length > 0,
+      label: "Publier ta première offre",
+      href: "/recrutement/offres/nouvelle",
     },
   ];
 
@@ -134,15 +147,30 @@ export default async function RecruiterDashboard({
           >
             Tes offres
           </h2>
-          <Card tone="dark" className="flex flex-col gap-2 p-5">
-            <p className="font-display text-3xl font-extrabold text-mint">0</p>
-            <p className="text-white/80">
-              offre publiée. La création d’offres arrive très bientôt dans ton
-              espace
-              {company.status === "verified"
-                ? "."
-                : " ; d’ici là, finis de présenter ton entreprise."}
-            </p>
+          <Card tone="dark" className="flex flex-col gap-4 p-5">
+            <dl className="grid grid-cols-3 gap-2">
+              <div>
+                <dt className="text-sm text-white/70">En ligne</dt>
+                <dd className="font-display text-3xl font-extrabold text-mint">
+                  {live.length}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-white/70">En validation</dt>
+                <dd className="font-display text-3xl font-extrabold text-white">
+                  {waiting}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-white/70">Vues</dt>
+                <dd className="font-display text-3xl font-extrabold text-white">
+                  {views}
+                </dd>
+              </div>
+            </dl>
+            <ButtonLink href="/recrutement/offres/nouvelle" variant="accent">
+              Publier une offre
+            </ButtonLink>
           </Card>
         </section>
       </div>

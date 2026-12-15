@@ -201,3 +201,58 @@ export async function setCompanyStatusAction(formData: FormData) {
   revalidatePath("/admin/entreprises");
   redirect(`/admin/entreprises?ok=${error ? "0" : parsed.data.status}`);
 }
+
+const jobDecision = z.object({
+  jobId: z.uuid(),
+  status: z.enum(["published", "rejected"]),
+  reason: z.string().trim().max(500).optional(),
+});
+
+/** M5 · An admin publishes or rejects a recruiter offer (audit logged by the database). */
+export async function setRecruiterJobStatusAction(formData: FormData) {
+  const parsed = jobDecision.safeParse({
+    jobId: formData.get("jobId"),
+    status: formData.get("status"),
+    reason: formData.get("reason") ?? undefined,
+  });
+  if (!parsed.success) redirect("/admin/offres?ok=0");
+  if (
+    parsed.data.status === "rejected" &&
+    (parsed.data.reason ?? "").length < 3
+  )
+    redirect("/admin/offres?ok=motif");
+  const s = await requireAdmin();
+  const { error } = await s.db.rpc("admin_set_job_status", {
+    p_job_id: parsed.data.jobId,
+    p_status: parsed.data.status,
+    p_reason: parsed.data.reason ?? "",
+  });
+  revalidatePath("/admin/offres");
+  const code =
+    error?.message === "company_not_verified"
+      ? "non-verifiee"
+      : error?.message === "job_fees"
+        ? "frais"
+        : error
+          ? "0"
+          : parsed.data.status === "published"
+            ? "publiee"
+            : "refusee";
+  redirect(`/admin/offres?ok=${code}`);
+}
+
+/** M5 · Turns direct publication for verified companies on or off. */
+export async function setAutoPublishAction(formData: FormData) {
+  const on = formData.get("on") === "true";
+  const s = await requireAdmin();
+  const { error } = await s.db
+    .from("app_settings")
+    .update({ value: on })
+    .eq("key", "recruiter_auto_publish");
+  if (!error)
+    await audit(s.db, "settings.auto_publish", "recruiter_auto_publish", {
+      on,
+    });
+  revalidatePath("/admin/offres");
+  redirect(`/admin/offres?ok=${error ? "0" : on ? "auto-on" : "auto-off"}`);
+}

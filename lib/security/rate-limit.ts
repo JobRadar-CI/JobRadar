@@ -17,6 +17,7 @@ export const RATE_LIMITS = {
   external_offer: { max: 20, windowSeconds: 3600 },
   interview_feedback: { max: 20, windowSeconds: 3600 },
   company_invite: { max: 20, windowSeconds: 3600 },
+  recruiter_job: { max: 60, windowSeconds: 3600 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
 
