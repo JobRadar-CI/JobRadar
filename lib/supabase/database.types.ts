@@ -396,6 +396,7 @@ export type Database = {
           category: string | null;
           city: string | null;
           company: string | null;
+          contact: string | null;
           contract_type: string | null;
           country: string;
           created_at: string;
@@ -410,6 +411,8 @@ export type Database = {
           fingerprint: string | null;
           id: string;
           is_suspicious: boolean;
+          owner_hidden_at: string | null;
+          owner_id: string | null;
           published_at: string | null;
           salary_max: number | null;
           salary_min: number | null;
@@ -427,6 +430,7 @@ export type Database = {
           category?: string | null;
           city?: string | null;
           company?: string | null;
+          contact?: string | null;
           contract_type?: string | null;
           country?: string;
           created_at?: string;
@@ -441,6 +445,8 @@ export type Database = {
           fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
+          owner_hidden_at?: string | null;
+          owner_id?: string | null;
           published_at?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
@@ -457,6 +463,7 @@ export type Database = {
           category?: string | null;
           city?: string | null;
           company?: string | null;
+          contact?: string | null;
           contract_type?: string | null;
           country?: string;
           created_at?: string;
@@ -471,6 +478,8 @@ export type Database = {
           fingerprint?: string | null;
           id?: string;
           is_suspicious?: boolean;
+          owner_hidden_at?: string | null;
+          owner_id?: string | null;
           published_at?: string | null;
           salary_max?: number | null;
           salary_min?: number | null;
@@ -856,6 +865,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      saved_filters: {
+        Row: {
+          created_at: string;
+          filters: NonNullable<Json>;
+          id: string;
+          name: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          filters: NonNullable<Json>;
+          id?: string;
+          name: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          filters?: NonNullable<Json>;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       saved_jobs: {
         Row: {
           created_at: string;
@@ -934,7 +971,9 @@ export type Database = {
           cover_letters: number;
           created_at: string;
           cv_generations: number;
+          external_offers: number;
           id: string;
+          interview_feedback: number;
           matches_viewed: number;
           period_start: string;
           updated_at: string;
@@ -946,7 +985,9 @@ export type Database = {
           cover_letters?: number;
           created_at?: string;
           cv_generations?: number;
+          external_offers?: number;
           id?: string;
+          interview_feedback?: number;
           matches_viewed?: number;
           period_start: string;
           updated_at?: string;
@@ -957,7 +998,9 @@ export type Database = {
           cover_letters?: number;
           created_at?: string;
           cv_generations?: number;
+          external_offers?: number;
           id?: string;
+          interview_feedback?: number;
           matches_viewed?: number;
           period_start?: string;
           updated_at?: string;
@@ -1003,6 +1046,13 @@ export type Database = {
       hit_rate_limit: {
         Args: { p_action: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
+      };
+      job_applicant_counts: {
+        Args: { p_job_ids: string[] };
+        Returns: {
+          applicants: number;
+          job_id: string;
+        }[];
       };
       log_admin_action: {
         Args: { p_action: string; p_meta?: Json; p_target: string };

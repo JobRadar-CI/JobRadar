@@ -46,6 +46,20 @@ export default async function ApplicationsPage({
       <h1 className="font-display text-[28px] leading-tight font-extrabold text-navy">
         Mes candidatures
       </h1>
+      <Link
+        href="/candidatures/entretien"
+        className="flex min-h-14 items-center gap-3 rounded-card border border-mint-200 bg-mint-100 px-4 py-2 text-navy"
+      >
+        <span className="flex flex-1 flex-col">
+          <span className="font-semibold">Préparer un entretien</span>
+          <span className="text-sm text-muted">
+            Questions par métier, conseils et avis de Radar
+          </span>
+        </span>
+        <span aria-hidden="true" className="font-semibold text-mint-600">
+          →
+        </span>
+      </Link>
 
       {all.length ? (
         <>
