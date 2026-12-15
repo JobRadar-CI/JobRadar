@@ -713,3 +713,6 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Questions**
 - Aucune.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-radar-suggestions-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
