@@ -954,3 +954,6 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - Recherche de profils (candidats visibles) et paiement côté recruteur : non faits, derrière des décisions du responsable.
 - Prévenir le recruteur par e-mail à chaque nouvelle candidature ? Pour l'instant, seulement dans son espace.
 - Le candidat ne peut pas encore répondre aux messages du recruteur dans l'app (il a ses coordonnées dans le message). À décider.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-m5-recruteurs-candidats-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte. PR #36 en brouillon, empilée sur #35.
