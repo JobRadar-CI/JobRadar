@@ -710,8 +710,8 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - La migration redéfinit `use_quota` avec le cas `external_offers` du chantier 1. Ainsi, l'ordre de fusion des deux branches n'a pas d'importance.
 
 **Questions**
-- Quota des avis : 3 par mois en gratuit, 60 avec un pass. À confirmer.
-- Brancher un vrai modèle pour l'avis : à décider avec la clé Anthropic (coût estimé faible avec le petit modèle).
+- ~~Quota des avis~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 3 par mois en gratuit, 60 avec un pass. Assez pour essayer gratuitement, et largement assez pour préparer plusieurs entretiens avec un pass ; modifiable dans `plans.limits`.
+- ~~Vrai modèle pour l’avis~~ : tranché le 15 décembre 2026 : on garde les règles (aucun coût) tant que le fournisseur d’IA et la dépense ne sont pas validés (CLAUDE.md §0). Le modèle se branchera derrière `InterviewCoach` le moment venu.
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-entretien-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
