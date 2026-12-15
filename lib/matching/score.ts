@@ -192,8 +192,10 @@ function levelPart(
       },
     ];
   }
+  // More experience than asked still meets the requirement: no penalty and no
+  // warning, so the reason never contradicts a high score.
   if (years > max)
-    return [6, { ok: false, text: "Poste plus junior que ton profil" }];
+    return [10, { ok: true, text: `${mine} : plus que l’expérience demandée` }];
   const missing = min - years;
   return missing <= 1
     ? [

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { recommendedOffers } from "@/lib/matching/queries";
 import type { Database } from "@/lib/supabase/database.types";
 
 /**
@@ -16,7 +17,7 @@ export type StarterFacts = {
   hasCv: boolean;
   improvedCv: boolean;
   cvScore: number | null;
-  /** Recommendations scored 70 or more, not dismissed. */
+  /** Recommendations scored 70 or more, not dismissed, counted like the list (one per offer). */
   goodMatches: number;
   bestOffer: { title: string; company: string | null } | null;
   preferencesSet: boolean;
@@ -142,14 +143,7 @@ export async function loadStarterFacts(
       .in("kind", ["improved", "original"])
       .order("updated_at", { ascending: false })
       .limit(6),
-    db
-      .from("job_matches")
-      .select("score, job:jobs(title, company)")
-      .eq("user_id", userId)
-      .is("dismissed_at", null)
-      .gte("score", GOOD_MATCH)
-      .order("score", { ascending: false })
-      .limit(50),
+    recommendedOffers(db, userId),
     db
       .from("applications")
       .select("id", { count: "exact", head: true })
@@ -167,14 +161,14 @@ export async function loadStarterFacts(
   );
   const improved = usable.find((c) => c.kind === "improved");
   const scored = improved ?? usable[0];
-  const visible = (matches.data ?? []).filter((m) => m.job);
-  const best = visible[0]?.job ?? null;
+  const good = matches.cards.filter((c) => (c.score ?? 0) >= GOOD_MATCH);
+  const best = good[0] ?? null;
   const p = profile.data;
   return {
     hasCv: usable.length > 0,
     improvedCv: Boolean(improved),
     cvScore: scored?.score ?? null,
-    goodMatches: visible.length,
+    goodMatches: good.length,
     bestOffer: best ? { title: best.title, company: best.company } : null,
     preferencesSet: Boolean(
       p && (p.target_role || (p.target_roles ?? []).length) && p.city,

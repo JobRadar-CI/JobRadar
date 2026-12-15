@@ -82,3 +82,44 @@ describe("hideFab", () => {
       expect(hideFab(p), p).toBe(false);
   });
 });
+
+describe("byScore (one ranking for dashboard, Radar and list)", () => {
+  it("sorts by score, then newest, then id, so grouping keeps the same city", async () => {
+    const { byScore, groupSameOffers, citiesLabel } =
+      await import("@/lib/matching/group");
+    const base = {
+      title: "Gestionnaire des stocks",
+      company: "Savane Distribution",
+      otherCities: [] as string[],
+    };
+    const jobs = [
+      {
+        ...base,
+        id: "b",
+        city: "Korhogo",
+        score: 92,
+        publishedAt: "2026-12-11",
+      },
+      {
+        ...base,
+        id: "a",
+        city: "Abidjan · Abobo",
+        score: 92,
+        publishedAt: "2026-12-11",
+      },
+      {
+        ...base,
+        id: "c",
+        title: "Magasinier",
+        city: "Bouaké",
+        score: 40,
+        publishedAt: "2026-12-14",
+      },
+    ];
+    const once = groupSameOffers([...jobs].sort(byScore));
+    const again = groupSameOffers([...jobs].reverse().sort(byScore));
+    expect(once.map((j) => j.id)).toEqual(["a", "c"]);
+    expect(again.map((j) => j.id)).toEqual(["a", "c"]);
+    expect(citiesLabel(once[0]!)).toBe("2 villes : Abobo, Korhogo");
+  });
+});

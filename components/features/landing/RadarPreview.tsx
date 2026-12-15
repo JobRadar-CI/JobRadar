@@ -1,10 +1,15 @@
 import { Card } from "@/components/ui/Card";
 import { RadarMark } from "@/components/ui/Logo";
+import { buildDemoCv } from "@/lib/demo/cv";
 
 const STAGGER_MS = 260;
 
-/** Sample conversation shown on the public home page (maquette 1). */
-export function RadarPreview() {
+/**
+ * Sample conversation shown on the public home page (maquette 1). Aya is the demo
+ * account: the scores come from the same demo CV, so they match what the demo shows.
+ */
+export async function RadarPreview() {
+  const { scoreBefore, scoreAfter } = await buildDemoCv();
   return (
     <Card
       role="group"
@@ -38,8 +43,8 @@ export function RadarPreview() {
           className="max-w-[88%] animate-rise rounded-card rounded-tl-md border border-line bg-white px-4 py-3"
           style={{ animationDelay: `${STAGGER_MS * 3}ms` }}
         >
-          Parfait. Ton CV passe de <strong>58</strong> à <strong>86/100</strong>
-          .
+          Parfait. Ton CV passe de <strong>{scoreBefore}</strong> à{" "}
+          <strong>{scoreAfter}/100</strong>.
         </li>
       </ol>
     </Card>

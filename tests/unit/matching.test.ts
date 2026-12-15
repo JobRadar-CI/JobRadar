@@ -198,3 +198,20 @@ describe("display helpers", () => {
     expect(shortCity("Bouaké")).toBe("Bouaké");
   });
 });
+
+describe("experience above the offer's level", () => {
+  it("meets the requirement: no warning that contradicts a high score", () => {
+    const r = scoreMatch(
+      aya,
+      { ...warehouse, experienceLevel: "junior" },
+      0.4,
+      NOW,
+    );
+    expect(r.parts.level).toBe(10);
+    expect(r.reasons).toContainEqual({
+      ok: true,
+      text: "5 ans d’expérience : plus que l’expérience demandée",
+    });
+    expect(r.reasons.some((x) => !x.ok && /junior/.test(x.text))).toBe(false);
+  });
+});
