@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { jobAction } from "@/lib/recruiters/job-actions";
+import { candidateCounts } from "@/lib/recruiters/candidates";
 import { getCompanyJob } from "@/lib/recruiters/jobs";
 import {
   APPLY_MODES,
@@ -75,7 +76,7 @@ function ActionButton({
   );
 }
 
-/** M5 · One offer: status, numbers and actions. Candidates arrive with M5 part 2. */
+/** M5 · One offer: status, numbers, actions and a link to its candidates. */
 export default async function RecruiterJobPage({
   params,
   searchParams,
@@ -88,6 +89,7 @@ export default async function RecruiterJobPage({
   const space = await requireRecruiter();
   const job = await getCompanyJob(space, id);
   if (!job) notFound();
+  const applications = (await candidateCounts(space)).perJob.get(job.id) ?? 0;
   const message = ok ? OK[ok] : undefined;
   const salary = [money(job.salaryMin), money(job.salaryMax)]
     .filter(Boolean)
@@ -184,13 +186,20 @@ export default async function RecruiterJobPage({
             </Card>
           </li>
           <li>
-            <Card className="flex flex-col gap-1 p-4">
-              <Users aria-hidden="true" className="size-5 text-muted" />
-              <p className="font-display text-2xl font-extrabold text-navy">
-                0
-              </p>
-              <p className="text-sm text-muted">candidatures</p>
-            </Card>
+            <Link
+              href={`/recrutement/candidats?offre=${job.id}`}
+              className="block h-full"
+            >
+              <Card className="flex h-full flex-col gap-1 p-4 transition-shadow hover:shadow-md">
+                <Users aria-hidden="true" className="size-5 text-muted" />
+                <p className="font-display text-2xl font-extrabold text-navy">
+                  {applications}
+                </p>
+                <p className="text-sm font-semibold text-blue">
+                  candidature{applications > 1 ? "s" : ""}
+                </p>
+              </Card>
+            </Link>
           </li>
           <li>
             <Card className="flex flex-col gap-1 p-4">

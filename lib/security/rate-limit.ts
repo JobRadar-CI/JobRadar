@@ -11,6 +11,8 @@ export const RATE_LIMITS = {
   agent: { max: 12, windowSeconds: 60 },
   cv_upload: { max: 10, windowSeconds: 3600 },
   application_prepare: { max: 30, windowSeconds: 3600 },
+  application_jobradar: { max: 20, windowSeconds: 3600 },
+  recruiter_message: { max: 60, windowSeconds: 3600 },
   push_test: { max: 5, windowSeconds: 3600 },
   offline_snapshot: { max: 60, windowSeconds: 3600 },
   data_export: { max: 5, windowSeconds: 3600 },

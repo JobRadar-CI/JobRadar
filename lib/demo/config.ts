@@ -32,3 +32,19 @@ export function isDemoEmail(
     email.toLowerCase() === account.email.toLowerCase()
   );
 }
+
+/** M5 · Shared recruiter demo ("Visiter l’espace recruteur en démo"), same password. */
+export const DEMO_RECRUITER_DEFAULT_EMAIL = "recrutement@jobradar-demo.test";
+
+export function demoRecruiterAccount(
+  env: Record<string, string | undefined> = process.env,
+): { email: string; password: string } | null {
+  const account = demoAccount(env);
+  if (!account) return null;
+  const email =
+    env.DEMO_RECRUITER_EMAIL?.trim() || DEMO_RECRUITER_DEFAULT_EMAIL;
+  return { email, password: account.password };
+}
+
+export const DEMO_RECRUITER_NOTICE =
+  "Démo recruteur : entreprise et candidats fictifs, partagés avec d’autres visiteurs, remis à zéro chaque nuit.";

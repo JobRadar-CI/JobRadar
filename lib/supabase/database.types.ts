@@ -35,16 +35,22 @@ export type Database = {
       };
       applications: {
         Row: {
+          channel: string;
           cover_letter: string | null;
           created_at: string;
           cv_document_id: string | null;
           drafts: Json | null;
           id: string;
+          interview_at: string | null;
+          interview_place: string | null;
           job_id: string | null;
           next_reminder_at: string | null;
           notes: string | null;
+          recruiter_seen_at: string | null;
+          recruiter_stage: string | null;
           reminded_at: string | null;
           sent_at: string | null;
+          shared_at: string | null;
           status: string;
           status_changed_at: string;
           updated_at: string;
@@ -52,32 +58,44 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          channel?: string;
           cover_letter?: string | null;
           created_at?: string;
           cv_document_id?: string | null;
           drafts?: Json | null;
           id?: string;
+          interview_at?: string | null;
+          interview_place?: string | null;
           job_id?: string | null;
           next_reminder_at?: string | null;
           notes?: string | null;
+          recruiter_seen_at?: string | null;
+          recruiter_stage?: string | null;
           reminded_at?: string | null;
           sent_at?: string | null;
+          shared_at?: string | null;
           status?: string;
           status_changed_at?: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
+          channel?: string;
           cover_letter?: string | null;
           created_at?: string;
           cv_document_id?: string | null;
           drafts?: Json | null;
           id?: string;
+          interview_at?: string | null;
+          interview_place?: string | null;
           job_id?: string | null;
           next_reminder_at?: string | null;
           notes?: string | null;
+          recruiter_seen_at?: string | null;
+          recruiter_stage?: string | null;
           reminded_at?: string | null;
           sent_at?: string | null;
+          shared_at?: string | null;
           status?: string;
           status_changed_at?: string;
           updated_at?: string;
@@ -139,6 +157,7 @@ export type Database = {
           created_by: string | null;
           description: string | null;
           id: string;
+          is_demo: boolean;
           last_job_rejected_at: string | null;
           logo_path: string | null;
           name: string;
@@ -161,6 +180,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          is_demo?: boolean;
           last_job_rejected_at?: string | null;
           logo_path?: string | null;
           name: string;
@@ -182,6 +202,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          is_demo?: boolean;
           last_job_rejected_at?: string | null;
           logo_path?: string | null;
           name?: string;
@@ -477,6 +498,117 @@ export type Database = {
           usage_count?: number;
         };
         Relationships: [];
+      };
+      inbound_applications: {
+        Row: {
+          answers: NonNullable<Json>;
+          application_id: string;
+          candidate_city: string | null;
+          candidate_email: string | null;
+          candidate_id: string;
+          candidate_name: string | null;
+          candidate_phone: string | null;
+          company_id: string;
+          cover_letter: string | null;
+          created_at: string;
+          cv: NonNullable<Json>;
+          cv_document_id: string | null;
+          id: string;
+          interview_at: string | null;
+          interview_place: string | null;
+          job_id: string;
+          match_profile: NonNullable<Json>;
+          note: string | null;
+          seen_at: string | null;
+          shared_at: string;
+          similarity: number | null;
+          status: string;
+          status_changed_at: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: NonNullable<Json>;
+          application_id: string;
+          candidate_city?: string | null;
+          candidate_email?: string | null;
+          candidate_id: string;
+          candidate_name?: string | null;
+          candidate_phone?: string | null;
+          company_id: string;
+          cover_letter?: string | null;
+          created_at?: string;
+          cv: NonNullable<Json>;
+          cv_document_id?: string | null;
+          id?: string;
+          interview_at?: string | null;
+          interview_place?: string | null;
+          job_id: string;
+          match_profile?: NonNullable<Json>;
+          note?: string | null;
+          seen_at?: string | null;
+          shared_at?: string;
+          similarity?: number | null;
+          status?: string;
+          status_changed_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          answers?: NonNullable<Json>;
+          application_id?: string;
+          candidate_city?: string | null;
+          candidate_email?: string | null;
+          candidate_id?: string;
+          candidate_name?: string | null;
+          candidate_phone?: string | null;
+          company_id?: string;
+          cover_letter?: string | null;
+          created_at?: string;
+          cv?: NonNullable<Json>;
+          cv_document_id?: string | null;
+          id?: string;
+          interview_at?: string | null;
+          interview_place?: string | null;
+          job_id?: string;
+          match_profile?: NonNullable<Json>;
+          note?: string | null;
+          seen_at?: string | null;
+          shared_at?: string;
+          similarity?: number | null;
+          status?: string;
+          status_changed_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inbound_applications_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: true;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_applications_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_applications_cv_document_id_fkey";
+            columns: ["cv_document_id"];
+            isOneToOne: false;
+            referencedRelation: "cv_documents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inbound_applications_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       job_matches: {
         Row: {
@@ -1081,6 +1213,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      recruiter_messages: {
+        Row: {
+          application_id: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          inbound_id: string;
+          read_at: string | null;
+          sender_id: string | null;
+          template: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          inbound_id: string;
+          read_at?: string | null;
+          sender_id?: string | null;
+          template?: string;
+          updated_at?: string;
+        };
+        Update: {
+          application_id?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          inbound_id?: string;
+          read_at?: string | null;
+          sender_id?: string | null;
+          template?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recruiter_messages_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recruiter_messages_inbound_id_fkey";
+            columns: ["inbound_id"];
+            isOneToOne: false;
+            referencedRelation: "inbound_applications";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       saved_filters: {
         Row: {
           created_at: string;
@@ -1255,6 +1439,10 @@ export type Database = {
           role: string;
           user_id: string;
         }[];
+      };
+      apply_via_jobradar: {
+        Args: { p_answers?: string[]; p_job_id: string };
+        Returns: string;
       };
       delete_my_account: {
         Args: Record<PropertyKey, never>;

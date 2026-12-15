@@ -917,3 +917,40 @@ M5 est découpé en deux PR, comme M3 :
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-m5-recruteurs-offres-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte. PR #35 en brouillon.
+
+## 15 décembre 2026 · M5 partie 2/2 · Candidatures via JobRadar, suivi recruteur, démo (branche `feat/m5-recruteurs-candidats`)
+
+Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la partie 1 et se fusionne après elle.
+
+**Fait**
+- **Postuler via JobRadar** (côté candidat) :
+  - sur une offre d'entreprise en mode « Via JobRadar », l'écran de préparation propose « Postuler via JobRadar » ;
+  - un écran de confirmation montre exactement ce qui sera partagé : CV adapté (ou amélioré), lettre choisie, coordonnées, réponses aux questions de l'offre. Il faut cocher une case d'accord avant d'envoyer ;
+  - la base de données fait elle-même une copie de ce qui est partagé. Le recruteur ne lit jamais les tables du candidat ;
+  - une seule candidature par offre ; un compte recruteur ou le compte démo candidat ne peut pas postuler.
+- **Statut suivi par le recruteur** : l'étape du recruteur est recopiée sur la candidature du candidat (« Envoyée via JobRadar », « Vue par le recruteur », « Présélectionnée », « Entretien proposé » avec date et lieu, « Offre reçue », « Embauche confirmée », « Non retenue »). Les messages du recruteur s'affichent dans la candidature et passent en « lu » à l'ouverture.
+- **Côté recruteur** :
+  - `/recrutement/candidats` : candidats triés par score (le même que celui vu par le candidat), filtre par offre et par étape. Onglets sur téléphone, colonnes Nouveau → Présélectionné → Entretien → Offre → Embauché → Refusé sur ordinateur ;
+  - fiche candidat : score et constats (compétences, ville, expérience, contrat recherché), coordonnées, réponses, lettre, CV en lecture seule ;
+  - changement d'étape instantané ; un entretien demande une date et un lieu ;
+  - note interne, invisible pour le candidat ;
+  - messages avec modèles modifiables : invitation à un entretien (date et lieu remplis), refus poli, présélection, proposition d'embauche, message libre. E-mail simulé (adaptateur de démo) ;
+  - tableau de bord : candidatures de la semaine, à traiter, prochain entretien ; nombre de candidatures par offre.
+- **Démo recruteur** : bouton « Visiter l'espace recruteur en démo » sur `/recruteurs`. Entreprise fictive « Lagune Distribution (démo) », 2 offres, 5 candidats fictifs à différentes étapes, un message. Remise à zéro chaque nuit par la tâche de démo existante (même mot de passe que la démo candidat, aucune nouvelle variable obligatoire). La base cache cette entreprise et ses offres à tous les vrais utilisateurs. Invitations, logo, fiche entreprise, compte et suppression du compte sont bloqués dans la démo.
+- Migrations sur **jobradar-dev uniquement** :
+  - `20270101000000_m5_inbound_applications.sql` : table `inbound_applications`, colonnes de suivi sur `applications`, fonction `apply_via_jobradar`, table `recruiter_messages` ;
+  - `20270101000100_m5_message_application.sql` : lien message → candidature du candidat ;
+  - `20270101000200_m5_recruiter_demo.sql` : `companies.is_demo`, offres de démo cachées, tâche de remise à zéro autorisée.
+- Tests RLS : 29 nouveaux, 172 au total, tous verts sur la base de test. Ils vérifient notamment : une autre entreprise ne voit pas la candidature et ne peut pas écrire au candidat ; le candidat ne lit pas le côté recruteur et ne peut pas changer son étape ; le recruteur ne peut pas modifier ce qui a été partagé ; un entretien exige une date ; l'entreprise de démo et ses offres sont invisibles.
+- Tests : 8 unitaires (statuts, étapes, date d'entretien, modèles, tri par score, constats recruteur), 318 verts ; e2e 72 verts (route candidats protégée).
+- Vérifié sur la base de test (375 px et ordinateur) : démo recruteur ; entretien proposé et message envoyé sur un candidat fictif ; parcours complet avec de vrais comptes de test : le candidat postule via JobRadar → le recruteur le voit trié par score (70, le même que le candidat) → propose un entretien → le candidat voit « Entretien proposé » avec la date et le lieu.
+
+**Décisions**
+- Le CV partagé est le CV adapté à l'offre s'il existe, sinon le CV amélioré. Il est affiché en lecture seule ; pas de PDF pour le recruteur au MVP.
+- Si le candidat supprime sa candidature ou son compte, la copie partagée disparaît aussi chez le recruteur.
+- Les raisons du score sont réécrites pour le recruteur (constats), au lieu des conseils adressés au candidat.
+
+**Questions**
+- Recherche de profils (candidats visibles) et paiement côté recruteur : non faits, derrière des décisions du responsable.
+- Prévenir le recruteur par e-mail à chaque nouvelle candidature ? Pour l'instant, seulement dans son espace.
+- Le candidat ne peut pas encore répondre aux messages du recruteur dans l'app (il a ses coordonnées dans le message). À décider.

@@ -8,9 +8,11 @@ import type { Database } from "@/lib/supabase/database.types";
 type Db = SupabaseClient<Database>;
 
 export const COMPANY_FIELDS =
-  "id, name, slug, sector, size, city, website, rccm, description, benefits, logo_path, status, rejection_reason, verified_at, created_at" as const;
+  "id, name, slug, sector, size, city, website, rccm, description, benefits, logo_path, status, rejection_reason, verified_at, created_at, is_demo" as const;
 
 export type Company = {
+  /** Shared recruiter demo (fictional, reset every night). */
+  isDemo: boolean;
   id: string;
   name: string;
   slug: string;
@@ -29,6 +31,7 @@ export type Company = {
 };
 
 type CompanyRow = {
+  is_demo: boolean;
   id: string;
   name: string;
   slug: string;
@@ -70,6 +73,7 @@ export function toCompany(db: Db, r: CompanyRow): Company {
     rejectionReason: r.rejection_reason,
     verifiedAt: r.verified_at,
     createdAt: r.created_at,
+    isDemo: r.is_demo,
   };
 }
 
