@@ -187,6 +187,10 @@ export default async function SubscriptionPage({
                 label="Offres externes ajoutées ce mois"
                 q={billing.usage.external_offers}
               />
+              <UsageBar
+                label="Avis d’entretien ce mois"
+                q={billing.usage.interview_feedback}
+              />
               {billing.usage.matches_viewed.limit !== null ? (
                 <li className="text-sm text-muted">
                   Offres recommandées : tes {billing.usage.matches_viewed.limit}{" "}

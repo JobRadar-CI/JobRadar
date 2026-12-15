@@ -973,6 +973,7 @@ export type Database = {
           cv_generations: number;
           external_offers: number;
           id: string;
+          interview_feedback: number;
           matches_viewed: number;
           period_start: string;
           updated_at: string;
@@ -986,6 +987,7 @@ export type Database = {
           cv_generations?: number;
           external_offers?: number;
           id?: string;
+          interview_feedback?: number;
           matches_viewed?: number;
           period_start: string;
           updated_at?: string;
@@ -998,6 +1000,7 @@ export type Database = {
           cv_generations?: number;
           external_offers?: number;
           id?: string;
+          interview_feedback?: number;
           matches_viewed?: number;
           period_start?: string;
           updated_at?: string;

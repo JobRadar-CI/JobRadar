@@ -16,6 +16,7 @@ test.describe("Authentification", () => {
     "/profil/notifications",
     "/profil",
     "/radar",
+    "/candidatures/entretien",
     "/admin",
   ]) {
     test(`${path} exige d’être connecté`, async ({ page }) => {

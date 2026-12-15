@@ -1,6 +1,6 @@
 /** The free limits that open the upgrade sheet (M1). */
 export type PaywallContext =
-  "lettres" | "messages" | "cv" | "offres" | "externes";
+  "lettres" | "messages" | "cv" | "offres" | "externes" | "entretien";
 
 export const PAYWALL: Record<PaywallContext, { title: string; text: string }> =
   {
@@ -23,6 +23,10 @@ export const PAYWALL: Record<PaywallContext, { title: string; text: string }> =
     offres: {
       title: "Tu as vu tes 10 meilleures offres de la semaine",
       text: "Avec un pass, Radar te montre toutes les offres qui te correspondent, classées par score.",
+    },
+    entretien: {
+      title: "Tes avis d’entretien du mois sont utilisés",
+      text: "Avec un pass, Radar relit jusqu’à 60 réponses d’entraînement par mois. Les questions et conseils restent libres.",
     },
   };
 

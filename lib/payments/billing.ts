@@ -30,7 +30,8 @@ export type QuotaKind =
   | "cover_letters"
   | "cv_generations"
   | "matches_viewed"
-  | "external_offers";
+  | "external_offers"
+  | "interview_feedback";
 
 const quotaResultSchema = z.object({
   allowed: z.boolean(),
@@ -123,6 +124,7 @@ export async function getBilling(db: Db, userId: string): Promise<Billing> {
     cvs,
     matches,
     external,
+    interviews,
   ] = await Promise.all([
     db
       .from("plans")
@@ -142,6 +144,7 @@ export async function getBilling(db: Db, userId: string): Promise<Billing> {
     checkQuota(db, "cv_generations", true),
     checkQuota(db, "matches_viewed", true),
     checkQuota(db, "external_offers", true),
+    checkQuota(db, "interview_feedback", true),
   ]);
   const offers = (plans ?? []).map(toOffer);
   const running = (subs ?? []).find((s) => s.starts_at <= now) ?? null;
@@ -157,6 +160,7 @@ export async function getBilling(db: Db, userId: string): Promise<Billing> {
       cv_generations: cvs,
       matches_viewed: matches,
       external_offers: external,
+      interview_feedback: interviews,
     },
   };
 }

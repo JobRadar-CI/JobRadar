@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(93);
+select plan(96);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -151,6 +151,12 @@ select is(
   3, 'the free plan allows 3 letters a month');
 select is((public.use_quota('cover_letters') ->> 'allowed')::boolean, false,
   'the 4th letter of the month is refused on the free plan');
+select is(
+  (select count(*)::int from generate_series(1, 3) g,
+     lateral public.use_quota('interview_feedback', g < 0) q where (q ->> 'allowed')::boolean),
+  3, 'the free plan allows 3 interview feedbacks a month');
+select is((public.use_quota('interview_feedback') ->> 'allowed')::boolean, false,
+  'the 4th interview feedback of the month is refused on the free plan');
 
 -- The webhook (service role) activates Koffi's pass, once.
 reset role;
@@ -175,6 +181,8 @@ select isnt(
 set local role authenticated;
 select is((public.use_quota('cover_letters', true) ->> 'allowed')::boolean, true,
   'with a pass, the monthly letter limit no longer applies');
+select is((public.use_quota('interview_feedback', true) ->> 'limit')::int, 60,
+  'with a pass, 60 interview feedbacks a month');
 select lives_ok(
   $$ insert into public.payment_waitlist (user_id, plan, operator) values ('22222222-2222-4222-8222-222222222222', 'month', 'wave') $$,
   'a user can join the waiting list');

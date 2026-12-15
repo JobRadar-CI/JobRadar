@@ -788,3 +788,29 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-radar-suggestions-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
+## 15 décembre 2026 · Chantier 5 · Préparer un entretien (branche `feat/entretien`)
+
+**Fait**
+- Page `/candidatures/entretien`, accessible depuis Candidatures (« Préparer un entretien »).
+- Questions écrites à la main, en français :
+  - 9 métiers : commerce, comptabilité, bâtiment, informatique, banque, logistique, santé, hôtellerie-restauration, administration ;
+  - 5 questions par métier, plus 6 questions qu'on pose partout ;
+  - pour chacune : ce que le recruteur veut savoir et un conseil de réponse.
+- Le métier affiché par défaut vient d'une candidature au stade entretien, sinon du métier visé dans le profil, sinon « Questions générales ». On en change en un tap.
+- « M'entraîner sur cette question » : l'utilisateur écrit sa réponse, puis « Avoir l'avis de Radar » donne ses points forts et ce qu'il peut améliorer (longueur, « je », chiffre, résultat, pas de critique d'un ancien employeur).
+- Quota : 3 avis par mois en gratuit, 60 avec un pass (`plans.limits.interview_feedback_per_month`). Au-delà, un message et « Voir les pass » ; les questions et conseils restent libres. Limite anti-abus : 20 avis par heure. Compteur affiché sur la page et dans « Abonnement ».
+- Migration `20261229000000_interview_feedback.sql` (compteur et quota), appliquée sur **jobradar-dev uniquement**. Tests RLS : 3 nouveaux (3 avis en gratuit, le 4e refusé, 60 avec un pass).
+- Tests : 6 tests unitaires (métiers demandés présents, questions complètes, métier deviné, avis du coach) ; e2e : la page exige d'être connecté.
+- Vérifié sur la base de test, à 375 px : métier deviné (logistique), avis de Radar correct sur une réponse structurée, compteur qui baisse, rien ne déborde. Corrigé ensuite : le métier choisi apparaît en premier dans les puces, et le « ? » ne passe plus seul à la ligne.
+
+**Décisions**
+- L'avis passe par une interface `InterviewCoach` (`lib/interview/coach.ts`). En attendant la validation du fournisseur d'IA (CLAUDE.md §0), c'est un adaptateur de démonstration à règles visibles : **aucun appel externe, aucun coût**. Le modèle principal pourra le remplacer sans toucher à la page.
+- La migration redéfinit `use_quota` avec le cas `external_offers` du chantier 1. Ainsi, l'ordre de fusion des deux branches n'a pas d'importance.
+
+**Questions**
+- ~~Quota des avis~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 3 par mois en gratuit, 60 avec un pass. Assez pour essayer gratuitement, et largement assez pour préparer plusieurs entretiens avec un pass ; modifiable dans `plans.limits`.
+- ~~Vrai modèle pour l’avis~~ : tranché le 15 décembre 2026 : on garde les règles (aucun coût) tant que le fournisseur d’IA et la dépense ne sont pas validés (CLAUDE.md §0). Le modèle se branchera derrière `InterviewCoach` le moment venu.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-entretien-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
