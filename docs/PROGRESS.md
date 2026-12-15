@@ -689,3 +689,31 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 - Pas de bibliothèque de glisser-déposer : un petit composant maison suffit et ne pèse presque rien.
 - Le téléchargement de l’éditeur passe par un formulaire (POST) : pas de fichier stocké, rendu identique à l’aperçu.
+
+## 14 décembre 2026 · Chantier 1 · Offres externes (branche `feat/offre-externe`)
+
+**Fait**
+- Onglets « Offres » / « Mes offres externes » en haut de la page Offres (`/offres/externes`).
+- Ajout en 2 étapes : coller un lien ou le texte de l’annonce → fiche pré-remplie (poste, entreprise, ville, contrat, salaire, compétences, date limite, contact, texte) → l’utilisateur corrige puis enregistre. Un champ absent de l’annonce reste vide (bordure pointillée et « Pas trouvé dans l’annonce »).
+- Liens Facebook, WhatsApp, Instagram, LinkedIn, TikTok, X, Telegram : pas de lecture, message clair qui demande de coller le texte. Page illisible ou trop courte : même message.
+- Après l’enregistrement : fiche de l’offre avec score sur 100 et motifs (compétences trouvées ou manquantes, ville, contrat), « Plus tard » (favori), « Préparer ma candidature » (agent Radar, comme pour les autres offres), « Masquer » / « Réafficher », « Supprimer ». Alerte arnaque par les mêmes règles que le catalogue.
+- Offre privée : ligne de `jobs` avec `owner_id`. Seul son auteur la lit, même les admins ne la voient pas. Elle n’apparaît jamais dans le catalogue, la recherche, l’agent ou les recommandations (`match_jobs` modifiée). Le compte démo est vidé chaque nuit.
+- Sécurité :
+  - lecture des liens côté serveur protégée contre le SSRF : http/https et ports 80/443 seulement, pas d’identifiants dans le lien, noms locaux refusés, adresses privées, locales, partagées et réservées refusées au moment de la connexion (le DNS ne peut pas rediriger vers le réseau interne), 3 redirections maximum vérifiées une à une, 600 Ko et 7 s maximum ;
+  - le texte de l’annonce est une donnée : extraction par règles, rien n’est exécuté ;
+  - quota `external_offers` : 10 par mois en gratuit, 200 par mois avec un pass (garde-fou) ;
+  - limite de fréquence : 20 par heure.
+- Migrations `20261226000000_external_offers.sql` et `20261226000100_external_offers_policies.sql`, appliquées sur **jobradar-dev uniquement**. Tests RLS : 85/85 (9 nouveaux : chacun ne voit, ne modifie et ne supprime que ses offres ; pas d’offre au nom d’un autre ; rien dans le catalogue).
+- Tests : 27 tests unitaires (adresses bloquées, liens refusés, lecture de page, extraction d’une annonce Facebook type, rien d’inventé, frais de dossier jamais lus comme salaire, formulaire) ; e2e : `/offres/externes` exige d’être connecté.
+- Vérifié sur la base de test, écran de 375 px : lien Facebook → demande du texte ; texte collé → fiche correcte ; une phrase piège dans l’annonce n’a aucun effet ; score 56 avec motifs ; candidature préparée ; offre absente du catalogue ; « Masquer » marche.
+
+**Décisions**
+- Pas de nouvelle table : une offre externe est une ligne privée de `jobs`. Le score, les favoris et la préparation de candidature marchent donc sans copie de code.
+- Extraction par règles (adaptateur de démonstration gratuit). Un adaptateur IA (`AI_MODEL_FAST`, sorties structurées, annonce passée comme bloc de données) pourra la remplacer derrière `OfferExtractor`, après accord sur le coût.
+- Le quota est compté quand l’annonce est lue, pas à l’enregistrement (c’est l’étape qui coûtera avec l’IA).
+- La date limite devient la date de fin de l’offre. Sans date limite, l’offre est suivie 45 jours.
+
+**Reste à faire / questions**
+- Brancher l’adaptateur IA d’extraction quand il sera validé (coût par annonce à estimer).
+- Les compteurs du tableau de bord admin (« offres actives ») incluent les offres externes : seulement un chiffre, aucun contenu visible.
+- Aperçu Vercel : https://jobradar-git-feat-offre-externe-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.

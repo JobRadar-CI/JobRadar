@@ -26,7 +26,11 @@ const featuresSchema = z
   .catch([]);
 
 export type QuotaKind =
-  "agent_messages" | "cover_letters" | "cv_generations" | "matches_viewed";
+  | "agent_messages"
+  | "cover_letters"
+  | "cv_generations"
+  | "matches_viewed"
+  | "external_offers";
 
 const quotaResultSchema = z.object({
   allowed: z.boolean(),
@@ -111,26 +115,34 @@ const toOffer = (p: {
 
 export async function getBilling(db: Db, userId: string): Promise<Billing> {
   const now = new Date().toISOString();
-  const [{ data: plans }, { data: subs }, agent, letters, cvs, matches] =
-    await Promise.all([
-      db
-        .from("plans")
-        .select(
-          "code, name, amount_fcfa, duration_days, limits, tagline, features, highlight",
-        )
-        .eq("active", true)
-        .order("position"),
-      db
-        .from("subscriptions")
-        .select("plan, starts_at, ends_at")
-        .eq("user_id", userId)
-        .gt("ends_at", now)
-        .order("ends_at", { ascending: false }),
-      checkQuota(db, "agent_messages", true),
-      checkQuota(db, "cover_letters", true),
-      checkQuota(db, "cv_generations", true),
-      checkQuota(db, "matches_viewed", true),
-    ]);
+  const [
+    { data: plans },
+    { data: subs },
+    agent,
+    letters,
+    cvs,
+    matches,
+    external,
+  ] = await Promise.all([
+    db
+      .from("plans")
+      .select(
+        "code, name, amount_fcfa, duration_days, limits, tagline, features, highlight",
+      )
+      .eq("active", true)
+      .order("position"),
+    db
+      .from("subscriptions")
+      .select("plan, starts_at, ends_at")
+      .eq("user_id", userId)
+      .gt("ends_at", now)
+      .order("ends_at", { ascending: false }),
+    checkQuota(db, "agent_messages", true),
+    checkQuota(db, "cover_letters", true),
+    checkQuota(db, "cv_generations", true),
+    checkQuota(db, "matches_viewed", true),
+    checkQuota(db, "external_offers", true),
+  ]);
   const offers = (plans ?? []).map(toOffer);
   const running = (subs ?? []).find((s) => s.starts_at <= now) ?? null;
   const code = (running?.plan ?? "free") as PlanCode;
@@ -144,6 +156,7 @@ export async function getBilling(db: Db, userId: string): Promise<Billing> {
       cover_letters: letters,
       cv_generations: cvs,
       matches_viewed: matches,
+      external_offers: external,
     },
   };
 }
