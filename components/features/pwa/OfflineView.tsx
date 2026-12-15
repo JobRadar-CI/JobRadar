@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw, WifiOff } from "lucide-react";
 import { RadarMark } from "@/components/ui/Logo";
-import { salaryLabel } from "@/lib/jobs/display";
+import { hasSalary, salaryLabel } from "@/lib/jobs/display";
 import { idbAvailable, kvGet } from "@/lib/offline/idb";
 import { useOnline } from "@/lib/offline/use-online";
 import {
@@ -124,7 +124,9 @@ export function OfflineView() {
                           <span className="mt-1 block text-sm text-navy">
                             {[
                               job.contractType,
-                              salaryLabel(job.salaryMin, job.salaryMax),
+                              hasSalary(job.salaryMin, job.salaryMax)
+                                ? salaryLabel(job.salaryMin, job.salaryMax)
+                                : null,
                             ]
                               .filter(Boolean)
                               .join(" · ")}

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { RadarMark, Wordmark } from "@/components/ui/Logo";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { ScoreRing } from "@/components/ui/ScoreRing";
+import { JobCard } from "@/components/features/jobs/JobCard";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Stepper } from "@/components/ui/Stepper";
 import { useToast } from "@/components/ui/Toast";
@@ -75,6 +76,14 @@ export function KitDemo() {
         </div>
       </Section>
 
+      <Section title="Cartes d’offre">
+        <ul className="grid gap-3">
+          {KIT_OFFERS.map((job, i) => (
+            <JobCard key={job.id} job={job} index={i} />
+          ))}
+        </ul>
+      </Section>
+
       <Section title="Cartes">
         <Card>
           <p className="font-bold">Responsable entrepôt</p>
@@ -136,3 +145,45 @@ export function KitDemo() {
     </main>
   );
 }
+
+/** Fictional offers to show the list card (chantier 2). */
+const KIT_OFFERS = [
+  {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    title: "Comptable confirmé",
+    company: "Ébène Distribution",
+    city: "Abidjan · Plateau",
+    contractType: "CDI",
+    salaryMin: 400_000,
+    salaryMax: 550_000,
+    publishedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+    isSuspicious: false,
+    score: 88,
+    reasons: [],
+    saved: false,
+    otherCities: [],
+    highlights: [
+      { ok: true, text: "Compétence Sage trouvée" },
+      { ok: true, text: "Ville proche" },
+      { ok: true, text: "Salaire indiqué" },
+    ],
+    earlyApplicant: true,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000a2",
+    title: "Magasinier",
+    company: "Lagune Logistique",
+    city: "San-Pédro",
+    contractType: "CDD",
+    salaryMin: null,
+    salaryMax: null,
+    publishedAt: new Date(Date.now() - 9 * 86_400_000).toISOString(),
+    isSuspicious: false,
+    score: 61,
+    reasons: [],
+    saved: false,
+    otherCities: [],
+    highlights: [{ ok: true, text: "Compétence Excel trouvée" }],
+    earlyApplicant: false,
+  },
+];

@@ -184,6 +184,10 @@ export default async function SubscriptionPage({
                 q={billing.usage.cv_generations}
               />
               <UsageBar
+                label="Offres externes ajoutées ce mois"
+                q={billing.usage.external_offers}
+              />
+              <UsageBar
                 label="Avis d’entretien ce mois"
                 q={billing.usage.interview_feedback}
               />

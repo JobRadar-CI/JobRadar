@@ -3,21 +3,25 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
 import { JobCard } from "@/components/features/jobs/JobCard";
+import { OffersTabs } from "@/components/features/jobs/OffersTabs";
+import { SavedFilters } from "@/components/features/jobs/SavedFilters";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   ensureFreshMatches,
   getOffers,
+  getSavedFilters,
   type OfferFilters,
 } from "@/lib/matching/queries";
 import { userSession } from "@/lib/applications/queries";
 import { checkQuota } from "@/lib/payments/billing";
 import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { cn } from "@/lib/ui/cn";
+import { pickFilters } from "@/lib/matching/saved-filters";
 
 export const metadata: Metadata = { title: "Offres" };
 
-type Params = OfferFilters & { limite?: string };
+type Params = OfferFilters & { limite?: string; filtre?: string };
 
 /** Quick filters (maquette 8). Each chip toggles one query parameter. */
 const CHIPS: Array<{ label: string; key: keyof Params; value: string }> = [
@@ -55,7 +59,10 @@ export default async function OffersPage({
     favoris: typeof raw.favoris === "string" ? raw.favoris : undefined,
   };
   await ensureFreshMatches();
-  const offers = await getOffers(params);
+  const [offers, saved] = await Promise.all([
+    getOffers(params),
+    getSavedFilters(),
+  ]);
   if (!offers) redirect("/connexion?next=/offres");
 
   const byScore = params.tri !== "recent" && offers.personalised;
@@ -83,6 +90,7 @@ export default async function OffersPage({
       ) : null}
       <div className="sticky top-[env(safe-area-inset-top)] z-10 flex flex-col gap-3 border-b border-line bg-bg/95 px-4 pt-4 pb-3 backdrop-blur">
         <h1 className="sr-only">Offres d’emploi</h1>
+        <OffersTabs current="catalogue" />
         <form action="/offres" role="search" className="relative">
           {Object.entries(params).map(([k, v]) =>
             k !== "q" && v ? (
@@ -138,9 +146,21 @@ export default async function OffersPage({
             })}
           </ul>
         </nav>
+        {saved ? (
+          <SavedFilters
+            saved={saved.filters}
+            current={pickFilters(params)}
+            max={saved.max}
+          />
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-3 px-4 pt-3">
+        {raw.filtre === "enregistre" ? (
+          <p role="status" className="rounded-card bg-mint-100 p-3 text-navy">
+            Filtre enregistré. Retrouve-le en un tap dans « Mes filtres ».
+          </p>
+        ) : null}
         <p className="text-sm text-muted" aria-live="polite">
           {hidden > 0 ? `${shown.length} sur ` : ""}
           {offers.total} offre{offers.total > 1 ? "s" : ""}

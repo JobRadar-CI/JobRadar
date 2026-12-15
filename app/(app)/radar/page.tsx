@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { RadarChat } from "@/components/features/radar/RadarChat";
 import { RadarMark } from "@/components/ui/Logo";
 import { findConversation, loadHistory } from "@/lib/agent/conversation";
+import { loadStarterFacts, pickStarters } from "@/lib/agent/starters";
 import { chatContextSchema, type ChatContext } from "@/lib/agent/types";
 import { userSession } from "@/lib/applications/queries";
 import { getSheetOffers } from "@/lib/payments/billing";
@@ -27,9 +28,11 @@ export default async function RadarPage({
   const parsed = chatContextSchema.safeParse(await searchParams);
   const context: ChatContext = parsed.success ? parsed.data : {};
   const conversationId = await findConversation(s.db);
-  const [history, offers] = await Promise.all([
+  const [history, offers, facts] = await Promise.all([
     conversationId ? loadHistory(s.db, conversationId) : Promise.resolve([]),
     getSheetOffers(s.db),
+    // Opened on a precise subject: the opener is sent, no need for starters.
+    context.sujet ? null : loadStarterFacts(s.db, s.userId).catch(() => null),
   ]);
 
   return (
@@ -53,6 +56,7 @@ export default async function RadarPage({
         context={context}
         opener={context.sujet ? OPENERS[context.sujet] : null}
         offers={offers}
+        starters={facts ? pickStarters(facts) : []}
       />
     </div>
   );

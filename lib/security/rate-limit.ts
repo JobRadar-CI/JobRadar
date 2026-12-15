@@ -14,6 +14,7 @@ export const RATE_LIMITS = {
   push_test: { max: 5, windowSeconds: 3600 },
   offline_snapshot: { max: 60, windowSeconds: 3600 },
   data_export: { max: 5, windowSeconds: 3600 },
+  external_offer: { max: 20, windowSeconds: 3600 },
   interview_feedback: { max: 20, windowSeconds: 3600 },
 } as const;
 export type RateLimitedAction = keyof typeof RATE_LIMITS;
