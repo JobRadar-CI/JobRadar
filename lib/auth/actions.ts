@@ -44,11 +44,16 @@ export async function requestCode(
   formData: FormData,
 ): Promise<AuthState> {
   const parsed = requestCodeSchema.safeParse(Object.fromEntries(formData));
+  const recruiter = formData.get("audience") === "recruiter";
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
+    const consentIssue = issue?.path[0] === "consent";
     return {
       status: "error",
-      message: issue?.message ?? "Vérifie le formulaire.",
+      message:
+        recruiter && consentIssue
+          ? "Coche la case pour accepter les conditions d’utilisation."
+          : (issue?.message ?? "Vérifie le formulaire."),
       field: String(issue?.path[0] ?? ""),
     };
   }
@@ -56,7 +61,9 @@ export async function requestCode(
 
   const metadata =
     input.mode === "signup"
-      ? { full_name: input.fullName, consent_ai: "true" }
+      ? recruiter
+        ? { full_name: input.fullName }
+        : { full_name: input.fullName, consent_ai: "true" }
       : undefined;
   const shouldCreateUser = input.mode === "signup";
   const next = safeNextPath(formData.get("next"));

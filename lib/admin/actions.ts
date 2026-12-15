@@ -172,3 +172,32 @@ export async function createManualJobAction(
     `/admin/offres?ok=${enrichment.isSuspicious ? "creee-suspecte" : "creee"}`,
   );
 }
+
+const companyDecision = z.object({
+  companyId: z.uuid(),
+  status: z.enum(["verified", "rejected", "pending"]),
+  reason: z.string().trim().max(500).optional(),
+});
+
+/** M4 · An admin verifies or rejects a company (audit logged by the database). */
+export async function setCompanyStatusAction(formData: FormData) {
+  const parsed = companyDecision.safeParse({
+    companyId: formData.get("companyId"),
+    status: formData.get("status"),
+    reason: formData.get("reason") ?? undefined,
+  });
+  if (!parsed.success) redirect("/admin/entreprises?ok=0");
+  if (
+    parsed.data.status === "rejected" &&
+    (parsed.data.reason ?? "").length < 3
+  )
+    redirect("/admin/entreprises?ok=motif");
+  const s = await requireAdmin();
+  const { error } = await s.db.rpc("admin_set_company_status", {
+    p_company_id: parsed.data.companyId,
+    p_status: parsed.data.status,
+    p_reason: parsed.data.reason ?? "",
+  });
+  revalidatePath("/admin/entreprises");
+  redirect(`/admin/entreprises?ok=${error ? "0" : parsed.data.status}`);
+}

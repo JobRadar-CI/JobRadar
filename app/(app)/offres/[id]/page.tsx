@@ -11,6 +11,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import Link from "next/link";
 import { z } from "zod";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
@@ -28,6 +29,7 @@ import { applicationIdForJob } from "@/lib/applications/queries";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { RadarMark } from "@/components/ui/Logo";
+import { findVerifiedCompany } from "@/lib/recruiters/queries";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { hasSalary, publishedLabel, salaryLabel } from "@/lib/jobs/display";
 import { getOffer, type OfferDetail } from "@/lib/matching/queries";
@@ -77,9 +79,14 @@ export default async function OfferPage({
     if (!(await getUserId())) redirect(`/connexion?next=/offres/${id}`);
     notFound();
   }
-  const [applicationId, { erreur: error, limite, ajoutee }] = await Promise.all(
-    [applicationIdForJob(job.id), searchParams],
-  );
+  const [applicationId, { erreur: error, limite, ajoutee }, verified] =
+    await Promise.all([
+      applicationIdForJob(job.id),
+      searchParams,
+      job.isExternal || job.isSuspicious
+        ? Promise.resolve(null)
+        : findVerifiedCompany(job.company),
+    ]);
 
   const where = [
     job.company ?? "Recruteur non identifié",
@@ -148,10 +155,18 @@ export default async function OfferPage({
               Publiée {published}
             </Chip>
           ) : null}
-          {!job.isSuspicious &&
-          !job.isExternal &&
-          job.trustScore >= 80 &&
-          job.company ? (
+          {verified ? (
+            <Link
+              href={`/entreprises/${verified.slug}`}
+              className="inline-flex min-h-7 items-center gap-1 rounded-full bg-mint-100 px-3 text-sm font-semibold whitespace-nowrap text-mint-700 underline-offset-2 hover:underline"
+            >
+              <ShieldCheck aria-hidden="true" size={14} />
+              Entreprise vérifiée
+            </Link>
+          ) : !job.isSuspicious &&
+            !job.isExternal &&
+            job.trustScore >= 80 &&
+            job.company ? (
             <Chip tone="blue">
               <ShieldCheck aria-hidden="true" size={14} />
               Entreprise identifiée
