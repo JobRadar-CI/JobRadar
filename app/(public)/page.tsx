@@ -4,6 +4,9 @@ import { DemoButton } from "@/components/features/demo/DemoButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { RadarPreview } from "@/components/features/landing/RadarPreview";
 
+// The sample CV scores depend on the current month (date checks): refresh hourly.
+export const revalidate = 3600;
+
 export default function HomePage() {
   return (
     <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-8 pb-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24">

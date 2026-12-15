@@ -1,9 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reminderFor } from "@/lib/applications/display";
 import { tailorCv, writeDrafts } from "@/lib/applications/writer";
-import { analyzeCv } from "@/lib/cv/analyze";
-import { getCvExtractor } from "@/lib/cv/extractor";
-import { rewriteCv, scoreAfter } from "@/lib/cv/rewrite";
+import { scoreAfter } from "@/lib/cv/rewrite";
 import { toJson } from "@/lib/cv/store";
 import { getEmbedder } from "@/lib/jobs/embed";
 import { getJobEnricher } from "@/lib/jobs/enrich";
@@ -13,6 +11,7 @@ import type { JobSourceAdapter } from "@/lib/jobs/types";
 import { refreshMatches } from "@/lib/matching/refresh";
 import type { Database } from "@/lib/supabase/database.types";
 import { demoAccount } from "./config";
+import { buildDemoCv } from "./cv";
 import { DEMO_CV_TEXT, DEMO_PROFILE } from "./data";
 
 type Db = SupabaseClient<Database>;
@@ -126,14 +125,14 @@ export async function resetDemoAccount(
       })
       .eq("user_id", userId);
 
-    // The CV, read and scored exactly like an uploaded one.
-    const structured = await getCvExtractor().extract({ text: DEMO_CV_TEXT });
-    const analysis = analyzeCv({
-      profile: structured,
-      text: DEMO_CV_TEXT,
-      pages: 1,
-      source: "pdf",
-    });
+    // The CV, read and scored exactly like an uploaded one (same source as the home page).
+    const {
+      structured,
+      analysis,
+      improved,
+      changes,
+      scoreAfter: improvedScore,
+    } = await buildDemoCv();
     const { data: original, error: cvError } = await db
       .from("cv_documents")
       .insert({
@@ -150,24 +149,13 @@ export async function resetDemoAccount(
     if (cvError || !original)
       throw new Error(`demo CV failed: ${cvError?.code ?? "unknown"}`);
 
-    const { profile: improved, changes } = rewriteCv({
-      original: structured,
-      analysis,
-      answers: {},
-      account: {
-        fullName: DEMO_PROFILE.full_name,
-        city: DEMO_PROFILE.city,
-        phone: null,
-        email: null,
-      },
-    });
     await db.from("cv_documents").insert({
       user_id: userId,
       kind: "improved",
       based_on: original.id,
       structured: toJson(improved),
       changes: toJson(changes),
-      score: scoreAfter(improved),
+      score: improvedScore,
     });
 
     const matched = await refreshMatches(db, userId, now);

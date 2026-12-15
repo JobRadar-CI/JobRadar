@@ -8,7 +8,8 @@ type Groupable = {
   otherCities: string[];
 };
 
-const key = (job: Groupable) =>
+/** Same title + same company (case and accents ignored): one offer in several cities. */
+export const offerKey = (job: { title: string; company: string | null }) =>
   `${job.title}|${job.company ?? ""}`
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -29,7 +30,7 @@ export function groupSameOffers<T extends Groupable>(jobs: T[]): T[] {
       out.push(job);
       continue;
     }
-    const k = key(job);
+    const k = offerKey(job);
     const first = groups.get(k);
     if (!first) {
       const copy = { ...job, otherCities: [...job.otherCities] };
@@ -47,6 +48,22 @@ export function groupSameOffers<T extends Groupable>(jobs: T[]): T[] {
     }
   }
   return out;
+}
+
+/**
+ * Ranking used everywhere an offer list is sorted for the user (dashboard, Radar,
+ * list): best score first, then the newest, then a stable tie-break. The grouped
+ * card keeps the first city, so the same order gives the same places everywhere.
+ */
+export function byScore(
+  a: { id: string; score: number | null; publishedAt: string | null },
+  b: { id: string; score: number | null; publishedAt: string | null },
+): number {
+  return (
+    (b.score ?? -1) - (a.score ?? -1) ||
+    (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "") ||
+    a.id.localeCompare(b.id)
+  );
 }
 
 /** "Abobo" or "2 villes : Abobo, Korhogo". */

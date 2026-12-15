@@ -34,6 +34,7 @@ import { findVerifiedCompany, recordJobView } from "@/lib/recruiters/queries";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { hasSalary, publishedLabel, salaryLabel } from "@/lib/jobs/display";
 import { getOffer, type OfferDetail } from "@/lib/matching/queries";
+import { citiesLabel } from "@/lib/matching/group";
 import { verdictFor } from "@/lib/matching/score";
 import { getUserId } from "@/lib/supabase/server";
 
@@ -89,14 +90,7 @@ export default async function OfferPage({
         : findVerifiedCompany(job.company, job.companyId),
     ]);
 
-  const where = [
-    job.company ?? "Recruteur non identifié",
-    job.city
-      ?.split("·")
-      .reverse()
-      .map((s) => s.trim())
-      .join(", "),
-  ]
+  const where = [job.company ?? "Recruteur non identifié", citiesLabel(job)]
     .filter(Boolean)
     .join(" · ");
   // M5: one more view for the company (ignored for its own members).

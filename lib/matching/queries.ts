@@ -2,7 +2,9 @@ import { cvProfileSchema } from "@/lib/cv/schema";
 import { CONTRACT_TYPES } from "@/lib/jobs/types";
 import { createClient } from "@/lib/supabase/server";
 import { needsRefresh } from "./freshness";
-import { groupSameOffers } from "./group";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { byScore, groupSameOffers, offerKey } from "./group";
 import {
   loadMatchInputs,
   refreshMatches,
@@ -14,6 +16,8 @@ import { pickFilters, type SavedFilterValues } from "./saved-filters";
 import type { MatchReason } from "./score";
 
 const DAY = 86_400_000;
+
+type Db = SupabaseClient<Database>;
 
 const JOB_CARD_FIELDS =
   "id, title, company, city, contract_type, salary_min, salary_max, published_at, expires_at, is_suspicious, skills, experience_level" as const;
@@ -133,25 +137,65 @@ export type Dashboard = {
   best: JobCard[];
 };
 
+/**
+ * The user's recommendations, scored live by the same function as the offer list and
+ * the offer detail (the stored score only picks the candidates), sorted and grouped
+ * like the list. Single source for the dashboard and Radar's counts.
+ */
+export async function recommendedOffers(
+  db: Db,
+  userId: string,
+  now = new Date(),
+): Promise<{ cards: JobCard[]; unseen: Set<string> }> {
+  const [matches, inputs, saved] = await Promise.all([
+    db
+      .from("job_matches")
+      .select(`seen_at, job:jobs!inner(${JOB_CARD_FIELDS})`)
+      .eq("user_id", userId)
+      .is("dismissed_at", null)
+      .gt("job.expires_at", now.toISOString())
+      .order("score", { ascending: false })
+      .limit(50),
+    loadMatchInputs(db, userId),
+    db.from("saved_jobs").select("job_id").eq("user_id", userId),
+  ]);
+  const rows = (matches.data ?? []).filter((m) => !m.job.is_suspicious);
+  const sims = rows.length
+    ? await similarities(
+        db,
+        userId,
+        rows.map((m) => m.job.id),
+      ).catch(() => new Map<string, number>())
+    : new Map<string, number>();
+  const savedIds = new Set((saved.data ?? []).map((r) => r.job_id));
+  const cards = rows.flatMap((m) => {
+    // No similarity: the offer is no longer published (match_jobs filters it).
+    const sim = sims.get(m.job.id);
+    if (sim === undefined) return [];
+    const result = scoreJob(inputs.profile, m.job, sim, now);
+    return [
+      toCard(m.job, result.score, result.reasons, savedIds.has(m.job.id)),
+    ];
+  });
+  cards.sort(byScore);
+  return {
+    cards: groupSameOffers(cards),
+    unseen: new Set(rows.filter((m) => !m.seen_at).map((m) => m.job.id)),
+  };
+}
+
 export async function getDashboard(): Promise<Dashboard | null> {
   const s = await session();
   if (!s) return null;
   const { supabase, userId } = s;
   const weekAgo = new Date(Date.now() - 7 * DAY).toISOString();
-  const now = new Date().toISOString();
-  const [profile, matches, apps, interviews, cvs, saved] = await Promise.all([
+  const [profile, recommended, apps, interviews, cvs] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name")
       .eq("user_id", userId)
       .maybeSingle(),
-    supabase
-      .from("job_matches")
-      .select(`score, reasons, seen_at, job:jobs!inner(${JOB_CARD_FIELDS})`)
-      .is("dismissed_at", null)
-      .gt("job.expires_at", now)
-      .order("score", { ascending: false })
-      .limit(12),
+    recommendedOffers(supabase, userId),
     supabase
       .from("applications")
       .select("id", { count: "exact", head: true })
@@ -166,7 +210,6 @@ export async function getDashboard(): Promise<Dashboard | null> {
       .in("kind", ["improved", "original"])
       .order("updated_at", { ascending: false })
       .limit(4),
-    supabase.from("saved_jobs").select("job_id"),
   ]);
   const improved = cvs.data?.find((c) => c.kind === "improved");
   const cvRow = improved ?? cvs.data?.find((c) => c.kind === "original");
@@ -174,27 +217,14 @@ export async function getDashboard(): Promise<Dashboard | null> {
   const fullName =
     profile.data?.full_name ??
     (cvProfile?.success ? cvProfile.data.identity.fullName : null);
-  const savedIds = new Set((saved.data ?? []).map((r) => r.job_id));
-  const unseenIds = new Set(
-    (matches.data ?? []).filter((m) => !m.seen_at).map((m) => m.job.id),
-  );
-  const best = groupSameOffers(
-    (matches.data ?? []).map((m) =>
-      toCard(
-        m.job,
-        m.score,
-        (m.reasons ?? []) as MatchReason[],
-        savedIds.has(m.job.id),
-      ),
-    ),
-  ).slice(0, 3);
+  const best = recommended.cards.slice(0, 3);
   return {
     firstName: fullName?.split(" ")[0] ?? null,
     hasCv: Boolean(cvs.data?.length),
     applications: apps.count ?? 0,
     interviews: interviews.count ?? 0,
     cvScore: cvRow?.score ?? null,
-    newListed: best.filter((c) => unseenIds.has(c.id)).length,
+    newListed: best.filter((c) => recommended.unseen.has(c.id)).length,
     best,
   };
 }
@@ -308,9 +338,7 @@ export async function getOffers(
       ),
     };
   });
-  if (filters.tri !== "recent") {
-    cards.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-  }
+  if (filters.tri !== "recent") cards.sort(byScore);
   const grouped = groupSameOffers(cards);
   return {
     total: (count ?? cards.length) - (cards.length - grouped.length),
@@ -372,10 +400,11 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     .eq("id", id)
     .maybeSingle();
   if (!job) return null;
-  const [{ data: saved }, inputs, sims] = await Promise.all([
+  const [{ data: saved }, inputs, sims, otherCities] = await Promise.all([
     supabase.from("saved_jobs").select("id").eq("job_id", id).maybeSingle(),
     loadMatchInputs(supabase, userId),
     similarities(supabase, userId, [id]).catch(() => new Map<string, number>()),
+    job.owner_id ? Promise.resolve([]) : sameOfferCities(supabase, job),
   ]);
   const sim = sims.get(id);
   const result =
@@ -401,6 +430,7 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
       result?.reasons ?? [],
       Boolean(saved),
     ),
+    otherCities,
     earlyApplicant:
       !job.is_suspicious &&
       isEarlyApplicant(
@@ -425,6 +455,39 @@ export async function getOffer(id: string): Promise<OfferDetail | null> {
     applyEmail: job.apply_email,
     status: job.status,
   };
+}
+
+/**
+ * Cities of the same offer (same title + company) elsewhere, as the list groups them
+ * on one card: the detail shows the same places as the card the user tapped.
+ */
+async function sameOfferCities(
+  db: Db,
+  job: {
+    id: string;
+    title: string;
+    company: string | null;
+    city: string | null;
+  },
+): Promise<string[]> {
+  if (!job.company) return [];
+  const { data } = await db
+    .from("jobs")
+    .select("id, title, company, city, published_at")
+    .eq("company", job.company)
+    .neq("id", job.id)
+    .is("owner_id", null)
+    .eq("status", "published")
+    .gt("expires_at", new Date().toISOString())
+    .limit(20);
+  const key = offerKey(job);
+  const [grouped] = groupSameOffers([
+    { ...job, score: null, otherCities: [] as string[] },
+    ...(data ?? [])
+      .filter((j) => offerKey(j) === key)
+      .map((j) => ({ ...j, score: null, otherCities: [] as string[] })),
+  ]);
+  return grouped?.otherCities ?? [];
 }
 
 export type ExternalOffers = {

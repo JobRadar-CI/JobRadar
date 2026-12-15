@@ -45,3 +45,14 @@ describe("demo account", () => {
     expect(analysis.questions.length).toBeGreaterThanOrEqual(5);
   });
 });
+
+describe("demo CV (single source for the home page and the demo account)", () => {
+  it("gives the same scores every time, and the rewrite improves the CV", async () => {
+    const { buildDemoCv } = await import("@/lib/demo/cv");
+    const a = await buildDemoCv();
+    const b = await buildDemoCv();
+    expect(a.scoreBefore).toBe(b.scoreBefore);
+    expect(a.scoreAfter).toBe(b.scoreAfter);
+    expect(a.scoreAfter).toBeGreaterThan(a.scoreBefore);
+  });
+});

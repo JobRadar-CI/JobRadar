@@ -963,3 +963,15 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - M5 fusionné dans main (PR #35 puis #36) avec l'accord du responsable. Les 4 migrations M5 sont appliquées en production ; tests RLS verts en production (exécutés puis annulés). Déploiement Vercel réussi.
 - En production, le compte démo recruteur est créé par la tâche horaire (xx:45) et rempli par la remise à zéro de nuit (01:30).
 - Correctif : quand la démo recruteur est indisponible, le bouton de `/recruteurs` affiche maintenant « La démo recruteur n'est pas disponible pour le moment. Réessaie plus tard. ». Avant, la page revenait sans aucun message. La page reste statique (message renvoyé au formulaire, sans paramètre d'URL). Vérifié en local contre la base de test : message affiché en cas d'échec, démo ouverte quand le compte est prêt. lint, typecheck, 318 tests unitaires, 72 e2e verts.
+
+## 15 décembre 2026 · Cohérence des chiffres (branche `fix/coherence-chiffres`)
+
+Suite à l'audit mobile du site en production. Seules les incohérences de chiffres et de lieux sont traitées.
+
+- **Une seule source pour les scores d'offres** : l'accueil connecté et Radar recalculent le score à l'ouverture avec la même fonction que la liste et le détail. Le score enregistré la nuit ne sert plus qu'à choisir les offres candidates.
+- **Un seul tri et un seul regroupement** : la même offre dans plusieurs villes compte pour une seule offre partout. Radar compte « N offres à 70+ » sur ces offres regroupées : avant, Abobo et Korhogo comptaient pour 2.
+- **Lieux** : le détail d'une offre affiche les mêmes villes que la carte de la liste (« 2 villes : Abobo, Korhogo »).
+- **Score du CV sur la page d'accueil publique** : la conversation d'exemple (Aya, le compte démo) calcule ses chiffres à partir du même CV de démo que le compte démo (51 → 66 aujourd'hui, au lieu de 58 → 86 écrits en dur). La page se met à jour toutes les heures, car le score dépend du mois en cours.
+- **« Poste plus junior que ton profil »** : avoir plus d'expérience que demandé remplit l'exigence. Ce n'est plus un avertissement et cela n'enlève plus de points (« 5 ans d'expérience : plus que l'expérience demandée »). Un score élevé n'est donc plus accompagné d'un point faible contradictoire.
+- Note d'audit : les scores qui semblent différents juste après l'ouverture d'un écran (78, 81, 87 pour un 92) viennent de l'animation de l'anneau qui monte de 0 au score. La valeur finale est la même partout.
+- Vérifié en local contre la base de test (375 px) : même score sur l'accueil, la liste et le détail ; Radar compte autant d'offres à 70+ que la liste ; même lieu dans la liste et le détail. lint, typecheck, 321 tests unitaires, 72 e2e, build verts.
