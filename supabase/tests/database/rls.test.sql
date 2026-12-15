@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(87);
+select plan(93);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -252,6 +252,39 @@ reset role;
 set local role anon;
 select throws_ok($$ select * from public.job_applicant_counts(array['44444444-4444-4444-8444-444444444444']::uuid[]) $$,
   '42501', null, 'anonymous visitors cannot count applicants');
+
+-- ── Saved filters: private, capped by plan ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select lives_ok($$
+  insert into public.saved_filters (name, filters) values
+    ('Comptable Abidjan', '{"q":"comptable","ville":"Abidjan"}'),
+    ('CDI', '{"contrat":"CDI"}'), ('Stage', '{"contrat":"Stage"}'),
+    ('Bouaké', '{"ville":"Bouaké"}'), ('Récent', '{"recent":"7j"}')
+$$, 'a free user can save 5 filters');
+select throws_ok($$ insert into public.saved_filters (name, filters) values ('Sixième', '{}') $$,
+  'P0001', 'saved_filters_limit', 'a 6th filter is refused on the free plan');
+select throws_ok($$ insert into public.saved_filters (user_id, name, filters)
+  values ('22222222-2222-4222-8222-222222222222', 'Pour Koffi', '{}') $$,
+  '42501', null, 'nobody can save a filter for someone else');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select is_empty($$ select 1 from public.saved_filters $$, 'Koffi cannot see Aya''s filters');
+update public.saved_filters set name = 'Piraté';
+delete from public.saved_filters;
+reset role;
+select is((select count(*)::int from public.saved_filters where user_id = '11111111-1111-4111-8111-111111111111' and name <> 'Piraté'),
+  5, 'nobody else can rename or delete a filter');
+insert into public.subscriptions (user_id, plan, starts_at, ends_at)
+  values ('11111111-1111-4111-8111-111111111111', 'week', now() - interval '1 hour', now() + interval '6 days');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select lives_ok($$ insert into public.saved_filters (name, filters) values ('Sixième', '{}') $$,
+  'a pass allows more filters');
+reset role;
+delete from public.subscriptions where user_id = '11111111-1111-4111-8111-111111111111' and plan = 'week' and starts_at > now() - interval '2 hours';
 
 -- ── Anonymous ──
 reset role;

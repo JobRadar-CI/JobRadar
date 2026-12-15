@@ -740,3 +740,24 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-fiche-offre-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
+## 15 décembre 2026 · Chantier 3 · Filtres sauvegardés (branche `feat/filtres-sauvegardes`)
+
+**Fait**
+- Dans Offres, dès qu’un métier, une ville, un contrat ou « Moins de 7 jours » est choisi : « Enregistrer ce filtre », avec un nom proposé (« Comptable, Abidjan, CDI ») et modifiable.
+- Barre « Mes filtres » sous les filtres rapides : un tap réapplique le filtre ; le filtre actif est surligné.
+- Page `/offres/filtres` (« Gérer ») : ouvrir, renommer, supprimer, avec le compteur « 3 sur 5 ».
+- Limite : 5 filtres en gratuit, 30 avec un pass. Elle est contrôlée en base par un déclencheur, quel que soit le client. Au-delà, un message propose de supprimer un filtre ou de voir les pass. Deux filtres ne peuvent pas porter le même nom.
+- Table `saved_filters` avec RLS (lecture et écriture par le propriétaire seulement). Migration `20261228000000_saved_filters.sql`, appliquée sur **jobradar-dev uniquement**. Tests RLS : 6 nouveaux (5 filtres permis, le 6e refusé en gratuit, permis avec un pass, personne ne lit, renomme ou supprime ceux d’un autre, pas de filtre au nom d’un autre).
+- Tests : 3 tests unitaires (valeurs gardées et vérifiées, nom proposé, lien, longueur du nom) ; e2e : `/offres/filtres` exige d’être connecté.
+- Vérifié sur la base de test, à 375 px : enregistrer (nom proposé), réappliquer en un tap (filtre surligné), renommer, supprimer.
+
+**Décisions**
+- Seuls les filtres de recherche sont gardés (texte, ville, contrat, récence). Le tri et « Favoris » n’en font pas partie.
+- Limite dans `plans.limits.saved_filters_max`, modifiable sans toucher au code.
+
+**Questions**
+- ~~Limite avec un pass~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 5 en gratuit, 30 avec un pass. Assez pour plusieurs métiers et villes ; modifiable dans `plans.limits` sans toucher au code.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-filtres-sauvegardes-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.

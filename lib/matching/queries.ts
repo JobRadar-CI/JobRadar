@@ -10,6 +10,7 @@ import {
   similarities,
 } from "./refresh";
 import { EARLY, isEarlyApplicant, shortReasons } from "./highlights";
+import { pickFilters, type SavedFilterValues } from "./saved-filters";
 import type { MatchReason } from "./score";
 
 const DAY = 86_400_000;
@@ -464,5 +465,54 @@ export async function getExternalOffers(): Promise<ExternalOffers | null> {
     visible: cards.filter((c) => !c.hidden).map((c) => c.card),
     hidden: cards.filter((c) => c.hidden).map((c) => c.card),
     personalised: inputs.hasCv,
+  };
+}
+
+export type SavedFilter = {
+  id: string;
+  name: string;
+  filters: SavedFilterValues;
+};
+
+/** The user's saved filters (RLS: their own), oldest first, and their plan's cap. */
+export async function getSavedFilters(): Promise<{
+  filters: SavedFilter[];
+  max: number | null;
+} | null> {
+  const s = await session();
+  if (!s) return null;
+  const now = new Date().toISOString();
+  const [{ data: rows }, { data: subs }, { data: plans }] = await Promise.all([
+    s.supabase
+      .from("saved_filters")
+      .select("id, name, filters")
+      .order("created_at")
+      .limit(50),
+    s.supabase
+      .from("subscriptions")
+      .select("plan")
+      .eq("user_id", s.userId)
+      .lte("starts_at", now)
+      .gt("ends_at", now)
+      .order("ends_at", { ascending: false })
+      .limit(1),
+    s.supabase.from("plans").select("code, limits"),
+  ]);
+  const plan = subs?.[0]?.plan ?? "free";
+  const limits = (plans?.find((p) => p.code === plan)?.limits ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const max =
+    typeof limits.saved_filters_max === "number"
+      ? limits.saved_filters_max
+      : null;
+  return {
+    filters: (rows ?? []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      filters: pickFilters((r.filters ?? {}) as Record<string, unknown>),
+    })),
+    max,
   };
 }
