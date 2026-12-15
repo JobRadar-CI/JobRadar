@@ -709,7 +709,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Les motifs courts ne montrent que des points positifs et vérifiables. Les points à surveiller restent sur la fiche détaillée.
 
 **Questions**
-- Seuils de « Candidat précoce » (72 h, moins de 5 candidatures) à valider.
+- ~~Seuils de « Candidat précoce » à valider~~ : validés par le responsable le 15 décembre 2026 (72 h, moins de 5 candidatures).
 
 **Aperçu**
 - Aperçu Vercel : https://jobradar-git-feat-fiche-offre-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
