@@ -868,3 +868,6 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Tarifs recruteurs : la page dit « Créer ton compte est gratuit, les tarifs de publication seront annoncés avant l'ouverture ». Faut-il afficher « Gratuit pendant le lancement » ? C'est au responsable de décider.
 - Compte de démonstration recruteur : le compte démo actuel est un candidat (un compte = un rôle). Faut-il un second compte démo « recruteur » rempli ? Proposition : oui, avec M5, quand il y aura des offres et des candidats à montrer.
 - Délai de vérification annoncé : « en général sous 2 jours ouvrés ». À confirmer.
+
+**Aperçu**
+- Aperçu Vercel : https://jobradar-git-feat-m4-recruteurs-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
