@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(173);
+select plan(177);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -609,6 +609,20 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select is((select count(*)::int from public.jobs where demo_only), 0, 'real users never see the demo offers');
+
+-- ── Contact messages (M11): anyone sends, only admins read ──
+reset role;
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select lives_ok($$ insert into public.contact_messages (name, contact, topic, message) values ('Visiteur', 'visiteur@example.com', 'autre', 'Bonjour, une question sur JobRadar.') $$,
+  'a visitor can send a contact message');
+select throws_ok($$ select count(*) from public.contact_messages $$, '42501', null, 'a visitor cannot read contact messages');
+select throws_ok($$ insert into public.contact_messages (user_id, name, contact, topic, message) values ('11111111-1111-4111-8111-111111111111', 'Faux', 'faux@example.com', 'autre', 'Message au nom d''un autre.') $$,
+  '42501', null, 'a visitor cannot send a message in someone else''s name');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select is((select count(*)::int from public.contact_messages), 0, 'a user cannot read contact messages');
 
 -- ── Test account flag: set by the service role only ──
 reset role;

@@ -12,6 +12,9 @@ const LABELS: Record<string, string> = {
   "source.paused": "Source mise en pause",
   "payment.paid": "Pass payé",
   "account.deleted": "Compte supprimé",
+  "contact.read": "Message lu",
+  "contact.closed": "Message traité",
+  "contact.new": "Message rouvert",
 };
 
 /** Audit log (CLAUDE.md §17): admin actions, payments and account deletions. */

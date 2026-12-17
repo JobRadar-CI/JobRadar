@@ -11,7 +11,7 @@ export const NAV_LINKS = [
   { href: "/#comment-ca-marche", label: "Comment ça marche" },
   { href: "/#tarifs", label: "Tarifs" },
   { href: "/#recruteurs", label: "Recruteurs" },
-  { href: "/#faq", label: "Aide" },
+  { href: "/aide", label: "Aide" },
 ] as const;
 
 export const HERO = {
@@ -210,13 +210,15 @@ export const FOOTER = {
         { href: "/#tarifs", label: "Tarifs" },
         { href: "/installer", label: "Installer l’appli" },
         { href: "/recruteurs", label: "Recruteurs" },
+        { href: "/a-propos", label: "À propos" },
       ],
     },
     {
       title: "Aide",
       links: [
-        { href: "/#faq", label: "Questions fréquentes" },
-        { href: "/#fonctionnalites", label: "Reconnaître une arnaque" },
+        { href: "/aide", label: "Questions fréquentes" },
+        { href: "/arnaques", label: "Reconnaître une arnaque" },
+        { href: "/contact", label: "Contact" },
       ],
     },
     {
@@ -224,6 +226,7 @@ export const FOOTER = {
       links: [
         { href: "/confidentialite", label: "Confidentialité" },
         { href: "/cgu", label: "Conditions d’utilisation" },
+        { href: "/mentions-legales", label: "Mentions légales" },
       ],
     },
   ],

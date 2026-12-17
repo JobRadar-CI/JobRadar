@@ -121,7 +121,7 @@ export default async function CompanyPublicPage({ params }: Props) {
             <ul className="flex flex-col gap-3">
               {jobs.map((job) => (
                 <li key={job.id}>
-                  <Link href={`/offres/${job.id}`} className="block">
+                  <Link href={`/emplois/${job.id}`} className="block">
                     <Card className="flex flex-col gap-1 p-4 transition-shadow hover:shadow-md">
                       <p className="font-bold text-navy">{job.title}</p>
                       <p className="text-sm text-muted">

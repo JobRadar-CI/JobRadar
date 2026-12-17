@@ -527,6 +527,12 @@ export function Faq() {
             </details>
           ))}
         </div>
+        <Link
+          href="/aide"
+          className="mt-5 inline-flex min-h-11 items-center font-semibold text-blue underline underline-offset-4"
+        >
+          {FAQ.more}
+        </Link>
       </div>
       <script
         type="application/ld+json"
