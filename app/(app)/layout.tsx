@@ -11,6 +11,7 @@ import { getAccount } from "@/lib/recruiters/queries";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   // One account = one role (M4): recruiters have their own space.
   const account = await getAccount();
+  if (account?.suspended) redirect("/compte-suspendu");
   if (account?.role === "recruiter") redirect("/recrutement");
   return (
     <div className="min-h-dvh lg:pl-60">

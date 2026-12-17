@@ -1,6 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/database.types";
-import { getSupabaseEnv } from "@/lib/supabase/env";
+import { publicDb } from "@/lib/public-db";
 
 export type PublicPlan = {
   code: string;
@@ -18,12 +16,9 @@ export type PublicPlan = {
  * the pricing section then says the offers are coming, it never invents a price.
  */
 export async function getPublicPlans(): Promise<PublicPlan[]> {
-  const env = getSupabaseEnv();
-  if (!env) return [];
+  const db = publicDb();
+  if (!db) return [];
   try {
-    const db = createClient<Database>(env.url, env.key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
     const { data, error } = await db
       .from("plans")
       .select(

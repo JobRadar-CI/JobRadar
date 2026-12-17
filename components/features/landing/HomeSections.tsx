@@ -1,3 +1,4 @@
+import type { PublicTestimonial } from "@/lib/landing/testimonials";
 import Link from "next/link";
 import {
   BellRing,
@@ -425,9 +426,29 @@ export function Pricing({ plans }: { plans: PublicPlan[] }) {
   );
 }
 
-/* 4.10 Testimonials: examples outside production only, hidden in production. */
-export function Testimonials({ show }: { show: boolean }) {
-  if (!show) return null;
+/* 4.10 Testimonials: real ones (published with consent in the back-office) when there
+   are any; otherwise examples, outside production only and labelled "Exemple". */
+export function Testimonials({
+  real,
+  showExamples,
+}: {
+  real: PublicTestimonial[];
+  showExamples: boolean;
+}) {
+  if (!real.length && !showExamples) return null;
+  const items = real.length
+    ? real.map((t) => ({
+        key: t.id,
+        quote: t.quote,
+        who: t.fullName,
+        detail: [t.roleLabel, t.city].filter(Boolean).join(" · "),
+      }))
+    : TESTIMONIALS.examples.map((t) => ({
+        key: t.initials,
+        quote: t.quote,
+        who: t.initials,
+        detail: `${t.job} · ${t.city}`,
+      }));
   return (
     <section
       aria-labelledby="testimonials-title"
@@ -437,20 +458,20 @@ export function Testimonials({ show }: { show: boolean }) {
         <SectionTitle id="testimonials-title">
           {TESTIMONIALS.title}
         </SectionTitle>
-        <ExampleChip />
+        {real.length ? null : <ExampleChip />}
       </div>
       <ul className="mt-6 grid gap-4 lg:grid-cols-3">
-        {TESTIMONIALS.examples.map((t) => (
+        {items.map((t) => (
           <li
-            key={t.initials}
+            key={t.key}
             className="rounded-card border border-line bg-white p-5"
           >
             <blockquote className="text-base text-navy">
               « {t.quote} »
             </blockquote>
             <p className="mt-3 text-sm text-muted">
-              <strong className="text-navy">{t.initials}</strong> · {t.job} ·{" "}
-              {t.city}
+              <strong className="text-navy">{t.who}</strong>
+              {t.detail ? ` · ${t.detail}` : ""}
             </p>
           </li>
         ))}

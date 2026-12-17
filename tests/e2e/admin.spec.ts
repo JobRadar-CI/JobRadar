@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Back-office (M10)", () => {
+  for (const path of [
+    "/admin",
+    "/admin/equipe",
+    "/admin/parametres",
+    "/admin/temoignages",
+    "/admin/messages",
+  ])
+    test(`${path} renvoie vers la connexion sans session`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/connexion/);
+      await expect(page.getByText("Back-office")).toHaveCount(0);
+    });
+
+  test("la double vérification répond 404 sans session", async ({ page }) => {
+    const res = await page.goto("/admin-verification");
+    expect(res?.status()).toBe(404);
+  });
+
+  test("la page « compte suspendu » propose le contact", async ({ page }) => {
+    await page.goto("/compte-suspendu");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Ton compte est suspendu" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Écris-nous" }),
+    ).toHaveAttribute("href", "/contact?sujet=compte");
+  });
+});

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 import { Card } from "@/components/ui/Card";
-import { requireAdmin } from "@/lib/admin/guard";
+import Link from "next/link";
+import { requireStaff } from "@/lib/admin/guard";
+import { ADMIN_NAV, ROLE_HINTS, ROLE_LABELS, canOpen } from "@/lib/admin/roles";
 import { setSourceStatusAction } from "@/lib/admin/actions";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
@@ -38,7 +40,37 @@ const dateTime = (iso: string | null) =>
     : "jamais";
 
 export default async function AdminHome() {
-  const s = await requireAdmin();
+  const s = await requireStaff("dashboard");
+  if (s.role !== "admin") {
+    const links = ADMIN_NAV.filter(
+      (i) => i.section !== "dashboard" && canOpen(s.role, i.section),
+    );
+    return (
+      <>
+        <h1 className="font-display text-3xl font-extrabold text-navy">
+          Back-office
+        </h1>
+        <Card className="flex flex-col gap-3">
+          <p className="text-navy">
+            Ton rôle : <strong>{ROLE_LABELS[s.role]}</strong>.{" "}
+            {ROLE_HINTS[s.role]}
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {links.map((i) => (
+              <li key={i.href}>
+                <Link
+                  href={i.href}
+                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 font-semibold text-navy hover:bg-bg"
+                >
+                  {i.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </>
+    );
+  }
   const [{ data: raw }, { data: sources }] = await Promise.all([
     s.db.rpc("admin_overview"),
     s.db

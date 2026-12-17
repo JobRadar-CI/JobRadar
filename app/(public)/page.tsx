@@ -13,6 +13,7 @@ import {
 } from "@/components/features/landing/HomeSections";
 import { SEO } from "@/lib/landing/content";
 import { getPublicPlans } from "@/lib/landing/plans";
+import { getPublishedTestimonials } from "@/lib/landing/testimonials";
 
 // Static page, prices refreshed every hour (LANDING_PAGE §3).
 export const revalidate = 3600;
@@ -31,11 +32,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-/** Testimonials: examples outside production only, until real ones are published (§4.10). */
+/** Example testimonials outside production only; real ones (back-office, with consent) everywhere. */
 const showExampleTestimonials = process.env.VERCEL_ENV !== "production";
 
 export default async function HomePage() {
-  const plans = await getPublicPlans();
+  const [plans, testimonials] = await Promise.all([
+    getPublicPlans(),
+    getPublishedTestimonials(),
+  ]);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   const jsonLd = [
     {
@@ -60,7 +64,10 @@ export default async function HomePage() {
       <Features />
       <BeforeAfter />
       <Pricing plans={plans} />
-      <Testimonials show={showExampleTestimonials} />
+      <Testimonials
+        real={testimonials}
+        showExamples={showExampleTestimonials}
+      />
       <RecruitersCta />
       <Faq />
       <FinalCta />

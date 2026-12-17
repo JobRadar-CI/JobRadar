@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/Card";
 import { setContactStatusAction } from "@/lib/admin/contact-actions";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireStaff } from "@/lib/admin/guard";
 import { CONTACT_TOPICS } from "@/lib/help/content";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -19,7 +19,7 @@ export default async function AdminMessages({
   searchParams: Promise<{ statut?: string }>;
 }) {
   const { statut } = await searchParams;
-  const s = await requireAdmin();
+  const s = await requireStaff("messages");
   let query = s.db
     .from("contact_messages")
     .select("id, created_at, name, contact, topic, message, status")

@@ -1033,3 +1033,23 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Pied de page et en-tête : liens Aide, Arnaques, Contact, À propos, Mentions légales ; la FAQ de l'accueil renvoie vers `/aide`. `sitemap.xml` complété.
 - Contrôles : migration appliquée sur **dev**, advisors sans nouvelle alerte, RLS **176/176** (4 nouveaux tests), 319 tests unitaires, 80 tests e2e, typecheck et lint OK, aucun débordement à 390 et 1440 px. Captures : `docs/captures/m11/`.
 - Production : la migration sera appliquée après fusion (accord du 17/12).
+
+## 17 décembre 2026 · M10 partie 1 · Équipe, double vérification, paramètres, témoignages (branche `feat/m10-admin-roles`)
+
+- **Rôles** : `admin` (tout), `moderator`, `support`, `viewer` (migration `20270103000100`). Matrice des sections dans `lib/admin/roles.ts`, vérifiée côté serveur (`requireStaff(section)`) et en base (`private.has_admin_role()`, RLS et fonctions). Support : messages de contact et liste des utilisateurs ; lecture seule : utilisateurs et journal. Le menu ne montre que les sections ouvertes au rôle.
+- **Double vérification obligatoire** (TOTP, Supabase MFA) avant toute page du back-office : `/admin-verification` (QR code à scanner la première fois, puis code à 6 chiffres). 5 essais par 15 minutes, puis attente.
+- **Équipe** (`/admin/equipe`) : membres, e-mail, état de la double vérification, changement de rôle, ajout par e-mail d'un compte existant, retrait. Un admin ne peut pas changer son propre rôle (il reste toujours au moins un admin). Migration `20270103000200`.
+- **Suspension** : bouton Suspendre / Réactiver dans Utilisateurs (admins). Un compte suspendu arrive sur `/compte-suspendu` au lieu de son espace (candidat ou recruteur). Un admin ne peut pas être suspendu.
+- **Paramètres** (`/admin/parametres`) : drapeaux `signups_open` et `recruiters_open`, branchés sur les pages d'inscription et vérifiés dans l'action serveur. Si la base ne répond pas, le site reste ouvert.
+- **Témoignages** (`/admin/temoignages`) : uniquement de vraies personnes, date d'accord obligatoire, non publiés par défaut. Les témoignages publiés remplacent les exemples sur l'accueil (en production aussi) ; sans témoignage publié, la section reste masquée en production.
+- **`pnpm admin:create --email <adresse>`** : désigne le premier admin (crée le compte si besoin, sans mot de passe : connexion par lien, puis double vérification). **Non exécuté en production** : à lancer par le responsable, ou par Claude avec son accord et l'adresse choisie.
+- Journal : rôles, suspensions, paramètres, témoignages, messages.
+- Contrôles : migrations appliquées sur **dev**, RLS **194/194** (18 nouveaux tests), 324 tests unitaires, 87 tests e2e, typecheck et lint OK.
+
+### Décisions
+- Admin sans mot de passe : lien de connexion par e-mail + TOTP (au lieu du mot de passe temporaire de la spécification) : même niveau de sécurité, aucun secret à transmettre.
+- Sous-domaine `admin.<domaine>` et projet Vercel de démo admin : en attente du domaine et de l'accord (dépense éventuelle).
+
+### Reste pour M10 (partie 2)
+- Modération par le rôle `moderator` (offres, entreprises), tableau de bord pour les rôles non admin (après fusion de #43, qui modifie `admin_overview`), paiements, formules, modèles de CV, contenus, e-mails et push, conformité, état du système, export CSV.
+- Test de bout en bout de la double vérification avec un vrai téléphone : demande un admin et une application d'authentification.

@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "jobs:probe": "tsx scripts/jobs-probe.ts",
     "format:check": "prettier --check app components lib tests proxy.ts",
-    "db:types": "supabase gen types typescript --project-id wtyikwaenttgtfkaprwx --schema public > lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --project-id wtyikwaenttgtfkaprwx --schema public > lib/supabase/database.types.ts",
+    "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
