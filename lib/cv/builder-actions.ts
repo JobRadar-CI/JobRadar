@@ -92,8 +92,7 @@ export async function pageCountAction(
 }
 
 export type SaveContentResult =
-  | { status: "saved"; score: number }
-  | { status: "error"; message: string };
+  { status: "saved"; score: number } | { status: "error"; message: string };
 
 /**
  * Saves the content typed by the user in the CV builder. Only what the user wrote is

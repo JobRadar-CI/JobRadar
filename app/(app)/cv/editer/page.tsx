@@ -30,8 +30,8 @@ export default async function CvBuilderPage({
 }) {
   const s = await userSession();
   if (!s) redirect("/connexion?next=/cv/editer");
-  const [{ onglet, erreur }, cv, catalog, billing, account] =
-    await Promise.all([
+  const [{ onglet, erreur }, cv, catalog, billing, account] = await Promise.all(
+    [
       searchParams,
       getImprovedCv(),
       getCatalog(s.db),
@@ -42,7 +42,8 @@ export default async function CvBuilderPage({
         .eq("user_id", s.userId)
         .maybeSingle()
         .then((r) => r.data),
-    ]);
+    ],
+  );
 
   if (!cv)
     return (
