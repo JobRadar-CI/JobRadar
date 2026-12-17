@@ -1021,3 +1021,15 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 ### Questions
 - Témoignages réels : table `testimonials` et gestion dans l'admin à faire avec M10 ; d'ici là la section n'existe pas en production.
 - Liens « Contact », « Mentions légales », « Aide » détaillée : ajoutés avec M11 (pas de lien mort d'ici là).
+
+## 17 décembre 2026 · M11 · Site public, aide et confiance (branche `feat/m11-site-public`)
+
+- **`/aide`** : 16 questions en 5 thèmes (compte, CV, offres, paiement, sécurité), recherche instantanée sans réseau (accents ignorés), JSON-LD `FAQPage`. Textes dans `lib/help/content.ts`.
+- **`/arnaques`** : guide « Reconnaître une fausse offre » (6 signaux alignés sur la détection existante, que faire, lien vers le contact sujet « arnaque »).
+- **`/contact`** : formulaire (nom, e-mail ou numéro, sujet, message) validé par zod, champ piège anti-robots, frein global (30 messages / 10 min). Stocké dans la nouvelle table **`contact_messages`** (migration `20270103000000`) : tout le monde peut écrire, seuls les admins lisent et changent le statut. Supprimé avec le compte de son auteur. Journaux sans contenu.
+- **Admin › Messages** (`/admin/messages`) : liste filtrable par statut (nouveau, lu, traité), changement de statut journalisé dans `audit_log`.
+- **`/a-propos`** et **`/mentions-legales`** (éditeur lu dans `lib/legal.ts`, « communiqué avant l'ouverture au public » tant qu'il n'est pas rempli ; hébergeurs Vercel et Supabase).
+- **Offres publiques indexables** `/emplois/[id]` : seulement les offres publiées d'entreprises **vérifiées** (même règle RLS qu'avant pour les visiteurs), titre, entreprise, ville, contrat, salaire, compétences, appel « Postuler gratuitement » (`/inscription?next=/offres/<id>`). Les pages entreprise y renvoient. Pas de JSON-LD sur ces pages : le texte vient des recruteurs (CLAUDE.md §15).
+- Pied de page et en-tête : liens Aide, Arnaques, Contact, À propos, Mentions légales ; la FAQ de l'accueil renvoie vers `/aide`. `sitemap.xml` complété.
+- Contrôles : migration appliquée sur **dev**, advisors sans nouvelle alerte, RLS **176/176** (4 nouveaux tests), 319 tests unitaires, 80 tests e2e, typecheck et lint OK, aucun débordement à 390 et 1440 px. Captures : `docs/captures/m11/`.
+- Production : la migration sera appliquée après fusion (accord du 17/12).

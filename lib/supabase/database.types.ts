@@ -306,6 +306,43 @@ export type Database = {
           },
         ];
       };
+      contact_messages: {
+        Row: {
+          contact: string;
+          created_at: string;
+          id: string;
+          message: string;
+          name: string;
+          status: string;
+          topic: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact: string;
+          created_at?: string;
+          id?: string;
+          message: string;
+          name: string;
+          status?: string;
+          topic: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          contact?: string;
+          created_at?: string;
+          id?: string;
+          message?: string;
+          name?: string;
+          status?: string;
+          topic?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       conversations: {
         Row: {
           context: string;
@@ -1100,6 +1137,7 @@ export type Database = {
           full_name: string | null;
           id: string;
           is_demo: boolean;
+          is_test: boolean;
           matches_refreshed_at: string | null;
           mobility: string | null;
           notify_email: boolean;
@@ -1132,6 +1170,7 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           is_demo?: boolean;
+          is_test?: boolean;
           matches_refreshed_at?: string | null;
           mobility?: string | null;
           notify_email?: boolean;
@@ -1163,6 +1202,7 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           is_demo?: boolean;
+          is_test?: boolean;
           matches_refreshed_at?: string | null;
           mobility?: string | null;
           notify_email?: boolean;

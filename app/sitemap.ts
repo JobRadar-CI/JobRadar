@@ -2,10 +2,15 @@ import type { MetadataRoute } from "next";
 
 const PUBLIC_PATHS = [
   "/",
+  "/aide",
+  "/arnaques",
+  "/a-propos",
+  "/contact",
   "/recruteurs",
   "/installer",
   "/confidentialite",
   "/cgu",
+  "/mentions-legales",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
