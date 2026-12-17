@@ -969,7 +969,7 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - Paquet `resend` ajouté (SDK officiel, côté serveur uniquement). `lib/notifications/email.ts` : adaptateur `resend` en plus de `demo`, choisi par `EMAIL_PROVIDER=resend` (il faut aussi `RESEND_API_KEY`, sinon aucun e-mail). Expéditeur : `Radar JobRadar <notifications@jobradar-ci.app>`.
 - L'adaptateur ne lève jamais d'erreur : un refus de Resend ou une panne réseau renvoie « error ». Les journaux ne contiennent que le code d'erreur, sans adresse, sujet ni clé. La tâche `/api/cron/notifications` continue pour les autres utilisateurs et compte les échecs (`emailErrors`).
 - `supabase/config.jsonc` : SMTP personnalisé (smtp.resend.com, port 465, utilisateur `resend`, mot de passe `env(RESEND_API_KEY)`, expéditeur notifications@jobradar-ci.app) et modèles français « Ton code JobRadar » activés. Ce fichier ne sert qu'en local : les projets hébergés se règlent dans le tableau de bord Supabase.
-- Tests : sélection de l'adaptateur, expéditeur, refus et panne réseau (320 tests unitaires verts). lint, typecheck et build verts.
+- Tests : sélection de l'adaptateur, expéditeur, refus et panne réseau (319 tests unitaires verts). lint, typecheck et build verts.
 
 **À faire hors code (responsable)**
 - Vercel : `RESEND_API_KEY` (sensible) et `EMAIL_PROVIDER=resend`, d'abord en Preview pour tester, en Production seulement au moment de fusionner.
