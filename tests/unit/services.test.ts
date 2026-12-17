@@ -24,7 +24,9 @@ describe("service configuration", () => {
   });
 
   it("treats blank values as missing", () => {
-    expect(isServiceActive("anthropic", { ANTHROPIC_API_KEY: "  " })).toBe(false);
+    expect(isServiceActive("anthropic", { ANTHROPIC_API_KEY: "  " })).toBe(
+      false,
+    );
   });
 
   it("reports every service", () => {

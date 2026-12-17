@@ -56,7 +56,10 @@ export const SERVICES: Record<ServiceId, ServiceSpec> = {
 
 type Env = Record<string, string | undefined>;
 
-export function isServiceActive(id: ServiceId, env: Env = process.env): boolean {
+export function isServiceActive(
+  id: ServiceId,
+  env: Env = process.env,
+): boolean {
   return SERVICES[id].required.every((name) => Boolean(env[name]?.trim()));
 }
 
@@ -71,6 +74,9 @@ export function serviceStatus(
 }
 
 /** Names of the missing variables, for docs and the admin system page. */
-export function missingVariables(id: ServiceId, env: Env = process.env): string[] {
+export function missingVariables(
+  id: ServiceId,
+  env: Env = process.env,
+): string[] {
   return SERVICES[id].required.filter((name) => !env[name]?.trim());
 }
