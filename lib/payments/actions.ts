@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { userSession } from "@/lib/applications/queries";
-import { isDemoEmail } from "@/lib/demo/config";
 import { returnPath } from "./billing";
 import { paymentProvider } from "./index";
 import { DEMO_SIGNATURE_HEADER } from "./demo";
@@ -49,9 +48,6 @@ export async function startCheckoutAction(formData: FormData) {
   if (!provider) redirect(`${PAGE}?erreur=indisponible${depuis}`);
   const s = await userSession();
   if (!s) redirect(`/connexion?next=${PAGE}`);
-  const { data: claims } = await s.db.auth.getClaims();
-  if (isDemoEmail(claims?.claims?.email))
-    redirect(`${PAGE}?erreur=demo${depuis}`);
 
   const { data, error } = await s.db.rpc("start_payment", {
     p_plan: plan.data,
@@ -136,9 +132,6 @@ export async function joinWaitlistAction(formData: FormData) {
   if (!plan.success) redirect(`${PAGE}?erreur=choix${depuis}`);
   const s = await userSession();
   if (!s) redirect(`/connexion?next=${PAGE}`);
-  const { data: claims } = await s.db.auth.getClaims();
-  if (isDemoEmail(claims?.claims?.email))
-    redirect(`${PAGE}?erreur=demo${depuis}`);
   const { error } = await s.db.from("payment_waitlist").upsert(
     {
       user_id: s.userId,

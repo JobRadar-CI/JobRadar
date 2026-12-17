@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { userSession } from "@/lib/applications/queries";
-import { isDemoSession } from "@/lib/demo/session";
 import { getImprovedCv } from "./improved";
 import { newShareToken, shareExpiry } from "./space";
 
@@ -16,7 +15,6 @@ async function signedIn(next: string) {
 /** A 7-day read-only link to the improved CV; contact details hidden by default. */
 export async function createShareLinkAction(form: FormData): Promise<void> {
   const { db } = await signedIn("/profil/cv/partage");
-  if (await isDemoSession()) redirect("/profil/cv/partage?erreur=demo");
   const cv = await getImprovedCv();
   if (!cv) redirect("/onboarding/cv");
   const { error } = await db
@@ -33,7 +31,6 @@ export async function createShareLinkAction(form: FormData): Promise<void> {
 
 export async function revokeShareLinkAction(): Promise<void> {
   const { db } = await signedIn("/profil/cv/partage");
-  if (await isDemoSession()) redirect("/profil/cv/partage?erreur=demo");
   const cv = await getImprovedCv();
   if (!cv) redirect("/onboarding/cv");
   await db
@@ -48,7 +45,6 @@ export async function deleteTailoredCvAction(form: FormData): Promise<void> {
   const { db } = await signedIn("/profil/cv");
   const id = z.uuid().safeParse(form.get("id"));
   if (!id.success) redirect("/profil/cv?erreur=version");
-  if (await isDemoSession()) redirect("/profil/cv?erreur=demo");
   // RLS: only the user's own document is visible and deletable.
   const { data } = await db
     .from("cv_documents")

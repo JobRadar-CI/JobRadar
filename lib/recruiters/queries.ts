@@ -8,11 +8,9 @@ import type { Database } from "@/lib/supabase/database.types";
 type Db = SupabaseClient<Database>;
 
 export const COMPANY_FIELDS =
-  "id, name, slug, sector, size, city, website, rccm, description, benefits, logo_path, status, rejection_reason, verified_at, created_at, is_demo" as const;
+  "id, name, slug, sector, size, city, website, rccm, description, benefits, logo_path, status, rejection_reason, verified_at, created_at" as const;
 
 export type Company = {
-  /** Shared recruiter demo (fictional, reset every night). */
-  isDemo: boolean;
   id: string;
   name: string;
   slug: string;
@@ -31,7 +29,6 @@ export type Company = {
 };
 
 type CompanyRow = {
-  is_demo: boolean;
   id: string;
   name: string;
   slug: string;
@@ -73,7 +70,6 @@ export function toCompany(db: Db, r: CompanyRow): Company {
     rejectionReason: r.rejection_reason,
     verifiedAt: r.verified_at,
     createdAt: r.created_at,
-    isDemo: r.is_demo,
   };
 }
 
@@ -83,7 +79,7 @@ export const getAccount = cache(async () => {
   if (!s) return null;
   const { data } = await s.db
     .from("profiles")
-    .select("role, full_name, phone, is_demo")
+    .select("role, full_name, phone")
     .eq("user_id", s.userId)
     .maybeSingle();
   return {
@@ -91,7 +87,6 @@ export const getAccount = cache(async () => {
     role: data?.role ?? "candidate",
     fullName: data?.full_name ?? null,
     phone: data?.phone ?? null,
-    isDemo: data?.is_demo ?? false,
   };
 });
 

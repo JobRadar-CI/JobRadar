@@ -58,14 +58,12 @@ type Look = {
   hiddenSections: CvSection[];
 };
 
-type SaveState = "idle" | "saving" | "saved" | "demo" | "error";
-
-const DEMO_NOTE = "Compte démo : tes réglages ne sont pas enregistrés.";
+type SaveState = "idle" | "saving" | "saved" | "error";
 
 /**
  * CV builder (MODULES §M3). The content stays the same; the user picks a template,
  * a style and which sections show, and sees the result live. Every change is saved
- * automatically (except on the demo account and for templates of the Pass).
+ * automatically (except for templates of the Pass).
  */
 export function CvBuilder({
   initialTab,
@@ -73,7 +71,6 @@ export function CvBuilder({
   initialLook,
   catalog,
   photoUrl: initialPhotoUrl,
-  demo,
   error,
 }: {
   initialTab: BuilderTab;
@@ -81,7 +78,6 @@ export function CvBuilder({
   initialLook: CvLook;
   catalog: CatalogItem[];
   photoUrl: string | null;
-  demo: boolean;
   error: string | null;
 }) {
   const toast = useToast();
@@ -104,7 +100,7 @@ export function CvBuilder({
   const { profile, look } = history.present;
   const [photoUrl, setPhotoUrl] = useState(initialPhotoUrl);
   const [cropping, setCropping] = useState(false);
-  const [saveState, setSaveState] = useState<SaveState>(demo ? "demo" : "idle");
+  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [pages, setPages] = useState<{
     count: number;
     style: ResolvedStyle;
@@ -144,7 +140,7 @@ export function CvBuilder({
         : push(h, next),
     );
     lastSession.current = session ?? null;
-    if (!demo) setSaveState("saving");
+    setSaveState("saving");
   };
   const change = (fn: (l: Look) => Look, session?: string) => {
     dirty.current = true;
@@ -158,7 +154,7 @@ export function CvBuilder({
     dirty.current = true;
     contentDirty.current = true;
     lastSession.current = null;
-    if (!demo) setSaveState("saving");
+    setSaveState("saving");
     setHistory(undo);
     toast("Dernière modification annulée");
   };
@@ -178,13 +174,12 @@ export function CvBuilder({
 
   // Content saved field by field (debounced while typing).
   useEffect(() => {
-    if (demo || !contentDirty.current) return;
+    if (!contentDirty.current) return;
     const content = JSON.stringify(profile);
     const timer = window.setTimeout(() => {
       startTransition(async () => {
         const result = await saveContentAction(content);
         if (result.status === "saved") setSaveState("saved");
-        else if (result.status === "demo") setSaveState("demo");
         else {
           setSaveState("error");
           toast(result.message, "error");
@@ -192,12 +187,12 @@ export function CvBuilder({
       });
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [profile, demo, toast]);
+  }, [profile, toast]);
 
   useEffect(() => {
     const param = decodeURIComponent(lookParam(look));
     const timer = window.setTimeout(() => {
-      if (demo || !dirty.current) return;
+      if (!dirty.current) return;
       if (locked) {
         setSaveState("idle");
         return;
@@ -205,7 +200,6 @@ export function CvBuilder({
       startTransition(async () => {
         const result: SaveLookResult = await saveLookAction(param);
         if (result.status === "saved") setSaveState("saved");
-        else if (result.status === "demo") setSaveState("demo");
         else if (result.status === "locked") setSaveState("idle");
         else {
           setSaveState("error");
@@ -214,7 +208,7 @@ export function CvBuilder({
       });
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [look, demo, locked, toast]);
+  }, [look, locked, toast]);
 
   const goTo = (next: BuilderTab) => {
     setTab(next);
@@ -375,7 +369,7 @@ export function CvBuilder({
 
         <div className="flex flex-col gap-2 sm:flex-row">
           {/* Sends what is shown (content and look): the PDF matches the preview even
-              before the last save, and on the demo account. */}
+              before the last save. */}
           <form
             method="post"
             action="/api/cv/pdf?depuis=editeur"
@@ -411,16 +405,11 @@ export function CvBuilder({
         ) : null}
         <PhotoCropper
           open={cropping}
-          demo={demo}
           onClose={() => setCropping(false)}
           onSaved={(url) => {
             setPhotoUrl(url);
             if (template.photo) setStyle({ photo: true });
-            toast(
-              demo
-                ? "Photo ajoutée (non enregistrée en démo)"
-                : "Photo enregistrée",
-            );
+            toast("Photo enregistrée");
           }}
         />
       </div>
@@ -458,11 +447,9 @@ function SaveStatus({ state, locked }: { state: SaveState; locked: boolean }) {
       ? "Enregistrement…"
       : state === "saved"
         ? "Enregistré"
-        : state === "demo"
-          ? DEMO_NOTE
-          : state === "error"
-            ? "Pas enregistré. Vérifie ta connexion."
-            : "";
+        : state === "error"
+          ? "Pas enregistré. Vérifie ta connexion."
+          : "";
   return (
     <p role="status" aria-live="polite" className="min-h-6 text-sm text-muted">
       {state === "saved" ? (

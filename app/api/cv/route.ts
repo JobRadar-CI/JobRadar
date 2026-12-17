@@ -1,4 +1,3 @@
-import { DEMO_BLOCKED, isDemoEmail } from "@/lib/demo/config";
 import { NextResponse, type NextRequest } from "next/server";
 import { analysisWithoutCv, analyzeCv } from "@/lib/cv/analyze";
 import { getCvExtractor } from "@/lib/cv/extractor";
@@ -28,7 +27,6 @@ export async function POST(request: NextRequest) {
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
   if (!userId) return fail(401, "Ta session a expiré. Reconnecte-toi.");
-  if (isDemoEmail(claims?.claims?.email)) return fail(403, DEMO_BLOCKED);
 
   if (!(await withinRateLimit(supabase, "cv_upload"))) {
     return fail(429, RATE_LIMIT_MESSAGE);

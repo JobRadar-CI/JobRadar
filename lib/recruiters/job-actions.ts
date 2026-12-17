@@ -48,11 +48,6 @@ export async function saveJob(
   const space = await getRecruiterSpace();
   if (!space)
     return { status: "error", message: "Ta session a expiré. Reconnecte-toi." };
-  if (space.isDemo)
-    return {
-      status: "error",
-      message: "Le compte de démonstration ne publie pas d’offre.",
-    };
   if (!(await withinRateLimit(space.db, "recruiter_job")))
     return {
       status: "error",

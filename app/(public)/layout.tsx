@@ -28,13 +28,6 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             >
               Conditions d’utilisation
             </Link>
-            <Link
-              href="/demo"
-              prefetch={false}
-              className="underline underline-offset-4 hover:text-navy"
-            >
-              Voir la démo actuelle
-            </Link>
           </nav>
         </div>
       </footer>
