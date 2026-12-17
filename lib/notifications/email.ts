@@ -1,9 +1,9 @@
 import { Resend } from "resend";
 
 /**
- * E-mail sending (CLAUDE.md §3: Resend), chosen by EMAIL_PROVIDER:
- * - "demo" (default): sends nothing and logs no address;
- * - "resend": real sending through the Resend API, needs RESEND_API_KEY.
+ * E-mail sending (CLAUDE.md §3: Resend). Active when RESEND_API_KEY is set (and
+ * EMAIL_PROVIDER is empty or "resend"); otherwise there is no sender and no e-mail
+ * is sent, without error.
  * Senders never throw: a failure returns "error" so the hourly cron keeps going.
  * Logs carry no address, subject or key, only the error code.
  */
@@ -15,16 +15,6 @@ export interface EmailSender {
 }
 
 export const EMAIL_FROM = "Radar JobRadar <notifications@jobradar-ci.app>";
-
-export const demoEmailSender: EmailSender = {
-  name: "demo",
-  async send(message) {
-    console.info(
-      `[email] demo: not sent (subject length ${message.subject.length})`,
-    );
-    return "sent";
-  },
-};
 
 /** The part of the Resend client this adapter uses (replaceable in tests). */
 export type ResendLike = {
@@ -72,11 +62,8 @@ export function resendEmailSender(client: ResendLike): EmailSender {
 export function emailSender(
   env: Record<string, string | undefined> = process.env,
 ): EmailSender | null {
-  const name = (env.EMAIL_PROVIDER?.trim() || "demo").toLowerCase();
-  if (name === "demo") return demoEmailSender;
-  if (name === "resend") {
-    const key = env.RESEND_API_KEY?.trim();
-    return key ? resendEmailSender(new Resend(key)) : null;
-  }
-  return null;
+  const name = (env.EMAIL_PROVIDER?.trim() || "resend").toLowerCase();
+  const key = env.RESEND_API_KEY?.trim();
+  if (name !== "resend" || !key) return null;
+  return resendEmailSender(new Resend(key));
 }

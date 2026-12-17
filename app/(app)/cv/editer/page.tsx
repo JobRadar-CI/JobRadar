@@ -12,7 +12,6 @@ import { buttonClasses } from "@/components/ui/Button";
 import { userSession } from "@/lib/applications/queries";
 import { getImprovedCv } from "@/lib/cv/improved";
 import { canUseTemplate, getCatalog } from "@/lib/cv/templates/catalog";
-import { isDemoSession } from "@/lib/demo/session";
 import { getBilling } from "@/lib/payments/billing";
 
 export const metadata: Metadata = { title: "Créer mon CV" };
@@ -31,20 +30,20 @@ export default async function CvBuilderPage({
 }) {
   const s = await userSession();
   if (!s) redirect("/connexion?next=/cv/editer");
-  const [{ onglet, erreur }, cv, catalog, billing, demo, account] =
-    await Promise.all([
+  const [{ onglet, erreur }, cv, catalog, billing, account] = await Promise.all(
+    [
       searchParams,
       getImprovedCv(),
       getCatalog(s.db),
       getBilling(s.db, s.userId),
-      isDemoSession(),
       s.db
         .from("profiles")
         .select("avatar_path")
         .eq("user_id", s.userId)
         .maybeSingle()
         .then((r) => r.data),
-    ]);
+    ],
+  );
 
   if (!cv)
     return (
@@ -94,7 +93,6 @@ export default async function CvBuilderPage({
           locked: !canUseTemplate(t, billing.plan),
         }))}
         photoUrl={photoUrl}
-        demo={demo}
         error={erreur ? (ERRORS[erreur] ?? null) : null}
       />
     </>

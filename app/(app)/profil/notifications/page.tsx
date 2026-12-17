@@ -28,7 +28,7 @@ export default async function NotificationsPage() {
         </p>
         <NotificationSettings
           vapidKey={pushConfig()?.publicKey ?? null}
-          emailReady={sender !== null && sender.name !== "demo"}
+          emailReady={sender !== null}
           initial={{
             notify_new_jobs: profile?.notify_new_jobs ?? true,
             notify_reminders: profile?.notify_reminders ?? true,

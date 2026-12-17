@@ -20,7 +20,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ScoreRing } from "@/components/ui/ScoreRing";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { userSession } from "@/lib/applications/queries";
-import { DEMO_BLOCKED } from "@/lib/demo/config";
 import { getImprovedCv } from "@/lib/cv/improved";
 import { getTemplate } from "@/lib/cv/templates/manifest";
 import { activeShare, improvementTips } from "@/lib/cv/space";
@@ -36,7 +35,6 @@ const DONE: Record<string, string> = {
   supprime: "CV adapté supprimé.",
 };
 const ERRORS: Record<string, string> = {
-  demo: DEMO_BLOCKED,
   version: "Cette version est introuvable.",
   pdf: "Le PDF n’a pas pu être créé. Réessaie dans un instant.",
   cv: "On n’a pas retrouvé ton CV.",

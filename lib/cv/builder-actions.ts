@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { userSession } from "@/lib/applications/queries";
-import { isDemoSession } from "@/lib/demo/session";
 import { getBilling } from "@/lib/payments/billing";
 import { getImprovedCv } from "./improved";
 import { scoreAfter } from "./rewrite";
@@ -15,7 +14,6 @@ import type { ResolvedStyle } from "./templates/style";
 
 export type SaveLookResult =
   | { status: "saved" }
-  | { status: "demo" }
   | { status: "locked" }
   | { status: "error"; message: string };
 
@@ -29,7 +27,6 @@ export async function saveLookAction(raw: string): Promise<SaveLookResult> {
   const session = await userSession();
   if (!session)
     return { status: "error", message: "Reconnecte-toi pour enregistrer." };
-  if (await isDemoSession()) return { status: "demo" };
   const { db, userId } = session;
 
   if (look.template) {
@@ -95,9 +92,7 @@ export async function pageCountAction(
 }
 
 export type SaveContentResult =
-  | { status: "saved"; score: number }
-  | { status: "demo" }
-  | { status: "error"; message: string };
+  { status: "saved"; score: number } | { status: "error"; message: string };
 
 /**
  * Saves the content typed by the user in the CV builder. Only what the user wrote is
@@ -122,7 +117,6 @@ export async function saveContentAction(
   const session = await userSession();
   if (!session)
     return { status: "error", message: "Reconnecte-toi pour enregistrer." };
-  if (await isDemoSession()) return { status: "demo" };
   const cv = await getImprovedCv();
   if (!cv) return { status: "error", message: "Aucun CV à modifier." };
   const score = scoreAfter(parsed.data);

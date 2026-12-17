@@ -1,12 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { demoAgent } from "@/lib/agent/demo";
+import { getAgentModel, RADAR_SOON } from "@/lib/agent/model";
 import { checkQuota } from "@/lib/payments/billing";
 import { RATE_LIMIT_MESSAGE, withinRateLimit } from "@/lib/security/rate-limit";
-import {
-  getOrCreateConversation,
-  loadHistory,
-  saveMessage,
-} from "@/lib/agent/conversation";
+import { getOrCreateConversation, saveMessage } from "@/lib/agent/conversation";
 import {
   chatRequestSchema,
   type AgentEvent,
@@ -16,8 +12,6 @@ import { userSession } from "@/lib/applications/queries";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-const DEMO_MODEL = "demo";
 
 /**
  * Chat with Radar (CLAUDE.md §9): checks the session and the daily allowance, saves the
@@ -30,6 +24,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Connecte-toi pour parler à Radar." },
       { status: 401 },
+    );
+
+  // No model configured: nothing is counted or saved, Radar says it is coming.
+  const model = getAgentModel();
+  if (!model)
+    return NextResponse.json(
+      { error: RADAR_SOON, unavailable: true },
+      { status: 503 },
     );
 
   const body = chatRequestSchema.safeParse(
@@ -64,9 +66,6 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
-  const history = await loadHistory(s.db, conversationId, 4);
-  const last =
-    [...history].reverse().find((m) => m.role === "assistant")?.content ?? null;
   const saved = await saveMessage(s.db, conversationId, "user", {
     text: body.data.message,
   });
@@ -77,14 +76,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // The demo agent answers at once; the model will stream its tokens through the same events.
   let answer: MessageContent;
   try {
-    answer = await demoAgent(
-      { db: s.db, userId: s.userId, context: body.data.context },
-      body.data.message,
-      last,
-    );
+    answer = await model.answer({
+      db: s.db,
+      userId: s.userId,
+      message: body.data.message,
+      context: body.data.context,
+    });
   } catch (error) {
     console.warn(
       `[agent] failed: ${error instanceof Error ? error.message.slice(0, 200) : "unknown"}`,
@@ -95,7 +94,7 @@ export async function POST(request: NextRequest) {
     );
   }
   const stored = await saveMessage(s.db, conversationId, "assistant", answer, {
-    model: DEMO_MODEL,
+    model: model.name,
   });
   const message = stored ?? {
     id: crypto.randomUUID(),

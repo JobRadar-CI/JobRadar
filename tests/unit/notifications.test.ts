@@ -131,10 +131,14 @@ describe("configuration", () => {
     ).toBe("mailto:contact@example.com");
   });
 
-  it("uses the demo e-mail sender until a real one is configured", () => {
-    expect(emailSender({})?.name).toBe("demo");
-    expect(emailSender({ EMAIL_PROVIDER: "" })?.name).toBe("demo");
+  it("sends no e-mail until a Resend key is set", () => {
+    expect(emailSender({})).toBeNull();
+    expect(emailSender({ EMAIL_PROVIDER: "" })).toBeNull();
     expect(emailSender({ EMAIL_PROVIDER: "resend" })).toBeNull();
+    expect(emailSender({ RESEND_API_KEY: "re_test" })?.name).toBe("resend");
+    expect(
+      emailSender({ EMAIL_PROVIDER: "demo", RESEND_API_KEY: "re_test" }),
+    ).toBeNull();
     expect(
       emailSender({ EMAIL_PROVIDER: " Resend ", RESEND_API_KEY: "re_test" })
         ?.name,

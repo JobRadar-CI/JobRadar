@@ -978,6 +978,37 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 **Point ouvert**
 - Envoi réel de test fait le 17/12 depuis le poste local (Resend a accepté l'e-mail, expéditeur notifications@jobradar-ci.app).
 
+## 17 décembre 2026 · Chantier « mise en production complète » (branche `chore/production-kickoff`)
+
+### Inventaire du 17/12
+
+- **Supabase** : `jobradar-dev` (`wtyikwaenttgtfkaprwx`) et `JobRadar` production (`tutbelavrzxcsvwerddp`), Irlande. Les **29 migrations** de `supabase/migrations/` sont appliquées sur les deux projets (`supabase migration list`, local = distant, de `20261213000000` à `20270101000200`). Aucune migration manquante.
+- **Vercel** : projet `jobradar`, dernier déploiement de production prêt (fusion de la PR #39). Variables (noms seulement) :
+  - Production : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `RESEND_API_KEY`, `EMAIL_PROVIDER`, `DEMO_ACCOUNT_PASSWORD` (à retirer avec la démo) ;
+  - Preview : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DEMO_ACCOUNT_PASSWORD` (à retirer) ;
+  - Development : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **Resend** : connecteur sans droits suffisants le 17/12 (domaines et clés illisibles). Domaine `jobradar-ci.app` et clé à vérifier après reconnexion par le responsable.
+- **Spécifications** : `docs/LANDING_PAGE.md` et `docs/MODULES_A_CONSTRUIRE.md` présents. `RESTE_A_CONSTRUIRE.md` et les maquettes `landing/`, `modules/`, `reste/` ne sont ni sur le poste ni dans les fichiers du projet : demandées au responsable.
+
+### Accords du responsable (17/12, prompt « mise en production » confirmé par « Oui »)
+
+- appliquer les migrations manquantes en production ;
+- modifier les variables Vercel Production et les réglages Auth, Storage et SMTP du Supabase de production ;
+- fusionner sur `main` chaque PR dont la CI et l'aperçu Vercel sont verts ;
+- créer le compte de test (script, mot de passe lu dans `TEST_ACCOUNT_PASSWORD`, jamais dans le dépôt) ;
+- supprimer le mode démo, y compris `/demo`, les comptes démo et leurs données.
+
+Restent soumis à accord : toute dépense, la suppression ou la remise à zéro d'un projet Supabase ou Vercel, l'affichage d'un secret.
+
+### Fait
+
+- `lib/config/services.ts` : pour chaque service externe (Anthropic, Techmap, CinetPay, Resend, SMS, embeddings, Sentry), état actif ou inactif selon la présence des variables, message français à afficher quand il est inactif, liste des variables manquantes. Tests dans `tests/unit/services.test.ts` (les deux états pour chaque service).
+
+### Questions
+
+- Le compte de test `test@gmail.com` avec un mot de passe à 6 chiffres en production est devinable par n'importe qui. Il sera candidat seulement et marqué `is_test`. À supprimer après la recette (`pnpm account:test --delete`) ?
+- La mise à jour de la §0 de `CLAUDE.md`/`AGENTS.md` demandée par le prompt n'est pas encore faite (bloquée par le contrôle de sécurité de l'outil, à refaire avec le responsable).
+
 ## 17 décembre 2026 · Chantier « mise en production » (prompt PROMPT_PRODUCTION.md)
 
 ### Accords écrits du responsable (pour ce chantier)
@@ -1021,3 +1052,15 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 ### Questions
 - Témoignages réels : table `testimonials` et gestion dans l'admin à faire avec M10 ; d'ici là la section n'existe pas en production.
 - Liens « Contact », « Mentions légales », « Aide » détaillée : ajoutés avec M11 (pas de lien mort d'ici là).
+
+## 17 décembre 2026 · Compte de test (branche `feat/test-account`)
+
+- `pnpm account:test` (`scripts/create-test-account.ts`) crée ou met à jour le compte de test candidat par l'API admin de Supabase, e-mail confirmé (aucun e-mail envoyé). `pnpm account:test --delete` le supprime avec toutes ses données. Variables, dans l'environnement seulement : URL Supabase, `SUPABASE_SERVICE_ROLE_KEY`, `TEST_ACCOUNT_PASSWORD` (jamais dans le dépôt), `TEST_ACCOUNT_EMAIL` facultative.
+- Rôle `candidate`. Migration `20270102000500_test_account_flag.sql` : colonne `profiles.is_test`, que l'utilisateur ne peut pas modifier (test RLS ajouté, 173 verts sur dev) ; les statistiques de l'admin (`admin_overview`) ignorent les comptes de test.
+- Le mot de passe demandé est accepté par l'API admin, qui ne passe pas par la politique de mot de passe des inscriptions : la politique du site n'est pas baissée.
+- L'application ne connaissait que le lien de connexion. Nouvelle page `/connexion/mot-de-passe` (non indexée, sans lien depuis l'écran principal) pour les comptes créés par l'équipe.
+- Créé et vérifié sur jobradar-dev (connexion par mot de passe réussie, e-mail confirmé).
+
+### Questions
+- L'adresse du compte de test est une vraie adresse Gmail qui n'appartient pas à JobRadar : aucun e-mail ne doit lui être envoyé. Une adresse sur `jobradar-ci.app` serait plus sûre.
+- Mot de passe très faible en production : le compte est un simple candidat, mais n'importe qui peut s'y connecter. À supprimer (`--delete`) après la recette.

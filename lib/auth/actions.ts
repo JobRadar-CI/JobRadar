@@ -177,19 +177,6 @@ export async function deleteAccount(): Promise<ProfileState> {
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (!userId) redirect("/connexion");
-  // The shared recruiter demo account is never deleted by a visitor.
-  const { data: demoMember } = await supabase
-    .from("company_members")
-    .select("id, companies!inner(is_demo)")
-    .eq("user_id", userId)
-    .eq("companies.is_demo", true)
-    .maybeSingle();
-  if (demoMember)
-    return {
-      status: "error",
-      message: "Le compte de démonstration ne peut pas être supprimé.",
-    };
-
   const paths: string[] = [];
   const walk = async (prefix: string) => {
     const { data: entries } = await supabase.storage
