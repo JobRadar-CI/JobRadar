@@ -10,7 +10,7 @@ import {
 import { cosine, embedText } from "@/lib/jobs/embed";
 import { enrichByRules } from "@/lib/jobs/enrich";
 import { embeddingText } from "@/lib/jobs/pipeline";
-import { demoJobsForDay, demoSource } from "@/lib/jobs/sources/demo";
+import { demoJobsForDay, demoSource } from "../fixtures/demo-jobs";
 import {
   buildMatchProfile,
   profileEmbeddingText,

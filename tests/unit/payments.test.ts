@@ -56,13 +56,14 @@ describe("webhook signature", () => {
 });
 
 describe("payment provider choice", () => {
-  it("uses the demo provider outside production", () => {
-    expect(paymentProvider({})?.name).toBe("demo");
-    expect(paymentProvider({ VERCEL_ENV: "preview" })?.name).toBe("demo");
+  it("sells nothing without a configured provider (waiting list)", () => {
+    expect(paymentProvider({})).toBeNull();
+    expect(paymentProvider({ VERCEL_ENV: "preview" })).toBeNull();
+    expect(paymentProvider({ VERCEL_ENV: "production" })).toBeNull();
   });
 
-  it("never offers the test checkout in production", () => {
-    expect(paymentProvider({ VERCEL_ENV: "production" })).toBeNull();
+  it("has no simulated provider any more", () => {
+    expect(paymentProvider({ PAYMENT_PROVIDER: "demo" })).toBeNull();
     expect(
       paymentProvider({ VERCEL_ENV: "production", PAYMENT_PROVIDER: "demo" }),
     ).toBeNull();
@@ -84,14 +85,14 @@ describe("webhook processing", () => {
     const { rpc, client } = db("activated");
     const verify = vi
       .fn()
-      .mockResolvedValue({ status: "paid", check: { demo: "paid" } });
+      .mockResolvedValue({ status: "paid", check: { status: "paid" } });
     await expect(processNotification({ verify }, client, ref)).resolves.toBe(
       "activated",
     );
     expect(verify).toHaveBeenCalledWith(ref);
     expect(rpc).toHaveBeenCalledWith("activate_payment", {
       p_provider_ref: ref,
-      p_check: { demo: "paid" },
+      p_check: { status: "paid" },
     });
   });
 
