@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
-import { DemoReadOnly } from "@/components/features/profile/DemoReadOnly";
 import {
   AvatarPicker,
   PersonalInfoForm,
 } from "@/components/features/profile/PersonalInfoForm";
 import { Card } from "@/components/ui/Card";
 import { userSession } from "@/lib/applications/queries";
-import { isDemoEmail } from "@/lib/demo/config";
 import { getProfileOverview } from "@/lib/profile/queries";
 
 export const metadata: Metadata = { title: "Mes informations" };
@@ -29,7 +27,6 @@ export default async function PersonalInfoPage() {
     <>
       <ScreenHeader title="Mes informations" backHref="/profil" />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-5 pb-8">
-        {isDemoEmail(email) ? <DemoReadOnly /> : null}
         <Card>
           <h2 className="mb-3 font-display text-lg font-bold text-navy">
             Photo

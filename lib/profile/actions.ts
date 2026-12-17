@@ -4,8 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { userSession } from "@/lib/applications/queries";
 import { sniffCvFile } from "@/lib/cv/file-type";
-import { DEMO_BLOCKED } from "@/lib/demo/config";
-import { isDemoSession } from "@/lib/demo/session";
 import { needsRefresh } from "@/lib/matching/freshness";
 import { MAX_AVATAR_BYTES } from "@/lib/profile/options";
 import { refreshMatches } from "@/lib/matching/refresh";
@@ -59,7 +57,6 @@ export async function saveSearchPrefsAction(
   form: FormData,
 ): Promise<FormState> {
   const { db, userId } = await signedIn("/profil/recherche");
-  if (await isDemoSession()) return { status: "error", message: DEMO_BLOCKED };
   const parsed = searchPrefsSchema.safeParse(searchPrefsInput(form));
   if (!parsed.success)
     return {
@@ -106,7 +103,6 @@ export async function savePersonalInfoAction(
   form: FormData,
 ): Promise<FormState> {
   const { db, userId } = await signedIn("/profil/informations");
-  if (await isDemoSession()) return { status: "error", message: DEMO_BLOCKED };
   const parsed = personalInfoSchema.safeParse({
     fullName: String(form.get("fullName") ?? ""),
     phone: String(form.get("phone") ?? ""),
@@ -148,7 +144,6 @@ export async function saveAvatarAction(
   form: FormData,
 ): Promise<FormState> {
   const { db, userId } = await signedIn("/profil/informations");
-  if (await isDemoSession()) return { status: "error", message: DEMO_BLOCKED };
   const file = form.get("photo");
   if (!(file instanceof File) || file.size === 0)
     return { status: "error", message: "Choisis une photo." };
@@ -181,7 +176,6 @@ export async function saveAvatarAction(
 
 export async function removeAvatarAction(): Promise<FormState> {
   const { db, userId } = await signedIn("/profil/informations");
-  if (await isDemoSession()) return { status: "error", message: DEMO_BLOCKED };
   const { data: before } = await db
     .from("profiles")
     .select("avatar_path")
@@ -197,7 +191,6 @@ export async function removeAvatarAction(): Promise<FormState> {
 /** Consent to the AI analysis of the CV: withdrawing it stops every new analysis. */
 export async function setAiConsentAction(form: FormData): Promise<void> {
   const { db, userId } = await signedIn("/profil/confidentialite");
-  if (await isDemoSession()) redirect("/profil/confidentialite?erreur=demo");
   const give = form.get("consent") === "on";
   await db
     .from("profiles")
@@ -209,7 +202,6 @@ export async function setAiConsentAction(form: FormData): Promise<void> {
 /** Visible to recruiters (used by the recruiter space, M5). */
 export async function setVisibilityAction(form: FormData): Promise<void> {
   const { db, userId } = await signedIn("/profil/confidentialite");
-  if (await isDemoSession()) redirect("/profil/confidentialite?erreur=demo");
   const visible = form.get("visible") === "on";
   await db
     .from("profiles")
