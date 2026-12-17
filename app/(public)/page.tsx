@@ -1,53 +1,76 @@
-import Link from "next/link";
-import { Smartphone } from "lucide-react";
-import { DemoButton } from "@/components/features/demo/DemoButton";
-import { ButtonLink } from "@/components/ui/Button";
-import { RadarPreview } from "@/components/features/landing/RadarPreview";
+import type { Metadata } from "next";
+import {
+  BeforeAfter,
+  Faq,
+  Features,
+  FinalCta,
+  Hero,
+  Pricing,
+  RecruitersCta,
+  Steps,
+  Testimonials,
+  TrustStrip,
+} from "@/components/features/landing/HomeSections";
+import { SEO } from "@/lib/landing/content";
+import { getPublicPlans } from "@/lib/landing/plans";
 
-export default function HomePage() {
+// Static page, prices refreshed every hour (LANDING_PAGE §3).
+export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: { absolute: SEO.title },
+  description: SEO.description,
+  alternates: { canonical: "/", languages: { "fr-CI": "/" } },
+  openGraph: {
+    title: SEO.title,
+    description: SEO.description,
+    type: "website",
+    locale: "fr_CI",
+    siteName: "JobRadar",
+  },
+  twitter: { card: "summary_large_image" },
+};
+
+/** Testimonials: examples outside production only, until real ones are published (§4.10). */
+const showExampleTestimonials = process.env.VERCEL_ENV !== "production";
+
+export default async function HomePage() {
+  const plans = await getPublicPlans();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "JobRadar",
+      ...(appUrl ? { url: appUrl } : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "JobRadar",
+      inLanguage: "fr-CI",
+      ...(appUrl ? { url: appUrl } : {}),
+    },
+  ];
   return (
-    <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-8 pb-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24">
-      <section
-        aria-labelledby="hero-title"
-        className="text-center lg:text-left"
-      >
-        <p className="text-xs font-bold tracking-[0.2em] text-mint-700 uppercase">
-          Détectez votre avenir.
-        </p>
-        <h1
-          id="hero-title"
-          className="mt-3 font-display text-[30px] leading-[1.08] font-extrabold tracking-tight text-balance text-navy min-[400px]:text-[32px] sm:text-5xl lg:text-6xl"
-        >
-          Fini la recherche d’emploi en solo.{" "}
-          <span className="block">
-            <span className="text-mint-600">Radar</span> t’accompagne.
-          </span>
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base text-navy/80 sm:text-lg lg:mx-0">
-          Ton CV refait en PDF, les offres qui te correspondent chaque jour et
-          des candidatures prêtes en quelques minutes.
-        </p>
-        <div className="mt-6 flex justify-center gap-2.5 lg:justify-start">
-          <ButtonLink href="/inscription" variant="accent" size="compact">
-            Commencer gratuitement
-          </ButtonLink>
-          <ButtonLink href="/recruteurs" variant="secondary" size="compact">
-            Je recrute
-          </ButtonLink>
-        </div>
-        <DemoButton className="mx-auto mt-4 max-w-xs lg:mx-0" />
-        {/* M14: also offered here, not only in the banner; hidden in the installed app. */}
-        <Link
-          href="/installer"
-          className="hide-in-app mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-blue underline-offset-4 hover:underline"
-        >
-          <Smartphone aria-hidden="true" className="size-5" />
-          Installer l’appli sur mon téléphone
-        </Link>
-      </section>
-      <div className="mx-auto w-full max-w-md lg:max-w-none">
-        <RadarPreview />
-      </div>
-    </div>
+    <>
+      <Hero />
+      <TrustStrip />
+      <Steps />
+      <Features />
+      <BeforeAfter />
+      <Pricing plans={plans} />
+      <Testimonials show={showExampleTestimonials} />
+      <RecruitersCta />
+      <Faq />
+      <FinalCta />
+      <script
+        type="application/ld+json"
+        // Static data written here (never external content), "<" escaped.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+    </>
   );
 }
