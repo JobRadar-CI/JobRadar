@@ -111,6 +111,7 @@ async function handle(request: NextRequest) {
     gone: 0,
     failed: 0,
     emails: 0,
+    emailErrors: 0,
   };
   if (!userIds.length) return NextResponse.json({ ok: true, ...stats });
 
@@ -155,10 +156,18 @@ async function handle(request: NextRequest) {
       }
     }
     if (notice.email && mailer) {
-      const { data } = await db.auth.admin.getUserById(notice.userId);
-      const to = data.user?.email;
-      if (to && (await mailer.send({ to, ...notice.email })) === "sent")
-        stats.emails++;
+      // A failed lookup or send only counts as failed: the other users still get theirs.
+      try {
+        const { data } = await db.auth.admin.getUserById(notice.userId);
+        const to = data.user?.email;
+        if (to) {
+          if ((await mailer.send({ to, ...notice.email })) === "sent")
+            stats.emails++;
+          else stats.emailErrors++;
+        }
+      } catch {
+        stats.emailErrors++;
+      }
     }
   }
 

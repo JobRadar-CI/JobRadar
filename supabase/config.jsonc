@@ -276,23 +276,30 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Use a production-ready SMTP server
-      // "smtp": {
-      //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
-      // },
+      // Custom SMTP through Resend (domain jobradar-ci.app). The password is the Resend API key,
+      // read from the environment: never write it here. The hosted projects are set in the
+      // Supabase dashboard (Authentication > Emails > SMTP Settings), see docs/PROGRESS.md.
+      "smtp": {
+        "enabled": true,
+        "host": "smtp.resend.com",
+        "port": 465,
+        "user": "resend",
+        "pass": "env(RESEND_API_KEY)",
+        "admin_email": "notifications@jobradar-ci.app",
+        "sender_name": "Radar JobRadar"
+      },
 
-      // French code templates (./supabase/templates/code.html) need a custom SMTP provider on the
-      // free plan: enable them once Resend is configured (see docs/PROGRESS.md).
-      // "template": {
-      //   "confirmation": { "subject": "Ton code JobRadar", "content_path": "./supabase/templates/code.html" },
-      //   "magic_link": { "subject": "Ton code JobRadar", "content_path": "./supabase/templates/code.html" }
-      // },
+      // French code e-mails (./supabase/templates/code.html), sent through the SMTP above.
+      "template": {
+        "confirmation": {
+          "subject": "Ton code JobRadar",
+          "content_path": "./supabase/templates/code.html"
+        },
+        "magic_link": {
+          "subject": "Ton code JobRadar",
+          "content_path": "./supabase/templates/code.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

@@ -963,3 +963,17 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - M5 fusionné dans main (PR #35 puis #36) avec l'accord du responsable. Les 4 migrations M5 sont appliquées en production ; tests RLS verts en production (exécutés puis annulés). Déploiement Vercel réussi.
 - En production, le compte démo recruteur est créé par la tâche horaire (xx:45) et rempli par la remise à zéro de nuit (01:30).
 - Correctif : quand la démo recruteur est indisponible, le bouton de `/recruteurs` affiche maintenant « La démo recruteur n'est pas disponible pour le moment. Réessaie plus tard. ». Avant, la page revenait sans aucun message. La page reste statique (message renvoyé au formulaire, sans paramètre d'URL). Vérifié en local contre la base de test : message affiché en cas d'échec, démo ouverte quand le compte est prêt. lint, typecheck, 318 tests unitaires, 72 e2e verts.
+
+## 17 décembre 2026 · E-mails réels avec Resend (branche `feat/resend-emails`)
+
+- Paquet `resend` ajouté (SDK officiel, côté serveur uniquement). `lib/notifications/email.ts` : adaptateur `resend` en plus de `demo`, choisi par `EMAIL_PROVIDER=resend` (il faut aussi `RESEND_API_KEY`, sinon aucun e-mail). Expéditeur : `Radar JobRadar <notifications@jobradar-ci.app>`.
+- L'adaptateur ne lève jamais d'erreur : un refus de Resend ou une panne réseau renvoie « error ». Les journaux ne contiennent que le code d'erreur, sans adresse, sujet ni clé. La tâche `/api/cron/notifications` continue pour les autres utilisateurs et compte les échecs (`emailErrors`).
+- `supabase/config.jsonc` : SMTP personnalisé (smtp.resend.com, port 465, utilisateur `resend`, mot de passe `env(RESEND_API_KEY)`, expéditeur notifications@jobradar-ci.app) et modèles français « Ton code JobRadar » activés. Ce fichier ne sert qu'en local : les projets hébergés se règlent dans le tableau de bord Supabase.
+- Tests : sélection de l'adaptateur, expéditeur, refus et panne réseau (319 tests unitaires verts). lint, typecheck et build verts.
+
+**À faire hors code (responsable)**
+- Vercel : `RESEND_API_KEY` (sensible) et `EMAIL_PROVIDER=resend`, d'abord en Preview pour tester, en Production seulement au moment de fusionner.
+- Supabase, Authentication > Emails > SMTP Settings : hôte smtp.resend.com, port 465, utilisateur `resend`, mot de passe = clé Resend, expéditeur notifications@jobradar-ci.app, nom « Radar JobRadar ». Puis modèles « Confirm signup » et « Magic Link » : sujet « Ton code JobRadar », contenu de `supabase/templates/code.html`. D'abord sur jobradar-dev.
+
+**Point ouvert**
+- Envoi réel de test fait le 17/12 depuis le poste local (Resend a accepté l'e-mail, expéditeur notifications@jobradar-ci.app).

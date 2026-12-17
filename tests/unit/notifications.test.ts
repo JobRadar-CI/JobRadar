@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { emailSender } from "@/lib/notifications/email";
+import {
+  EMAIL_FROM,
+  emailSender,
+  resendEmailSender,
+} from "@/lib/notifications/email";
 import {
   jobMessage,
   planNotices,
@@ -129,7 +133,48 @@ describe("configuration", () => {
 
   it("uses the demo e-mail sender until a real one is configured", () => {
     expect(emailSender({})?.name).toBe("demo");
+    expect(emailSender({ EMAIL_PROVIDER: "" })?.name).toBe("demo");
     expect(emailSender({ EMAIL_PROVIDER: "resend" })).toBeNull();
+    expect(
+      emailSender({ EMAIL_PROVIDER: " Resend ", RESEND_API_KEY: "re_test" })
+        ?.name,
+    ).toBe("resend");
+    expect(emailSender({ EMAIL_PROVIDER: "other" })).toBeNull();
+  });
+
+  it("sends through Resend from the JobRadar address and never throws", async () => {
+    const calls: unknown[] = [];
+    const ok = resendEmailSender({
+      emails: {
+        async send(payload) {
+          calls.push(payload);
+          return { data: { id: "1" }, error: null };
+        },
+      },
+    });
+    const message = { to: "a@example.com", subject: "Sujet", text: "Texte" };
+    expect(await ok.send(message)).toBe("sent");
+    expect(calls).toEqual([{ from: EMAIL_FROM, ...message }]);
+    expect(EMAIL_FROM).toBe("Radar JobRadar <notifications@jobradar-ci.app>");
+
+    const refused = resendEmailSender({
+      emails: {
+        send: async () => ({
+          data: null,
+          error: { name: "validation_error", statusCode: 422 },
+        }),
+      },
+    });
+    expect(await refused.send(message)).toBe("error");
+
+    const broken = resendEmailSender({
+      emails: {
+        send: async () => {
+          throw new Error("network down");
+        },
+      },
+    });
+    expect(await broken.send(message)).toBe("error");
   });
 });
 
