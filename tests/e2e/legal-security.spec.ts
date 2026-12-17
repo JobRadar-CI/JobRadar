@@ -32,7 +32,7 @@ test.describe("Pages légales et sécurité", () => {
   test("le pied de page mène aux pages légales", async ({ page }) => {
     await page.goto("/");
     const legal = page.getByRole("navigation", {
-      name: "Informations légales",
+      name: "Légal",
     });
     await expect(
       legal.getByRole("link", { name: "Confidentialité" }),

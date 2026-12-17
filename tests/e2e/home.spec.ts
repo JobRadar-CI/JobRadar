@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("accueil public à 390 px (maquette 1)", () => {
+test.describe("page d’accueil publique à 390 px (LANDING_PAGE)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("affiche l’accroche et les deux actions", async ({ page }) => {
+  test("affiche l’accroche, l’action principale et aucune démo", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await expect(page.getByText("Détectez votre avenir.")).toBeVisible();
+    const hero = page.locator("#accueil");
+    await expect(hero.getByText("Détectez votre avenir.")).toBeVisible();
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -13,12 +16,12 @@ test.describe("accueil public à 390 px (maquette 1)", () => {
       }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Commencer gratuitement" }),
+      hero.getByRole("link", { name: "Commencer gratuitement" }),
     ).toHaveAttribute("href", "/inscription");
-    await expect(page.getByRole("link", { name: "Je recrute" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();
     await expect(page.getByRole("link", { name: "S’inscrire" })).toBeVisible();
     await expect(page.getByText("Environ 150, sur 3 entrepôts")).toBeVisible();
+    await expect(page.getByText(/démo/i)).toHaveCount(0);
 
     const overflow = await page.evaluate(
       () =>
@@ -30,15 +33,46 @@ test.describe("accueil public à 390 px (maquette 1)", () => {
 
   test("les cibles tactiles font au moins 44 px", async ({ page }) => {
     await page.goto("/");
-    for (const name of [
-      "Commencer gratuitement",
-      "Je recrute",
-      "Connexion",
-      "S’inscrire",
-    ]) {
-      const box = await page.getByRole("link", { name }).boundingBox();
+    const targets = [
+      page
+        .locator("#accueil")
+        .getByRole("link", { name: "Commencer gratuitement" }),
+      page.getByRole("link", { name: "Connexion" }),
+      page.getByRole("link", { name: "S’inscrire" }),
+      page.getByRole("link", { name: "Publier une offre" }),
+      page.locator("#faq summary").first(),
+    ];
+    for (const target of targets) {
+      const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  test("les sections ont leurs ancres", async ({ page }) => {
+    await page.goto("/");
+    for (const id of [
+      "accueil",
+      "comment-ca-marche",
+      "tarifs",
+      "recruteurs",
+      "faq",
+    ]) {
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+    await page.goto("/#faq");
+    await expect(
+      page.getByRole("heading", { name: "Questions fréquentes" }),
+    ).toBeInViewport();
+  });
+
+  test("la FAQ s’ouvre au clavier", async ({ page }) => {
+    await page.goto("/");
+    const second = page.locator("#faq details").nth(1);
+    await expect(second).not.toHaveAttribute("open");
+    await second.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(second).toHaveAttribute("open");
+    await expect(page.locator("#faq details").first()).toHaveAttribute("open");
   });
 
   test("expose un manifeste installable", async ({ page, request }) => {
