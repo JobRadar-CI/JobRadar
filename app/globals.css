@@ -106,6 +106,25 @@
   }
 }
 
+/* Home page: cards fade in when they enter the screen (components/features/landing/Reveal).
+   Only once JavaScript has armed the group, so content stays visible without it. */
+[data-reveal="armed"] .reveal-item {
+  opacity: 0;
+  transform: translateY(12px);
+}
+[data-reveal="shown"] .reveal-item {
+  transition:
+    opacity 240ms var(--ease-soft),
+    transform 240ms var(--ease-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Anchor links scroll smoothly below the sticky header. */
+html:has(#site-header) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
+}
+
 /* Cross-document navigations (and browsers that support it) fade between pages. */
 @view-transition {
   navigation: auto;

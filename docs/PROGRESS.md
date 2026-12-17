@@ -1042,6 +1042,17 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Test du lien de connexion de bout en bout : à faire par le responsable (s'inscrire avec sa propre adresse sur l'URL de production) ou avec une boîte Resend de réception une fois le connecteur reconnecté.
 - `RESTE_A_CONSTRUIRE.md` et les maquettes des modules et de la landing : à déposer dans le dépôt (`docs/`), sinon les écrans suivent le texte des spécifications.
 
+## 17 décembre 2026 · Landing page (branche `feat/landing`)
+
+- Page d'accueil `/` refaite selon `docs/LANDING_PAGE.md`, **sans démo** (décision du 17/12) : en-tête collant avec ancres (ordinateur) et « Mon espace » si connecté, héros (titre sans animation, conversation Radar marquée « Exemple »), bandeau de confiance, 3 étapes, 6 fonctionnalités (mènent à `/inscription`), avant/après marqué « Exemple », tarifs lus dans `plans` (n'importe quel nombre de formules ; message clair si la base ne répond pas), témoignages d'exemple **masqués en production**, recruteurs, FAQ en accordéon natif avec JSON-LD `FAQPage`, appel final, pied de page sans lien « Démo ».
+- Textes dans `lib/landing/content.ts`. Page statique, revalidation 1 h ; composants clients minuscules (apparition au défilement, ombre de l'en-tête, détection de connexion par le cookie de session). `opengraph-image`, `sitemap.xml`, `robots.txt` (exclut `/admin`, `/kit`, `/api`, `/recrutement`).
+- Les pass mènent à `/inscription?next=/profil/abonnement?plan=…` (formule présélectionnée après l'inscription).
+- Captures : `docs/captures/landing/` (390 px et 1440 px). Les maquettes `lp-*` sont introuvables sur ce poste : comparaison faite avec le texte de la spécification.
+
+### Questions
+- Témoignages réels : table `testimonials` et gestion dans l'admin à faire avec M10 ; d'ici là la section n'existe pas en production.
+- Liens « Contact », « Mentions légales », « Aide » détaillée : ajoutés avec M11 (pas de lien mort d'ici là).
+
 ## 17 décembre 2026 · Compte de test (branche `feat/test-account`)
 
 - `pnpm account:test` (`scripts/create-test-account.ts`) crée ou met à jour le compte de test candidat par l'API admin de Supabase, e-mail confirmé (aucun e-mail envoyé). `pnpm account:test --delete` le supprime avec toutes ses données. Variables, dans l'environnement seulement : URL Supabase, `SUPABASE_SERVICE_ROLE_KEY`, `TEST_ACCOUNT_PASSWORD` (jamais dans le dépôt), `TEST_ACCOUNT_EMAIL` facultative.

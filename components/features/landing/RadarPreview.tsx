@@ -14,9 +14,8 @@ export function RadarPreview() {
       <div className="flex items-center gap-2 border-b border-line pb-3">
         <RadarMark size={30} />
         <p className="flex-1 font-bold">Radar</p>
-        <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-sm font-semibold text-blue">
-          <span aria-hidden="true" className="size-2 rounded-full bg-blue" />
-          en ligne
+        <span className="inline-flex min-h-7 items-center rounded-full bg-warn-50 px-3 text-sm font-bold text-[#8a5300]">
+          Exemple
         </span>
       </div>
       <ol className="flex flex-col gap-3 pt-4">
