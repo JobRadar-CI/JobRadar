@@ -12,7 +12,6 @@ import {
   createShareLinkAction,
   revokeShareLinkAction,
 } from "@/lib/cv/space-actions";
-import { DEMO_BLOCKED } from "@/lib/demo/config";
 
 export const metadata: Metadata = { title: "Partager mon CV" };
 
@@ -21,7 +20,6 @@ const DONE: Record<string, string> = {
   revoque: "Lien retiré : plus personne ne peut ouvrir ton CV avec.",
 };
 const ERRORS: Record<string, string> = {
-  demo: DEMO_BLOCKED,
   enregistrement: "Le lien n’a pas pu être créé. Réessaie.",
 };
 

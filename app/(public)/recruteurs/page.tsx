@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { RecruiterDemoButton } from "@/components/features/demo/RecruiterDemoButton";
 import { BadgeCheck, FileCheck2, ListOrdered, ShieldCheck } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -96,7 +95,6 @@ export default function RecruitersPage() {
             J’ai déjà un compte
           </ButtonLink>
         </div>
-        <RecruiterDemoButton className="mx-auto mt-4 max-w-xs lg:mx-0" />
       </section>
 
       <section aria-labelledby="benefits-title">

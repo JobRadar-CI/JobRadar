@@ -47,12 +47,6 @@ async function siteOrigin() {
 }
 
 /** Turns the signed-in account into a recruiter and creates its company (pending). */
-const DEMO_REFUSAL: RecruiterFormState = {
-  status: "error",
-  message:
-    "Pas disponible dans la démo recruteur. Crée ton propre espace pour le faire.",
-};
-
 export async function registerCompany(
   _prev: RecruiterFormState,
   form: FormData,
@@ -62,11 +56,6 @@ export async function registerCompany(
   const account = await getAccount();
   if (!account)
     return { status: "error", message: "Ta session a expiré. Reconnecte-toi." };
-  if (account.isDemo)
-    return {
-      status: "error",
-      message: "Le compte de démonstration ne peut pas créer d’entreprise.",
-    };
   const v = parsed.data;
   const { error } = await account.db.rpc("register_company", {
     p_name: v.name,
@@ -93,7 +82,6 @@ export async function updateCompany(
   const parsed = companyEditSchema.safeParse(fields(form));
   if (!parsed.success) return firstIssue(parsed.error);
   const space = await getRecruiterSpace();
-  if (space?.company.isDemo) return DEMO_REFUSAL;
   if (!space || space.membership.role !== "owner")
     return {
       status: "error",
@@ -141,7 +129,6 @@ export async function uploadLogo(
       message: "L’image dépasse 1 Mo. Choisis-en une plus légère.",
     };
   const space = await getRecruiterSpace();
-  if (space?.company.isDemo) return DEMO_REFUSAL;
   if (!space || space.membership.role !== "owner")
     return {
       status: "error",
@@ -193,7 +180,6 @@ export async function inviteMember(
   });
   if (!parsed.success) return firstIssue(parsed.error);
   const space = await getRecruiterSpace();
-  if (space?.company.isDemo) return DEMO_REFUSAL;
   if (!space || space.membership.role !== "owner")
     return {
       status: "error",
@@ -240,7 +226,7 @@ const idSchema = z.uuid();
 export async function cancelInvitation(form: FormData) {
   const id = idSchema.safeParse(form.get("id"));
   const space = await getRecruiterSpace();
-  if (id.success && space && !space.company.isDemo)
+  if (id.success && space)
     await space.db.from("company_invitations").delete().eq("id", id.data);
   revalidatePath("/recrutement/entreprise");
   redirect("/recrutement/entreprise?ok=invitation");
@@ -249,7 +235,7 @@ export async function cancelInvitation(form: FormData) {
 export async function removeMember(form: FormData) {
   const id = idSchema.safeParse(form.get("id"));
   const space = await getRecruiterSpace();
-  if (id.success && space && !space.company.isDemo)
+  if (id.success && space)
     await space.db.from("company_members").delete().eq("id", id.data);
   revalidatePath("/recrutement/entreprise");
   redirect("/recrutement/entreprise?ok=membre");
@@ -289,7 +275,6 @@ export async function updateRecruiterAccount(
   const space = await getRecruiterSpace();
   if (!space)
     return { status: "error", message: "Ta session a expiré. Reconnecte-toi." };
-  if (space.company.isDemo) return DEMO_REFUSAL;
   const { error } = await space.db
     .from("profiles")
     .update({ full_name: parsed.data.fullName, phone: parsed.data.phone })

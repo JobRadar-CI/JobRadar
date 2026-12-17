@@ -6,8 +6,6 @@ import { DeleteAccount } from "@/components/features/profile/ProfileForms";
 import { Card } from "@/components/ui/Card";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { userSession } from "@/lib/applications/queries";
-import { DEMO_BLOCKED } from "@/lib/demo/config";
-import { isDemoSession } from "@/lib/demo/session";
 import { setAiConsentAction, setVisibilityAction } from "@/lib/profile/actions";
 
 export const metadata: Metadata = { title: "Confidentialité" };
@@ -30,18 +28,17 @@ const dateFr = (iso: string) =>
 export default async function PrivacyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; erreur?: string }>;
+  searchParams: Promise<{ ok?: string }>;
 }) {
   const s = await userSession();
   if (!s) redirect("/connexion?next=/profil/confidentialite");
-  const [{ ok, erreur }, { data: p }, demo] = await Promise.all([
+  const [{ ok }, { data: p }] = await Promise.all([
     searchParams,
     s.db
       .from("profiles")
       .select("consent_ai_at, consent_visibility")
       .eq("user_id", s.userId)
       .maybeSingle(),
-    isDemoSession(),
   ]);
   const consent = p?.consent_ai_at ?? null;
   const visible = p?.consent_visibility ?? false;
@@ -56,14 +53,6 @@ export default async function PrivacyPage({
             className="rounded-card border border-mint-200 bg-mint-100 p-4 font-semibold text-navy"
           >
             {DONE[ok]}
-          </p>
-        ) : null}
-        {erreur === "demo" ? (
-          <p
-            role="alert"
-            className="rounded-card border border-danger bg-danger-50 p-4 font-semibold text-[#b3262b]"
-          >
-            {DEMO_BLOCKED}
           </p>
         ) : null}
 
@@ -133,14 +122,7 @@ export default async function PrivacyPage({
           >
             Télécharger mes données
           </a>
-          {demo ? (
-            <p className="text-center text-sm text-muted">
-              Le compte démo ne peut pas être supprimé : il est remis à zéro
-              chaque nuit.
-            </p>
-          ) : (
-            <DeleteAccount />
-          )}
+          <DeleteAccount />
         </Card>
       </div>
     </>

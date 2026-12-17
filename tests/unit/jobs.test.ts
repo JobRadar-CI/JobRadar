@@ -17,7 +17,7 @@ import {
   parseSalaryFcfa,
 } from "@/lib/jobs/normalize";
 import { probeSource } from "@/lib/jobs/probe";
-import { demoJobsForDay, demoSource } from "@/lib/jobs/sources/demo";
+import { demoJobsForDay, demoSource } from "../fixtures/demo-jobs";
 import { configuredSources } from "@/lib/jobs/sources";
 import { manualSource } from "@/lib/jobs/sources/manual";
 import { normalizedJobSchema, type NormalizedJob } from "@/lib/jobs/types";
@@ -291,8 +291,8 @@ describe("embeddings", () => {
 });
 
 describe("configuration", () => {
-  it("uses the demo source outside production only", () => {
-    expect(configuredSources({}).sources.map((s) => s.name)).toEqual(["demo"]);
+  it("collects nothing until a real source is configured", () => {
+    expect(configuredSources({}).sources).toEqual([]);
     expect(configuredSources({ VERCEL_ENV: "production" }).sources).toEqual([]);
     expect(
       configuredSources({

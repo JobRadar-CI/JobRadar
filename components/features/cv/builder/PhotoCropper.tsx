@@ -18,12 +18,10 @@ export function PhotoCropper({
   open,
   onClose,
   onSaved,
-  demo,
 }: {
   open: boolean;
   onClose: () => void;
   onSaved: (url: string) => void;
-  demo: boolean;
 }) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -92,12 +90,6 @@ export function PhotoCropper({
       (blob) => {
         if (!blob) return setError("Recadrage impossible. Réessaie.");
         const preview = URL.createObjectURL(blob);
-        if (demo) {
-          // Demo account: the photo stays on this screen only, nothing is sent.
-          onSaved(preview);
-          onClose();
-          return;
-        }
         const form = new FormData();
         form.set(
           "photo",

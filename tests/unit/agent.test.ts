@@ -1,9 +1,4 @@
 import { describe, expect, it } from "vitest";
-import {
-  interviewQuestions,
-  salaryAdvice,
-  simulationFeedback,
-} from "@/lib/agent/demo";
 import { detectIntent, searchFilters } from "@/lib/agent/intents";
 import { RADAR_SYSTEM_PROMPT } from "@/lib/agent/system-prompt";
 import { agentLinkSchema, messageContentSchema } from "@/lib/agent/types";
@@ -45,42 +40,6 @@ describe("searchFilters", () => {
     });
     expect(searchFilters("Des offres à Bouaké")).toEqual({ ville: "Bouaké" });
     expect(searchFilters("Trouve-moi des offres")).toEqual({});
-  });
-});
-
-describe("demo coaching", () => {
-  it("adapts interview questions to the job family", () => {
-    expect(interviewQuestions("Logistique et transport")[1]).toBe(
-      "Comment fiabilises-tu un inventaire ?",
-    );
-    expect(interviewQuestions(null)).toHaveLength(3);
-    expect(interviewQuestions("Métier inconnu")[0]).toBe(
-      "Présente-toi en une minute.",
-    );
-  });
-
-  it("gives honest, visible feedback on practice answers", () => {
-    expect(simulationFeedback("Je gère.")).toContain("Développe");
-    const good = simulationFeedback(
-      "J’ai appelé le fournisseur, prévenu le client et trouvé un autre transporteur : livraison faite avec 4 heures de retard seulement.",
-    );
-    expect(good).toContain("Bonne longueur");
-    expect(good).toContain("un chiffre rend ta réponse concrète");
-  });
-
-  it("never invents a salary figure", () => {
-    expect(
-      salaryAdvice(
-        { title: "Comptable", salaryMin: null, salaryMax: null },
-        null,
-      ),
-    ).toContain("ne veux pas t’inventer un chiffre");
-    expect(
-      salaryAdvice(
-        { title: "Comptable", salaryMin: 400_000, salaryMax: 500_000 },
-        null,
-      ),
-    ).toContain("400 000 – 500 000 FCFA");
   });
 });
 

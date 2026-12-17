@@ -6,11 +6,11 @@ import {
   normalizeContract,
   offerDates,
   parseSalaryFcfa,
-} from "../normalize";
-import type { JobSourceAdapter, NormalizedJob } from "../types";
+} from "@/lib/jobs/normalize";
+import type { JobSourceAdapter, NormalizedJob } from "@/lib/jobs/types";
 
 /**
- * Demo source: fictional offers from invented companies (CLAUDE.md §0 and §16), shaped
+ * Test fixture only (never shipped): fictional offers from invented companies (CLAUDE.md §0 and §16), shaped
  * like a typical job API. It lets the whole pipeline run with no external service.
  * The same day always yields the same offers, so repeated runs exercise deduplication.
  */
