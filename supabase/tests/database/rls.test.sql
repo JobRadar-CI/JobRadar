@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(172);
+select plan(173);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -609,6 +609,13 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select is((select count(*)::int from public.jobs where demo_only), 0, 'real users never see the demo offers');
+
+-- ── Test account flag: set by the service role only ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select throws_ok($$ update public.profiles set is_test = true where user_id = '11111111-1111-4111-8111-111111111111' $$,
+  '42501', null, 'a user cannot mark her account as a test account');
 
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;

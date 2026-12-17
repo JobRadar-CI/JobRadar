@@ -1100,6 +1100,7 @@ export type Database = {
           full_name: string | null;
           id: string;
           is_demo: boolean;
+          is_test: boolean;
           matches_refreshed_at: string | null;
           mobility: string | null;
           notify_email: boolean;
@@ -1132,6 +1133,7 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           is_demo?: boolean;
+          is_test?: boolean;
           matches_refreshed_at?: string | null;
           mobility?: string | null;
           notify_email?: boolean;
@@ -1163,6 +1165,7 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           is_demo?: boolean;
+          is_test?: boolean;
           matches_refreshed_at?: string | null;
           mobility?: string | null;
           notify_email?: boolean;

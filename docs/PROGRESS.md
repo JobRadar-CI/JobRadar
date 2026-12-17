@@ -1041,3 +1041,15 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 
 - Test du lien de connexion de bout en bout : à faire par le responsable (s'inscrire avec sa propre adresse sur l'URL de production) ou avec une boîte Resend de réception une fois le connecteur reconnecté.
 - `RESTE_A_CONSTRUIRE.md` et les maquettes des modules et de la landing : à déposer dans le dépôt (`docs/`), sinon les écrans suivent le texte des spécifications.
+
+## 17 décembre 2026 · Compte de test (branche `feat/test-account`)
+
+- `pnpm account:test` (`scripts/create-test-account.ts`) crée ou met à jour le compte de test candidat par l'API admin de Supabase, e-mail confirmé (aucun e-mail envoyé). `pnpm account:test --delete` le supprime avec toutes ses données. Variables, dans l'environnement seulement : URL Supabase, `SUPABASE_SERVICE_ROLE_KEY`, `TEST_ACCOUNT_PASSWORD` (jamais dans le dépôt), `TEST_ACCOUNT_EMAIL` facultative.
+- Rôle `candidate`. Migration `20270102000500_test_account_flag.sql` : colonne `profiles.is_test`, que l'utilisateur ne peut pas modifier (test RLS ajouté, 173 verts sur dev) ; les statistiques de l'admin (`admin_overview`) ignorent les comptes de test.
+- Le mot de passe demandé est accepté par l'API admin, qui ne passe pas par la politique de mot de passe des inscriptions : la politique du site n'est pas baissée.
+- L'application ne connaissait que le lien de connexion. Nouvelle page `/connexion/mot-de-passe` (non indexée, sans lien depuis l'écran principal) pour les comptes créés par l'équipe.
+- Créé et vérifié sur jobradar-dev (connexion par mot de passe réussie, e-mail confirmé).
+
+### Questions
+- L'adresse du compte de test est une vraie adresse Gmail qui n'appartient pas à JobRadar : aucun e-mail ne doit lui être envoyé. Une adresse sur `jobradar-ci.app` serait plus sûre.
+- Mot de passe très faible en production : le compte est un simple candidat, mais n'importe qui peut s'y connecter. À supprimer (`--delete`) après la recette.
