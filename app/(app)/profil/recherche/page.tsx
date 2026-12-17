@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
-import { DemoReadOnly } from "@/components/features/profile/DemoReadOnly";
 import { SearchPrefsForm } from "@/components/features/profile/SearchPrefsForm";
 import { userSession } from "@/lib/applications/queries";
-import { isDemoSession } from "@/lib/demo/session";
 import { PROFILE_FIELDS } from "@/lib/profile/queries";
 
 export const metadata: Metadata = { title: "Ma recherche" };
@@ -15,14 +13,11 @@ const text = (v: number | string | null | undefined) =>
 export default async function SearchPrefsPage() {
   const s = await userSession();
   if (!s) redirect("/connexion?next=/profil/recherche");
-  const [{ data: p }, demo] = await Promise.all([
-    s.db
-      .from("profiles")
-      .select(PROFILE_FIELDS)
-      .eq("user_id", s.userId)
-      .maybeSingle(),
-    isDemoSession(),
-  ]);
+  const { data: p } = await s.db
+    .from("profiles")
+    .select(PROFILE_FIELDS)
+    .eq("user_id", s.userId)
+    .maybeSingle();
 
   return (
     <>
@@ -32,7 +27,6 @@ export default async function SearchPrefsPage() {
           Dis à Radar ce que tu cherches : tes offres et leurs scores s’adaptent
           à tes réponses.
         </p>
-        {demo ? <DemoReadOnly /> : null}
         <SearchPrefsForm
           initial={{
             targetRoles: p?.target_roles?.length

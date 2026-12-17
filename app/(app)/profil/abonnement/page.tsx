@@ -5,7 +5,6 @@ import { Check, ChevronDown, History, Minus, X } from "lucide-react";
 import { PlanPicker } from "@/components/features/billing/PlanPicker";
 import { Card } from "@/components/ui/Card";
 import { userSession } from "@/lib/applications/queries";
-import { DEMO_BLOCKED } from "@/lib/demo/config";
 import { paymentProvider } from "@/lib/payments";
 import {
   comparisonRows,
@@ -25,7 +24,6 @@ const ERRORS: Record<string, string> = {
   paiement: "Le paiement n’a pas pu démarrer. Réessaie.",
   trop: "Trop de tentatives de paiement. Attends une heure avant de réessayer.",
   attente: "Ton inscription n’a pas pu être enregistrée. Réessaie.",
-  demo: DEMO_BLOCKED,
 };
 
 /** Why the user lands here from a paywall (UpgradeSheet uses the same keys). */

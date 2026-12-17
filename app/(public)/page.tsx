@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Smartphone } from "lucide-react";
-import { DemoButton } from "@/components/features/demo/DemoButton";
 import { ButtonLink } from "@/components/ui/Button";
 import { RadarPreview } from "@/components/features/landing/RadarPreview";
 
@@ -35,7 +34,6 @@ export default function HomePage() {
             Je recrute
           </ButtonLink>
         </div>
-        <DemoButton className="mx-auto mt-4 max-w-xs lg:mx-0" />
         {/* M14: also offered here, not only in the banner; hidden in the installed app. */}
         <Link
           href="/installer"

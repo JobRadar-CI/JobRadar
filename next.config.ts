@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { contentSecurityPolicy, securityHeaders } from "./lib/security/headers";
+import { securityHeaders } from "./lib/security/headers";
 
 // Every font file a PDF may embed (lib/cv/templates/pdf.tsx PDF_FONT_FILES; receipts).
 const PDF_FONTS = [
@@ -43,25 +43,18 @@ const nextConfig: NextConfig = {
       process.env.VERCEL_DEPLOYMENT_ID ??
       "local",
   },
+  // The old demo was removed on 17/12/2026: its address leads home.
+  async redirects() {
+    return [
+      { source: "/demo", destination: "/", permanent: true },
+      { source: "/demo/:path*", destination: "/", permanent: true },
+    ];
+  },
   async headers() {
     const dev = process.env.NODE_ENV !== "production";
     return [
       // Security headers everywhere (CLAUDE.md §15).
       { source: "/:path*", headers: securityHeaders(dev) },
-      // The old demo loads its fonts from Google Fonts: allowed there only.
-      {
-        source: "/demo/:path*",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: contentSecurityPolicy({
-              dev,
-              extraStyle: ["https://fonts.googleapis.com"],
-              extraFont: ["https://fonts.gstatic.com"],
-            }),
-          },
-        ],
-      },
       // The service worker must always be fetched fresh, or phones keep an old version.
       {
         source: "/sw.js",

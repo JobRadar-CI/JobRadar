@@ -12,7 +12,6 @@ import {
   searchPrefsInput,
   searchPrefsSchema,
 } from "@/lib/validation/profile";
-import { DEMO_PROFILE } from "@/lib/demo/data";
 
 const form = (entries: [string, string][]) => {
   const f = new FormData();
@@ -142,12 +141,6 @@ describe("profile completeness", () => {
       profileCompleteness({ ...empty, full_name: "Aya", hasCv: true }).percent,
     ).toBe(20);
     expect(profileCompleteness({ ...empty, city: "Abidjan" }).percent).toBe(0);
-  });
-
-  test("the demo account is 90 % complete (no phone)", () => {
-    const result = profileCompleteness({ ...DEMO_PROFILE, hasCv: true });
-    expect(result.percent).toBe(90);
-    expect(result.missing.map((m) => m.key)).toEqual(["phone"]);
   });
 
   test("initials", () => {

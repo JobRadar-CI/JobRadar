@@ -40,7 +40,6 @@ export default async function RecruiterSignUpPage() {
       .select("id", { count: "exact", head: true }),
   ]);
   const blocked =
-    account.isDemo ||
     account.role === "admin" ||
     (account.role === "candidate" && ((cvs ?? 0) > 0 || (apps ?? 0) > 0));
 
@@ -55,11 +54,9 @@ export default async function RecruiterSignUpPage() {
               Ce compte est un compte candidat
             </h2>
             <p className="text-muted">
-              {account.isDemo
-                ? "Le compte de démonstration ne peut pas créer d’entreprise."
-                : account.role === "admin"
-                  ? "Un compte administrateur ne peut pas devenir recruteur."
-                  : "Un compte sert à un seul usage. Pour recruter, déconnecte-toi et crée un compte avec ton adresse e-mail professionnelle."}
+              {account.role === "admin"
+                ? "Un compte administrateur ne peut pas devenir recruteur."
+                : "Un compte sert à un seul usage. Pour recruter, déconnecte-toi et crée un compte avec ton adresse e-mail professionnelle."}
             </p>
             <ButtonLink href="/accueil" variant="secondary">
               Retour à mon espace
