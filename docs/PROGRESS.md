@@ -977,3 +977,36 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 
 **Point ouvert**
 - Envoi réel de test fait le 17/12 depuis le poste local (Resend a accepté l'e-mail, expéditeur notifications@jobradar-ci.app).
+
+## 17 décembre 2026 · Chantier « mise en production » (prompt PROMPT_PRODUCTION.md)
+
+### Accords écrits du responsable (pour ce chantier)
+
+Ils remplacent, pour ce chantier, les demandes d'autorisation des §0, §17, §18 et §19 de CLAUDE.md :
+- appliquer toutes les migrations manquantes sur la base production ;
+- modifier les variables Vercel Production et les réglages Auth, Storage et SMTP du Supabase de production ;
+- fusionner sur `main` chaque PR dont la CI et l'aperçu Vercel sont verts (la fusion déploie la production) ;
+- créer le compte de test `test@gmail.com` (mot de passe lu dans `TEST_ACCOUNT_PASSWORD`, jamais dans le dépôt) ;
+- supprimer le mode démo, y compris `/demo`, le compte « Visiter en démo » et ses données.
+
+Restent interdits sans nouvel accord : toute dépense, la suppression ou la remise à zéro d'un projet Supabase ou Vercel, l'affichage d'un secret.
+
+### Inventaire (17/12)
+
+- **Supabase** : `jobradar-dev` (`wtyikwaenttgtfkaprwx`) et production `JobRadar` (`tutbelavrzxcsvwerddp`) ont chacun les **29 migrations** du dépôt (dernière : `20270101000200`). 25 tables, toutes avec RLS. Extensions `vector`, `pg_cron`, `pg_net`. Buckets `cv` (privé) et `logos` (public). 5 tâches planifiées actives (`jobs-pipeline`, `matches-nightly`, `notifications`, `demo-reset`, `demo-password`). Coffre : secrets `app_url` et `cron_secret` présents en production, absents sur dev (les tâches de dev ne font rien).
+- **Vercel** : projet `jobradar`, production sur `main` (https://jobradar-iota-five.vercel.app). Variables Production : URL et clé publique Supabase, clé service, `CRON_SECRET`, VAPID (3), `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `EMAIL_PROVIDER`, `DEMO_ACCOUNT_PASSWORD`. Preview : URL et clé publique Supabase (dev), `DEMO_ACCOUNT_PASSWORD`, et depuis ce jour `RESEND_API_KEY` et `EMAIL_PROVIDER`. Protection des aperçus désactivée depuis le 16/12 (aperçus publics).
+- **Resend** : le connecteur refuse (« additional permissions », à reconnecter). La clé de `.env.local` n'a que le droit d'envoi : impossible de lister domaines et clés. Le domaine `jobradar-ci.app` est vérifié (envoi accepté depuis notifications@jobradar-ci.app). Pas de clé `jobradar-prod` créée : la clé existante sert en Preview et Production.
+- **Spécifications** : les chemins `/mnt/project-files/jobradar/...` n'existent pas sur ce poste. Présents dans le dépôt : `docs/MODULES_A_CONSTRUIRE.md`, `docs/LANDING_PAGE.md`. **Introuvables** : `RESTE_A_CONSTRUIRE.md` et les maquettes `landing/`, `modules/`, `reste/` (recherche sur tout le profil utilisateur). Les écrans sont construits d'après le texte des spécifications et le design system.
+
+### Étape 1 · Resend (fait)
+
+- SMTP Resend et modèles français réglés sur **dev puis production** par `supabase config push` (fichier réduit à ces réglages ; le diff a été relu avant chaque envoi). La production avait déjà le SMTP (réglé par le responsable) ; il manquait les modèles et les URL : Site URL était encore `http://localhost:3000` et la liste des redirections vide. Corrigé.
+- Modèle d'e-mail : **lien** au lieu de code (`supabase/templates/link.html`, sujet « Ton lien de connexion JobRadar »), car l'application envoie un lien de connexion et n'a pas d'écran de saisie de code pour l'e-mail.
+- Vercel Preview : `RESEND_API_KEY` (sensible) et `EMAIL_PROVIDER=resend`.
+- Contrôle : inscription réelle sur l'URL de production avec `delivered@resend.dev` → « Lien envoyé » (Supabase a remis l'e-mail à Resend) ; même test sur dev. Comptes de test supprimés ensuite. Le clic sur le lien n'a pas pu être testé : pas de boîte de réception accessible (voir Questions).
+- Fiche : `docs/branchements/resend.md`.
+
+### Questions
+
+- Test du lien de connexion de bout en bout : à faire par le responsable (s'inscrire avec sa propre adresse sur l'URL de production) ou avec une boîte Resend de réception une fois le connecteur reconnecté.
+- `RESTE_A_CONSTRUIRE.md` et les maquettes des modules et de la landing : à déposer dans le dépôt (`docs/`), sinon les écrans suivent le texte des spécifications.
