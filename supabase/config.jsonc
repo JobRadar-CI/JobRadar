@@ -289,15 +289,15 @@
         "sender_name": "Radar JobRadar"
       },
 
-      // French code e-mails (./supabase/templates/code.html), sent through the SMTP above.
+      // French sign-in link e-mails (./supabase/templates/link.html), sent through the SMTP above.
       "template": {
         "confirmation": {
-          "subject": "Ton code JobRadar",
-          "content_path": "./supabase/templates/code.html"
+          "subject": "Ton lien de connexion JobRadar",
+          "content_path": "./supabase/templates/link.html"
         },
         "magic_link": {
-          "subject": "Ton code JobRadar",
-          "content_path": "./supabase/templates/code.html"
+          "subject": "Ton lien de connexion JobRadar",
+          "content_path": "./supabase/templates/link.html"
         }
       },
 
