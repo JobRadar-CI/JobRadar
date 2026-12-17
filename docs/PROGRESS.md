@@ -976,4 +976,4 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - Supabase, Authentication > Emails > SMTP Settings : hôte smtp.resend.com, port 465, utilisateur `resend`, mot de passe = clé Resend, expéditeur notifications@jobradar-ci.app, nom « Radar JobRadar ». Puis modèles « Confirm signup » et « Magic Link » : sujet « Ton code JobRadar », contenu de `supabase/templates/code.html`. D'abord sur jobradar-dev.
 
 **Point ouvert**
-- Envoi réel de test non fait : la clé `RESEND_API_KEY` n'est pas encore dans `.env.local`.
+- Envoi réel de test fait le 17/12 depuis le poste local (Resend a accepté l'e-mail, expéditeur notifications@jobradar-ci.app).
