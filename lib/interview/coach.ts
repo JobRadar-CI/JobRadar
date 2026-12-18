@@ -2,7 +2,7 @@ import type { InterviewQuestion } from "./questions";
 
 /**
  * Feedback on a practice answer (chantier 5). Behind an interface so the main model
- * can take over once the AI provider is approved (CLAUDE.md §0, §9). The demo coach
+ * can take over once the AI provider is approved (CLAUDE.md §0, §9). The rule-based coach
  * uses simple, visible criteria and never invents anything about the user.
  */
 
@@ -91,7 +91,7 @@ export const ruleCoach: InterviewCoach = {
   review: async (question, answer) => reviewByRules(question, answer),
 };
 
-/** The demo coach until a model is approved (no external call). */
+/** The rule-based coach until a model is approved (no external call). */
 export function getInterviewCoach(): InterviewCoach {
   return ruleCoach;
 }

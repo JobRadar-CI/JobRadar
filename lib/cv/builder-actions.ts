@@ -72,7 +72,7 @@ export async function pageCountAction(
   if (!look) return null;
   const cv = await getImprovedCv();
   if (!cv) return null;
-  // Content being edited (not saved yet, or demo account): counted as shown.
+  // Content being edited (not saved yet): counted as shown.
   let profile = cv.profile;
   if (content && content.length <= 100_000) {
     try {

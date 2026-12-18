@@ -43,7 +43,7 @@ export type MatchResult = {
 };
 
 /**
- * Cosine similarity → 0–50. Calibrated on the demo embedder: unrelated jobs sit
+ * Cosine similarity → 0–50. Calibrated on the local embedder: unrelated jobs sit
  * around 0.05, the same trade around 0.35+. To re-tune with a real embeddings provider.
  */
 export const SIMILARITY_FLOOR = 0.06;

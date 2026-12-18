@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { KitDemo } from "@/components/features/kit/KitDemo";
+import { KitShowcase } from "@/components/features/kit/KitShowcase";
 
 export const metadata: Metadata = {
   title: "Composants",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function KitPage() {
-  return <KitDemo />;
+  return <KitShowcase />;
 }

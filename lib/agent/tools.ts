@@ -14,7 +14,7 @@ export type ToolContext = { db: Db; userId: string };
 /**
  * Radar's tools (CLAUDE.md §9). Each one validates its input with zod, reads or writes
  * only the user's own data (user session + RLS), returns a short result and logs one
- * line without personal data. The demo agent calls them directly; the Anthropic model
+ * line without personal data. Rule-based code calls them directly; the Anthropic model
  * will call the same functions through tool use.
  */
 

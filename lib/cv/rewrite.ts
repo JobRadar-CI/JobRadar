@@ -11,7 +11,7 @@ import {
 import { findGaps, monthsOfExperience, scoreCv } from "./score";
 
 /**
- * Demo rewriter (CLAUDE.md §11): rebuilds the CV from the original document and the
+ * Rule-based rewriter (CLAUDE.md §11): rebuilds the CV from the original document and the
  * user's answers only. Every addition is listed in `changes` so the user sees it
  * highlighted before any PDF is produced. It never invents a fact.
  */

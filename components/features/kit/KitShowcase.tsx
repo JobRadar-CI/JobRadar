@@ -26,7 +26,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Visual inventory of the design-system primitives (route /kit). */
-export function KitDemo() {
+export function KitShowcase() {
   const [code, setCode] = useState("4829");
   const toast = useToast();
   return (

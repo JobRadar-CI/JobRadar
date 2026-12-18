@@ -5,7 +5,7 @@ import { sameSkill } from "@/lib/matching/score";
 import type { ApplicationDrafts, DraftJob } from "./schema";
 
 /**
- * Demo application writer (no AI call). Every sentence is built from facts found in
+ * Rule-based application writer (no AI call). Every sentence is built from facts found in
  * the user's CV or in the offer: nothing is invented (CLAUDE.md §9). The main model
  * will take over behind the same functions once the Anthropic key is approved.
  */

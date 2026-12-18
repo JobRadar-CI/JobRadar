@@ -1,7 +1,7 @@
 import { normalize as fold } from "@/lib/cv/parse-text";
 import { CONTRACT_TYPES } from "@/lib/jobs/types";
 
-/** What the user asks for, recognised without AI (demo agent). */
+/** What the user asks for, recognised without AI (rule-based fallback). */
 export type Intent =
   | "simulate"
   | "stop"

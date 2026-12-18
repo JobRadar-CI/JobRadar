@@ -17,7 +17,7 @@ import type { PageFields } from "./page";
  * announcement does not state stays empty, and the user corrects everything before
  * saving. The announcement is untrusted data, never an instruction.
  *
- * This rule-based extractor is the free demo adapter. A model adapter
+ * This rule-based extractor is the free default adapter. A model adapter
  * (`AI_MODEL_FAST`, structured outputs, the text passed as a quoted data block)
  * can take over behind `OfferExtractor` once approved (docs/PROGRESS.md).
  */

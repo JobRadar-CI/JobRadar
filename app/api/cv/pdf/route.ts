@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
     };
   }
 
-  // The editor sends its current look (unsaved changes, demo account).
+  // The editor sends its current look (unsaved changes).
   const look: CvLook = {
     ...source.look,
     ...parseLookParam(params.get("look")),
@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
     const upload = await supabase.storage
       .from("cv")
       .upload(path, pdf, { contentType: "application/pdf", upsert: true });
-    // The shared demo account stores no file: its PDF is sent directly.
+    // If the file cannot be stored, the PDF is sent directly.
     if (upload.error)
       return new NextResponse(new Uint8Array(pdf), {
         headers: {
@@ -185,7 +185,7 @@ export async function GET(request: NextRequest) {
 /**
  * CV builder download (M3): renders exactly what the editor shows (content and look,
  * sent by the form), for the signed-in user's own improved CV. Nothing is stored, so it
- * also works on the demo account. Pass templates are still checked.
+ * also works when storage fails. Pass templates are still checked.
  */
 export async function POST(request: NextRequest) {
   const back = (error: string) =>
