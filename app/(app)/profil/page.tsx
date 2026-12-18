@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
   Bell,
+  BellRing,
   ChevronRight,
   CircleHelp,
   CreditCard,
@@ -64,6 +65,12 @@ const ITEMS: Item[] = [
     label: "Notifications",
     hint: "Nouvelles offres et rappels de relance",
     icon: Bell,
+  },
+  {
+    href: "/profil/alertes",
+    label: "Mes alertes",
+    hint: "Recherches enregistrées et fréquence des alertes",
+    icon: BellRing,
   },
   {
     href: "/profil/confidentialite",

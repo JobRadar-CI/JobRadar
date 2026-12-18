@@ -1,5 +1,4 @@
 import { cvProfileSchema } from "@/lib/cv/schema";
-import { CONTRACT_TYPES } from "@/lib/jobs/types";
 import { createClient } from "@/lib/supabase/server";
 import { needsRefresh } from "./freshness";
 import { groupSameOffers } from "./group";
@@ -10,7 +9,16 @@ import {
   similarities,
 } from "./refresh";
 import { EARLY, isEarlyApplicant, shortReasons } from "./highlights";
-import { pickFilters, type SavedFilterValues } from "./saved-filters";
+import {
+  applyOfferFilters,
+  parseOfferFilters,
+  parseSort,
+} from "./offer-filters";
+import {
+  pickFilters,
+  type AlertFrequency,
+  type SavedFilterValues,
+} from "./saved-filters";
 import type { MatchReason } from "./score";
 
 const DAY = 86_400_000;
@@ -199,65 +207,68 @@ export async function getDashboard(): Promise<Dashboard | null> {
   };
 }
 
-export type OfferFilters = {
-  q?: string;
-  contrat?: string;
-  ville?: string;
-  recent?: string;
-  tri?: string;
-  favoris?: string;
-};
+/** Raw /offres parameters; each one is checked by parseOfferFilters (M6). */
+export type OfferFilters = Partial<
+  Record<
+    | "q"
+    | "contrat"
+    | "ville"
+    | "recent"
+    | "salaire"
+    | "mode"
+    | "niveau"
+    | "secteur"
+    | "suspectes"
+    | "tri"
+    | "favoris",
+    string
+  >
+>;
 
 export async function getOffers(
-  filters: OfferFilters,
+  raw: OfferFilters,
 ): Promise<{ total: number; jobs: JobCard[]; personalised: boolean } | null> {
   const s = await session();
   if (!s) return null;
   const { supabase, userId } = s;
-  const { data: savedRows } = await supabase
-    .from("saved_jobs")
-    .select("job_id");
+  const filters = parseOfferFilters(raw);
+  const sort = parseSort(raw.tri);
+  const [{ data: savedRows }, { data: dismissedRows }] = await Promise.all([
+    supabase.from("saved_jobs").select("job_id"),
+    supabase
+      .from("job_matches")
+      .select("job_id")
+      .not("dismissed_at", "is", null)
+      .limit(1000),
+  ]);
   const savedIds = new Set((savedRows ?? []).map((r) => r.job_id));
+  // "Pas pour moi": hidden from the list, except in the favourites the user chose.
+  const dismissedIds = new Set((dismissedRows ?? []).map((r) => r.job_id));
 
-  let query = supabase
-    .from("jobs")
-    .select(JOB_CARD_FIELDS, { count: "exact" })
-    .is("owner_id", null)
-    .eq("status", "published")
-    .gt("expires_at", new Date().toISOString());
-  const q = filters.q?.trim().slice(0, 100);
-  if (q)
-    query = query.textSearch("search", q, {
-      config: "french",
-      type: "websearch",
-    });
-  if (
-    filters.contrat &&
-    (CONTRACT_TYPES as readonly string[]).includes(filters.contrat)
-  ) {
-    query = query.eq("contract_type", filters.contrat);
-  }
-  if (filters.ville) {
-    const city = filters.ville.replace(/[%_,()]/g, "").slice(0, 60);
-    // "Abidjan" matches every commune ("Abidjan · Cocody"), "Cocody" matches its own.
-    query = query.ilike("city", `%${city}%`);
-  }
-  if (filters.recent === "7j") {
-    query = query.gte(
-      "published_at",
-      new Date(Date.now() - 7 * DAY).toISOString(),
-    );
-  }
-  if (filters.favoris === "1")
+  let query = applyOfferFilters(
+    supabase
+      .from("jobs")
+      .select(JOB_CARD_FIELDS, { count: "exact" })
+      .is("owner_id", null)
+      .eq("status", "published")
+      .gt("expires_at", new Date().toISOString()),
+    filters,
+  );
+  if (raw.favoris === "1")
     query = query.in(
       "id",
       savedIds.size ? [...savedIds] : ["00000000-0000-0000-0000-000000000000"],
     );
-  const { data: jobs, count } = await query
-    .order("published_at", { ascending: false })
-    .limit(60);
-
-  const list = jobs ?? [];
+  const { data: jobs, count } = await (
+    sort === "salaire"
+      ? query
+          .order("salary_max", { ascending: false, nullsFirst: false })
+          .order("published_at", { ascending: false })
+      : query.order("published_at", { ascending: false })
+  ).limit(60);
+  const all = jobs ?? [];
+  const list =
+    raw.favoris === "1" ? all : all.filter((j) => !dismissedIds.has(j.id));
   const inputs = await loadMatchInputs(supabase, userId);
   const sims = list.length
     ? await similarities(
@@ -308,12 +319,17 @@ export async function getOffers(
       ),
     };
   });
-  if (filters.tri !== "recent") {
+  if (sort === "pertinence") {
     cards.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   }
   const grouped = groupSameOffers(cards);
   return {
-    total: (count ?? cards.length) - (cards.length - grouped.length),
+    total: Math.max(
+      0,
+      (count ?? all.length) -
+        (all.length - list.length) -
+        (cards.length - grouped.length),
+    ),
     jobs: grouped,
     personalised,
   };
@@ -488,6 +504,9 @@ export type SavedFilter = {
   id: string;
   name: string;
   filters: SavedFilterValues;
+  alertFrequency: AlertFrequency;
+  alertPush: boolean;
+  alertEmail: boolean;
 };
 
 /** The user's saved filters (RLS: their own), oldest first, and their plan's cap. */
@@ -501,7 +520,7 @@ export async function getSavedFilters(): Promise<{
   const [{ data: rows }, { data: subs }, { data: plans }] = await Promise.all([
     s.supabase
       .from("saved_filters")
-      .select("id, name, filters")
+      .select("id, name, filters, alert_frequency, alert_push, alert_email")
       .order("created_at")
       .limit(50),
     s.supabase
@@ -528,6 +547,9 @@ export async function getSavedFilters(): Promise<{
       id: r.id,
       name: r.name,
       filters: pickFilters((r.filters ?? {}) as Record<string, unknown>),
+      alertFrequency: r.alert_frequency as AlertFrequency,
+      alertPush: r.alert_push,
+      alertEmail: r.alert_email,
     })),
     max,
   };
