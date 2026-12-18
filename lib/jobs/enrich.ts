@@ -56,6 +56,12 @@ const CATEGORIES: Array<[string, RegExp]> = [
   ["Agriculture", /agri|agronom|cacao|plantation|elevage|anacarde/],
 ];
 
+/** Sector names, in order; lib/jobs/sectors.ts must list the same (unit test). */
+export const ENRICH_SECTORS = [
+  ...CATEGORIES.map(([name]) => name),
+  "Autres métiers",
+];
+
 const SKILLS: Array<[string, RegExp]> = [
   ["SAP", /\bsap\b/],
   ["Excel", /\bexcel\b/],

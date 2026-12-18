@@ -718,6 +718,7 @@ export type Database = {
       job_matches: {
         Row: {
           created_at: string;
+          dismiss_reason: string | null;
           dismissed_at: string | null;
           id: string;
           job_id: string;
@@ -731,6 +732,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          dismiss_reason?: string | null;
           dismissed_at?: string | null;
           id?: string;
           job_id: string;
@@ -743,6 +745,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          dismiss_reason?: string | null;
           dismissed_at?: string | null;
           id?: string;
           job_id?: string;
@@ -1412,6 +1415,10 @@ export type Database = {
       };
       saved_filters: {
         Row: {
+          alert_checked_at: string | null;
+          alert_email: boolean;
+          alert_frequency: string;
+          alert_push: boolean;
           created_at: string;
           filters: NonNullable<Json>;
           id: string;
@@ -1421,6 +1428,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          alert_checked_at?: string | null;
+          alert_email?: boolean;
+          alert_frequency?: string;
+          alert_push?: boolean;
           created_at?: string;
           filters: NonNullable<Json>;
           id?: string;
@@ -1429,6 +1440,10 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          alert_checked_at?: string | null;
+          alert_email?: boolean;
+          alert_frequency?: string;
+          alert_push?: boolean;
           created_at?: string;
           filters?: NonNullable<Json>;
           id?: string;

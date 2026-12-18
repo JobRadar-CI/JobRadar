@@ -548,12 +548,12 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 
 ### B8 · Branches et PR non fusionnées (rien n’est supprimé sans accord)
 
-| Branche | PR | Contenu | Proposition |
-| --- | --- | --- | --- |
+| Branche                            | PR             | Contenu                                                                                        | Proposition                                                   |
+| ---------------------------------- | -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | `design/services-premium-20261212` | #5 (brouillon) | page `/services` de Codex (récit en 3 temps « opportunités / candidatures / le prochain pas ») | reprendre les idées dans l’accueil enrichi (M11), puis fermer |
-| `feat/1-frontend-foundation` | #2 (brouillon) | socle front Codex, remplacé par les lots 1 à 10 | fermer |
-| `feat/1-public-home-pwa` | #3 (brouillon) | accueil public Codex, remplacé par le lot 1 | fermer |
-| `refonte-v3` | — | ancienne « V3 » importée avant les lots | garder comme archive ou supprimer, au choix du responsable |
+| `feat/1-frontend-foundation`       | #2 (brouillon) | socle front Codex, remplacé par les lots 1 à 10                                                | fermer                                                        |
+| `feat/1-public-home-pwa`           | #3 (brouillon) | accueil public Codex, remplacé par le lot 1                                                    | fermer                                                        |
+| `refonte-v3`                       | —              | ancienne « V3 » importée avant les lots                                                        | garder comme archive ou supprimer, au choix du responsable    |
 
 ### Points ouverts
 
@@ -587,6 +587,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 ## 14 décembre 2026 · M2 · Profil complet et préférences de recherche
 
 **Fait (branche `feat/m2-profil`)**
+
 - `/profil` en sections : en-tête (photo ou initiales, nom, postes visés, profil complété en %), Ma recherche, Mes informations, Mon CV, Mon abonnement, Notifications, Confidentialité, Hors ligne, Aide (renvoie vers Radar en attendant M11), déconnexion. Deux colonnes sur ordinateur.
 - `/profil/recherche` : jusqu’à 3 postes (suggestions de métiers), contrats (CDI, CDD, Stage, Freelance, Intérim), ville + mobilité (ma commune / tout Abidjan / toute la Côte d’Ivoire / étranger), télétravail, fourchette de salaire, disponibilité (immédiate, 1 mois, date), niveau d’études, années d’expérience.
 - `/profil/informations` : nom, téléphone (+225, E.164), e-mail en lecture seule, ville, photo facultative (réduite à 400 px dans le navigateur, bucket privé `cv`, lien signé 10 min).
@@ -598,12 +599,14 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Vérifié en navigateur sur dev (390 px et 1440 px) : passer la ville d’Abidjan à Bouaké fait bouger 8 scores sur 10.
 
 **Reste / questions**
+
 - Le test « changer la ville fait bouger les scores » tourne en local contre dev (la CI n’a pas de base Supabase) ; couvert aussi en test unitaire.
 - Liste des métiers suggérés à enrichir avec le responsable.
 
 ## 14 décembre 2026 · M3 · Espace « Mon CV »
 
 **Fait (branche `feat/m3-mon-cv`)**
+
 - `/profil/cv` : carte du CV actuel (score, modèle, date, « Partagé jusqu’au »), aperçu, Télécharger, Modifier un passage, Changer de modèle, Partager, Refaire avec Radar. Deux colonnes sur ordinateur (aperçu à gauche).
 - « Améliorer encore » : les critères du score non atteints (`lib/cv/score`), du plus rentable au moins rentable, chacun avec l’action qui corrige (la question de Radar correspondante, ouverte directement, retour sur « Mon CV » ; l’éditeur si le CV a été modifié à la main).
 - Versions : original (fichier déposé, ouvert par URL signée 10 min), CV refait, CV adaptés (nommés d’après l’offre), suppression d’un CV adapté avec confirmation.
@@ -613,12 +616,14 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Migration `20261224000000_m3_cv_space.sql` (dev) ; tests RLS 70/70. Les 4 modèles PDF sont relus par notre lecteur de CV dans `tests/unit/pdf.test.ts`.
 
 **Questions**
+
 - Quels modèles réserver aux pass ? Proposition actuelle : seul « Compact ». Un CV au modèle Compact repasse en Clair au téléchargement si le pass a expiré.
 - L’avertissement Supabase « fonction appelable sans compte » sur `shared_cv` est voulu (page publique du lien partagé).
 
 ## 14 décembre 2026 · M14 · Application installable (branche `feat/m14-installable`)
 
 **Fait**
+
 - Manifest complet : `id`, `start_url` `/accueil?source=pwa`, `display_override`, portrait, fond et thème navy (écran de démarrage navy sur Android), `fr-CI`, catégories, 3 raccourcis (Mes offres, Mes candidatures, Demander à Radar), 3 captures pour la fenêtre d’installation enrichie d’Android (2 téléphone, 1 ordinateur, prises sur le compte démo, sans le bandeau « Mode démo »).
 - Icônes 48 à 512 px, maskable (zone de sécurité 80 %), monochrome (icônes à thème d’Android 13), `apple-icon` 180 px sans transparence, favicon SVG. Toutes générées par `node scripts/pwa-assets.mjs [--screens <url>]`.
 - iPhone : plein écran, barre d’état `black-translucent` sur bande navy, titre « JobRadar », 11 écrans de démarrage (iPhone SE à 16 Pro Max), zones sûres en haut et en bas.
@@ -630,6 +635,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Tests : unitaires (détection d’appareil, règle « une fois par semaine », mises à jour, manifest) ; Playwright (manifest, icônes, captures, `apple-touch-icon`, écrans de démarrage, guide iPhone, mode installé simulé, bandeau fermé une semaine).
 
 **Reste (vérification manuelle par le responsable)**
+
 - Critères « vrais appareils » : installer sur un Android d’entrée de gamme + un milieu de gamme (Chrome) et sur un iPhone iOS 16.4+ (Safari), joindre les captures à la PR.
 - Le test e2e « une adresse invalide est signalée sur le champ » a échoué une fois sur la suite complète puis réussi 3 fois sur 3 : à surveiller (instable, sans lien avec M14).
 
@@ -638,6 +644,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Contexte** : nouveau cahier reçu (`docs/MODULES_A_CONSTRUIRE.md` mis à jour, `docs/LANDING_PAGE.md` ajouté). Nouvel ordre : M0 → M14 → M1 → M3 → M2 → M4… M0, M1 et M2 sont faits ; le M3 en ligne couvre l’espace « Mon CV » ; le créateur de CV à 20 modèles (nouveau M3) reste à faire.
 
 **Fait (branche `feat/m14-installable`)**
+
 - Manifest complet : `start_url` `/accueil?source=pwa`, `display_override`, écran de démarrage navy, `lang` fr-CI, 3 raccourcis (Mes offres, Mes candidatures, Demander à Radar), 3 captures pour la fenêtre d’installation enrichie d’Android.
 - Icônes 48 à 512 px, maskable 192/512 (zone sûre), monochrome (Android 13), icône iPhone 180 px sans transparence, 11 écrans de démarrage iPhone. Tout est produit par `node scripts/pwa-assets.mjs` (et `--screens <url>` pour les captures), à relancer si le logo change.
 - iPhone : plein écran, barre d’état `black-translucent` avec bande navy, zones sûres sur les en-têtes collants.
@@ -657,6 +664,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 **Découpage** : le créateur de CV est livré en 2 PR. Partie 1 (celle-ci) : 20 modèles, style, sections, aperçu, téléchargement. Partie 2 : saisie de chaque élément dans des feuilles du bas (dont les nouvelles sections), enregistrement par champ avec annulation, glisser-déposer, photo recadrée.
 
 **Fait**
+
 - Base : table `cv_templates` (20 modèles, droits gratuit/Pass, ordre, activation, compteur d’usage), lisible par tous, modifiable par les admins seulement. `cv_documents` reçoit `style`, `section_order`, `hidden_sections`, `custom_sections`, `photo_path` ; `template` est contrôlé par clé étrangère ; « premier » devient « premier-emploi ». Le CV partagé par lien garde son style (sans photo). Tests RLS : 76 (dont 6 nouveaux).
 - Un seul moteur de mise en page pour les 20 modèles (`lib/cv/templates/layout.tsx`), rendu en PDF (react-pdf) et à l’écran (HTML en points, mêmes polices) : l’aperçu est ce qui sera téléchargé.
 - 9 mises en page : classique, bandeau, colonne latérale (colonne principale lue en premier par les logiciels de recrutement), titres en marge, centrée, frise, minimaliste, dense, formes.
@@ -667,11 +675,13 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Tests : les 20 PDF relus comme par un logiciel de recrutement (une page, texte sélectionnable, accents, expériences retrouvées) ; contenu identique quand le style change ; « Tenir sur une page » ; contraste des couleurs.
 
 **Décisions**
+
 - Aperçu en HTML plutôt qu’avec `pdfjs` (non installé, trop lourd pour le budget JS) : même moteur et mêmes polices, donc même rendu ; le nombre de pages vient du vrai PDF calculé côté serveur.
 - Nouvelles dépendances : 6 polices libres `@fontsource` (Montserrat, DM Sans, Playfair Display, Lora, Merriweather, Roboto Slab), chargées seulement sur les écrans de CV.
 - Pas d’espacement des lettres dans les titres : il coupe « PROFIL » en « P R O F I L » pour les logiciels de recrutement.
 
 **Questions**
+
 - Les maquettes des 20 modèles citées par le cahier ne sont pas sur ce poste : les modèles suivent la description du cahier et la charte. À comparer quand les maquettes seront disponibles.
 
 ## 14 décembre 2026 · M3 · Créateur de CV, partie 2/2 (branche `feat/m3-createur-cv-2`)
@@ -693,6 +703,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 ## 14 décembre 2026 · Chantier 1 · Offres externes (branche `feat/offre-externe`)
 
 **Fait**
+
 - Onglets « Offres » / « Mes offres externes » en haut de la page Offres (`/offres/externes`).
 - Ajout en 2 étapes : coller un lien ou le texte de l’annonce → fiche pré-remplie (poste, entreprise, ville, contrat, salaire, compétences, date limite, contact, texte) → l’utilisateur corrige puis enregistre. Un champ absent de l’annonce reste vide (bordure pointillée et « Pas trouvé dans l’annonce »).
 - Liens Facebook, WhatsApp, Instagram, LinkedIn, TikTok, X, Telegram : pas de lecture, message clair qui demande de coller le texte. Page illisible ou trop courte : même message.
@@ -708,18 +719,22 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Vérifié sur la base de test, écran de 375 px : lien Facebook → demande du texte ; texte collé → fiche correcte ; une phrase piège dans l’annonce n’a aucun effet ; score 56 avec motifs ; candidature préparée ; offre absente du catalogue ; « Masquer » marche.
 
 **Décisions**
+
 - Pas de nouvelle table : une offre externe est une ligne privée de `jobs`. Le score, les favoris et la préparation de candidature marchent donc sans copie de code.
 - Extraction par règles (adaptateur de démonstration gratuit). Un adaptateur IA (`AI_MODEL_FAST`, sorties structurées, annonce passée comme bloc de données) pourra la remplacer derrière `OfferExtractor`, après accord sur le coût.
 - Le quota est compté quand l’annonce est lue, pas à l’enregistrement (c’est l’étape qui coûtera avec l’IA).
 - La date limite devient la date de fin de l’offre. Sans date limite, l’offre est suivie 45 jours.
 
 **Reste à faire / questions**
+
 - Brancher l’adaptateur IA d’extraction quand il sera validé (coût par annonce à estimer).
 - Les compteurs du tableau de bord admin (« offres actives ») incluent les offres externes : seulement un chiffre, aucun contenu visible.
 - Aperçu Vercel : https://jobradar-git-feat-offre-externe-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
+
 ## 14 décembre 2026 · Chantier 2 · Fiche d’offre plus riche (branche `feat/fiche-offre`)
 
 **Fait**
+
 - Carte d’offre de la liste :
   - score mis en avant (anneau de 64 px, mention « match ») ;
   - 2 ou 3 motifs courts tirés des données : « Compétence Sage trouvée » ou « 2 compétences trouvées : … », « Ville proche » / « Dans ta commune » / « Télétravail », « CDI recherché », « Salaire indiqué ».
@@ -732,18 +747,22 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Vérifié sur la base de test, à 375 px : motifs corrects, salaire seulement quand l’offre en a un, badge « Candidat précoce » sur une offre de moins d’une heure.
 
 **Décisions**
+
 - « Peu de candidats » = candidatures préparées ou envoyées **sur JobRadar** : c’est la seule donnée réelle dont on dispose. Seuils dans `lib/matching/highlights.ts` (72 h, moins de 5).
 - Les motifs courts ne montrent que des points positifs et vérifiables. Les points à surveiller restent sur la fiche détaillée.
 
 **Questions**
+
 - ~~Seuils de « Candidat précoce » à valider~~ : validés par le responsable le 15 décembre 2026 (72 h, moins de 5 candidatures).
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-fiche-offre-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
 
 ## 15 décembre 2026 · Chantier 3 · Filtres sauvegardés (branche `feat/filtres-sauvegardes`)
 
 **Fait**
+
 - Dans Offres, dès qu’un métier, une ville, un contrat ou « Moins de 7 jours » est choisi : « Enregistrer ce filtre », avec un nom proposé (« Comptable, Abidjan, CDI ») et modifiable.
 - Barre « Mes filtres » sous les filtres rapides : un tap réapplique le filtre ; le filtre actif est surligné.
 - Page `/offres/filtres` (« Gérer ») : ouvrir, renommer, supprimer, avec le compteur « 3 sur 5 ».
@@ -753,18 +772,22 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Vérifié sur la base de test, à 375 px : enregistrer (nom proposé), réappliquer en un tap (filtre surligné), renommer, supprimer.
 
 **Décisions**
+
 - Seuls les filtres de recherche sont gardés (texte, ville, contrat, récence). Le tri et « Favoris » n’en font pas partie.
 - Limite dans `plans.limits.saved_filters_max`, modifiable sans toucher au code.
 
 **Questions**
+
 - ~~Limite avec un pass~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 5 en gratuit, 30 avec un pass. Assez pour plusieurs métiers et villes ; modifiable dans `plans.limits` sans toucher au code.
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-filtres-sauvegardes-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
 
 ## 15 décembre 2026 · Chantier 4 · Propositions de Radar à l'ouverture (branche `feat/radar-suggestions`)
 
 **Fait**
+
 - À l'ouverture de Radar, sous le message d'accueil (ou sous la dernière conversation) : bloc « Par quoi on commence ? » avec 3 ou 4 actions choisies selon le profil :
   - « Voir mes meilleurs matchs » (« 7 offres à 70+ pour toi ») ;
   - « Poser une question sur une offre » : pré-remplit le champ avec « À propos de l'offre « Comptable » chez … : » ; rien n'est envoyé tant que l'utilisateur n'a pas écrit ;
@@ -780,18 +803,22 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Vérifié sur la base de test, à 375 px : 4 actions adaptées au compte, « Poser une question » pré-remplit le champ, « Préparer mon entretien » obtient la réponse habituelle de Radar, rien ne déborde.
 
 **Décisions**
+
 - « Meilleurs matchs » = recommandations à 70 ou plus. CV « à améliorer » = pas encore refait ou score sous 80.
 - Une question sur une offre pré-remplit le message au lieu de l'envoyer : l'utilisateur garde la main, et aucun message n'est décompté de son quota sans qu'il l'ait voulu.
 
 **Questions**
+
 - Aucune.
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-radar-suggestions-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
 
 ## 15 décembre 2026 · Chantier 5 · Préparer un entretien (branche `feat/entretien`)
 
 **Fait**
+
 - Page `/candidatures/entretien`, accessible depuis Candidatures (« Préparer un entretien »).
 - Questions écrites à la main, en français :
   - 9 métiers : commerce, comptabilité, bâtiment, informatique, banque, logistique, santé, hôtellerie-restauration, administration ;
@@ -805,19 +832,23 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Vérifié sur la base de test, à 375 px : métier deviné (logistique), avis de Radar correct sur une réponse structurée, compteur qui baisse, rien ne déborde. Corrigé ensuite : le métier choisi apparaît en premier dans les puces, et le « ? » ne passe plus seul à la ligne.
 
 **Décisions**
+
 - L'avis passe par une interface `InterviewCoach` (`lib/interview/coach.ts`). En attendant la validation du fournisseur d'IA (CLAUDE.md §0), c'est un adaptateur de démonstration à règles visibles : **aucun appel externe, aucun coût**. Le modèle principal pourra le remplacer sans toucher à la page.
 - La migration redéfinit `use_quota` avec le cas `external_offers` du chantier 1. Ainsi, l'ordre de fusion des deux branches n'a pas d'importance.
 
 **Questions**
+
 - ~~Quota des avis~~ : tranché le 15 décembre 2026 (le responsable m’a laissé choisir) : 3 par mois en gratuit, 60 avec un pass. Assez pour essayer gratuitement, et largement assez pour préparer plusieurs entretiens avec un pass ; modifiable dans `plans.limits`.
 - ~~Vrai modèle pour l’avis~~ : tranché le 15 décembre 2026 : on garde les règles (aucun coût) tant que le fournisseur d’IA et la dépense ne sont pas validés (CLAUDE.md §0). Le modèle se branchera derrière `InterviewCoach` le moment venu.
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-entretien-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
 
 ## 15 décembre 2026 · M4 · Espace recruteur, partie publique et compte (branche `feat/m4-recruteurs`)
 
 **Fait**
+
 - Page publique `/recruteurs` (remplace « Bientôt ») :
   - accroche « Recrutez les bons profils, déjà préparés », 3 avantages, 3 étapes, tarifs, FAQ ;
   - bouton « Publier une offre » vers l'inscription et « J'ai déjà un compte ».
@@ -857,6 +888,7 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
   - page publique de l'entreprise une fois vérifiée.
 
 **Décisions**
+
 - **Un compte = un rôle** au MVP. Un compte candidat qui a déjà un CV ou une candidature ne peut pas devenir recruteur : il faut une autre adresse e-mail. Un compte tout neuf peut le devenir.
 - Un recruteur appartient à une seule entreprise au MVP.
 - Tant que l'entreprise est en vérification, le recruteur peut tout préparer. La règle « pas de publication avant vérification » sera appliquée par M5, qui crée les offres.
@@ -865,20 +897,24 @@ Cahier de la phase « fonctionnalités » ajouté au dépôt : `docs/MODULES_A_C
 - Les maquettes m04-recruteurs-public et m04-inscription-entreprise sont **introuvables** (ni dans le dépôt ni sur le Bureau, les Documents ou les Téléchargements). Les écrans suivent le design system existant.
 
 **Questions**
+
 - Tarifs recruteurs : la page dit « Créer ton compte est gratuit, les tarifs de publication seront annoncés avant l'ouverture ». Faut-il afficher « Gratuit pendant le lancement » ? C'est au responsable de décider.
 - Compte de démonstration recruteur : le compte démo actuel est un candidat (un compte = un rôle). Faut-il un second compte démo « recruteur » rempli ? Proposition : oui, avec M5, quand il y aura des offres et des candidats à montrer.
 - Délai de vérification annoncé : « en général sous 2 jours ouvrés ». À confirmer.
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-m4-recruteurs-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte.
 
 ## 15 décembre 2026 · M5 partie 1/2 · Offres des recruteurs (branche `feat/m5-recruteurs-offres`)
 
 M5 est découpé en deux PR, comme M3 :
+
 - partie 1 (celle-ci) : le recruteur crée, soumet et publie ses offres ; validation admin ; page entreprise avec offres ;
 - partie 2 : « Postuler via JobRadar », liste des candidats triés par score, fiche candidat, pipeline, messages, compte démo recruteur.
 
 **Fait**
+
 - Création d'offre en 4 étapes (`/recrutement/offres/nouvelle`) :
   - Poste : intitulé, contrat, ville, lieu (sur place, hybride, télétravail) ;
   - Détails : salaire en FCFA (« non précisé » possible mais déconseillé), description, missions, profil recherché, compétences avec suggestions ;
@@ -906,16 +942,19 @@ M5 est découpé en deux PR, comme M3 :
 - Vérifié sur la base de test (375 px et ordinateur) : offre avec frais bloquée dans l'aperçu et par le serveur ; offre corrigée publiée directement ; vue par un candidat avec badge et score ; page entreprise avec l'offre ; refus admin sans motif refusé, puis avec motif ; interrupteur de publication directe.
 
 **Décisions**
+
 - Publication directe activée par défaut pour les entreprises vérifiées sans refus récent (90 jours). Réglable par l'admin.
 - Une offre de recruteur dure 30 jours par défaut, 60 au plus ; prolongation de 15 jours.
 - Pour tester l'admin sur la base de test, un compte `admin-test@jobradar-dev.test` a été créé (base de test seulement).
 
 **Questions**
+
 - Les maquettes `m05-*` sont introuvables (`docs/maquettes/modules/` n'existe pas). Les écrans suivent le design system.
 - Délai annoncé pour la validation d'une offre : « en général sous 1 jour ouvré ». À confirmer.
 - Paiement côté recruteur : rien n'est facturé. Un éventuel paiement restera derrière un interrupteur, sur décision du responsable.
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-m5-recruteurs-offres-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte. PR #35 en brouillon.
 
 ## 15 décembre 2026 · M5 partie 2/2 · Candidatures via JobRadar, suivi recruteur, démo (branche `feat/m5-recruteurs-candidats`)
@@ -923,6 +962,7 @@ M5 est découpé en deux PR, comme M3 :
 Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la partie 1 et se fusionne après elle.
 
 **Fait**
+
 - **Postuler via JobRadar** (côté candidat) :
   - sur une offre d'entreprise en mode « Via JobRadar », l'écran de préparation propose « Postuler via JobRadar » ;
   - un écran de confirmation montre exactement ce qui sera partagé : CV adapté (ou amélioré), lettre choisie, coordonnées, réponses aux questions de l'offre. Il faut cocher une case d'accord avant d'envoyer ;
@@ -946,16 +986,19 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - Vérifié sur la base de test (375 px et ordinateur) : démo recruteur ; entretien proposé et message envoyé sur un candidat fictif ; parcours complet avec de vrais comptes de test : le candidat postule via JobRadar → le recruteur le voit trié par score (70, le même que le candidat) → propose un entretien → le candidat voit « Entretien proposé » avec la date et le lieu.
 
 **Décisions**
+
 - Le CV partagé est le CV adapté à l'offre s'il existe, sinon le CV amélioré. Il est affiché en lecture seule ; pas de PDF pour le recruteur au MVP.
 - Si le candidat supprime sa candidature ou son compte, la copie partagée disparaît aussi chez le recruteur.
 - Les raisons du score sont réécrites pour le recruteur (constats), au lieu des conseils adressés au candidat.
 
 **Questions**
+
 - Recherche de profils (candidats visibles) et paiement côté recruteur : non faits, derrière des décisions du responsable.
 - Prévenir le recruteur par e-mail à chaque nouvelle candidature ? Pour l'instant, seulement dans son espace.
 - Le candidat ne peut pas encore répondre aux messages du recruteur dans l'app (il a ses coordonnées dans le message). À décider.
 
 **Aperçu**
+
 - Aperçu Vercel : https://jobradar-git-feat-m5-recruteurs-candidats-zarclentrepreneur-2170.vercel.app (protégé : il faut être connecté à son compte Vercel). CI verte. PR #36 en brouillon, empilée sur #35.
 
 ## 15 décembre 2026 · M5 en production, correctif démo recruteur (branche `fix/recruiter-demo-error`)
@@ -972,10 +1015,12 @@ Branche créée à partir de la partie 1 (PR #35). Sa PR vise la branche de la p
 - Tests : sélection de l'adaptateur, expéditeur, refus et panne réseau (319 tests unitaires verts). lint, typecheck et build verts.
 
 **À faire hors code (responsable)**
+
 - Vercel : `RESEND_API_KEY` (sensible) et `EMAIL_PROVIDER=resend`, d'abord en Preview pour tester, en Production seulement au moment de fusionner.
 - Supabase, Authentication > Emails > SMTP Settings : hôte smtp.resend.com, port 465, utilisateur `resend`, mot de passe = clé Resend, expéditeur notifications@jobradar-ci.app, nom « Radar JobRadar ». Puis modèles « Confirm signup » et « Magic Link » : sujet « Ton code JobRadar », contenu de `supabase/templates/code.html`. D'abord sur jobradar-dev.
 
 **Point ouvert**
+
 - Envoi réel de test fait le 17/12 depuis le poste local (Resend a accepté l'e-mail, expéditeur notifications@jobradar-ci.app).
 
 ## 17 décembre 2026 · Chantier « mise en production complète » (branche `chore/production-kickoff`)
@@ -1014,6 +1059,7 @@ Restent soumis à accord : toute dépense, la suppression ou la remise à zéro 
 ### Accords écrits du responsable (pour ce chantier)
 
 Ils remplacent, pour ce chantier, les demandes d'autorisation des §0, §17, §18 et §19 de CLAUDE.md :
+
 - appliquer toutes les migrations manquantes sur la base production ;
 - modifier les variables Vercel Production et les réglages Auth, Storage et SMTP du Supabase de production ;
 - fusionner sur `main` chaque PR dont la CI et l'aperçu Vercel sont verts (la fusion déploie la production) ;
@@ -1050,6 +1096,7 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Captures : `docs/captures/landing/` (390 px et 1440 px). Les maquettes `lp-*` sont introuvables sur ce poste : comparaison faite avec le texte de la spécification.
 
 ### Questions
+
 - Témoignages réels : table `testimonials` et gestion dans l'admin à faire avec M10 ; d'ici là la section n'existe pas en production.
 - Liens « Contact », « Mentions légales », « Aide » détaillée : ajoutés avec M11 (pas de lien mort d'ici là).
 
@@ -1074,6 +1121,7 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Créé et vérifié sur jobradar-dev (connexion par mot de passe réussie, e-mail confirmé).
 
 ### Questions
+
 - L'adresse du compte de test est une vraie adresse Gmail qui n'appartient pas à JobRadar : aucun e-mail ne doit lui être envoyé. Une adresse sur `jobradar-ci.app` serait plus sûre.
 - Mot de passe très faible en production : le compte est un simple candidat, mais n'importe qui peut s'y connecter. À supprimer (`--delete`) après la recette.
 
@@ -1090,10 +1138,12 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Contrôles : migrations appliquées sur **dev**, RLS **194/194** (18 nouveaux tests), 324 tests unitaires, 87 tests e2e, typecheck et lint OK.
 
 ### Décisions
+
 - Admin sans mot de passe : lien de connexion par e-mail + TOTP (au lieu du mot de passe temporaire de la spécification) : même niveau de sécurité, aucun secret à transmettre.
 - Sous-domaine `admin.<domaine>` et projet Vercel de démo admin : en attente du domaine et de l'accord (dépense éventuelle).
 
 ### Reste pour M10 (partie 2)
+
 - Modération par le rôle `moderator` (offres, entreprises), tableau de bord pour les rôles non admin (après fusion de #43, qui modifie `admin_overview`), paiements, formules, modèles de CV, contenus, e-mails et push, conformité, état du système, export CSV.
 - Test de bout en bout de la double vérification avec un vrai téléphone : demande un admin et une application d'authentification.
 
@@ -1110,6 +1160,7 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Numérotation : `20270104000000` est pris par la suppression des colonnes de démo (#48) ; cette migration passe après.
 
 ### Reste pour M10 (partie 3)
+
 - Contenus (textes de l'accueil, FAQ), e-mails et notifications, conformité (registre des traitements, demandes d'accès et de suppression), liste d'attente des paiements.
 - Sous-domaine admin : en attente du domaine.
 - Captures du back-office et test de la double vérification : demandent une session admin réelle (premier passage du responsable).
@@ -1124,6 +1175,7 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Contrôles : migration appliquée sur **dev**, RLS **206/206** (12 nouveaux tests), 341 tests unitaires, 96 tests e2e, typecheck, lint et build OK.
 
 ### Reste pour M10
+
 - Textes de l'accueil et FAQ modifiables depuis le back-office : laissés dans le code pour l'instant (relus en PR, sans risque de texte non validé en ligne).
 - Sous-domaine admin : en attente du domaine.
 - Captures du back-office et test de la double vérification : à la première connexion du responsable.
@@ -1135,6 +1187,17 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Message d'un recruteur → notification du candidat (déclencheur). CV ouvert via le lien de partage → « Ton CV a été consulté » (au plus une fois par jour et par CV, pas quand le propriétaire l'ouvre).
 - `/notifications` : liste groupée par jour (Aujourd'hui, Hier, date), lu / non lu, « Tout marquer comme lu », ouverture = marquée lue puis redirection vers l'objet. Cloche de l'accueil avec le nombre de non-lues et pastille sur l'icône de l'appli.
 - Tests : 6 tests RLS, 5 tests unitaires (regroupement, liens sûrs, J-2, résumé).
+
+## 18 décembre 2026 · M6 partie 2 · Filtres complets, « Pas pour moi », alertes (branche `feat/m6-alerts`)
+
+- **Filtres d'offres** (`lib/matching/offer-filters.ts`, une seule définition pour l'URL, la feuille, les recherches enregistrées et les alertes) : contrat, ville ou commune, salaire minimum, date (24 h / 7 jours / 30 jours), lieu de travail (sur place, hybride, télétravail), niveau, secteur, « masquer les offres suspectes », tri (pertinence, date, salaire). Feuille « Filtres (n) » sur `/offres`, formulaire GET : tout reste dans l'URL et au retour. Une valeur invalide n'annule que sa clé.
+- **« Pas pour moi »** sous chaque carte de `/offres` (sauf Favoris) : raison rapide (métier, distance, salaire, contrat, déjà postulé, autre), la carte disparaît tout de suite avec « Annuler ». Colonne `job_matches.dismiss_reason` ; une offre jamais notée reçoit une ligne de correspondance pour garder le choix. Les offres masquées disparaissent aussi de la liste.
+- **Alertes** : décision, on étend la table `saved_filters` existante (chantier 3) au lieu de créer `saved_searches` : `alert_frequency` (jamais, chaque heure, chaque jour, chaque semaine), `alert_push`, `alert_email`, `alert_checked_at`. « Enregistrer ce filtre ou créer une alerte » propose la fréquence (par défaut : une fois par jour). `/profil/alertes` règle fréquence et canaux ; lien depuis Profil. La tâche horaire compte les offres arrivées depuis la dernière vérification (jamais les suspectes) et écrit une notification « Alerte « … » : 3 nouvelles offres » (centre, push, e-mail si choisi).
+- Migration `20270108000000_m6_alerts.sql` appliquée sur dev. Tests : 3 tests RLS, 7 tests unitaires.
+
+### Questions
+
+- Les maquettes `m06-notifications`, `m06-filtres`, `m06-alertes` ne sont pas dans le dépôt : écrans faits avec le design system, à ajuster quand elles arrivent.
 
 ### Reste pour M6 (partie 2)
 - `saved_searches` + « Créer une alerte avec ces filtres » + `/profil/alertes` ; feuille de filtres complète sur `/offres` conservée dans l'URL ; « Pas pour moi » avec raison.

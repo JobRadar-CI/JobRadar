@@ -18,7 +18,13 @@ import { userSession } from "@/lib/applications/queries";
 import { checkQuota } from "@/lib/payments/billing";
 import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { cn } from "@/lib/ui/cn";
-import { pickFilters } from "@/lib/matching/saved-filters";
+import { FilterSheet } from "@/components/features/jobs/FilterSheet";
+import {
+  parseOfferFilters,
+  parseSort,
+  sheetCount,
+} from "@/lib/matching/offer-filters";
+import { hasFilters } from "@/lib/matching/saved-filters";
 import { z } from "zod";
 import { OfferView } from "@/components/features/jobs/OfferView";
 import { RadarMark } from "@/components/ui/Logo";
@@ -59,14 +65,22 @@ export default async function OffersPage({
   searchParams: Promise<Params>;
 }) {
   const raw = await searchParams;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
   const params: Params = {
-    q: typeof raw.q === "string" ? raw.q : undefined,
-    contrat: typeof raw.contrat === "string" ? raw.contrat : undefined,
-    ville: typeof raw.ville === "string" ? raw.ville : undefined,
-    recent: typeof raw.recent === "string" ? raw.recent : undefined,
-    tri: typeof raw.tri === "string" ? raw.tri : undefined,
-    favoris: typeof raw.favoris === "string" ? raw.favoris : undefined,
+    q: str(raw.q),
+    contrat: str(raw.contrat),
+    ville: str(raw.ville),
+    recent: str(raw.recent),
+    salaire: str(raw.salaire),
+    mode: str(raw.mode),
+    niveau: str(raw.niveau),
+    secteur: str(raw.secteur),
+    suspectes: str(raw.suspectes),
+    tri: str(raw.tri),
+    favoris: str(raw.favoris),
   };
+  const current = parseOfferFilters(params);
+  const sort = parseSort(params.tri);
   await ensureFreshMatches();
   const voir =
     typeof raw.voir === "string" && z.uuid().safeParse(raw.voir).success
@@ -79,14 +93,8 @@ export default async function OffersPage({
   ]);
   if (!offers) redirect("/connexion?next=/offres");
 
-  const byScore = params.tri !== "recent" && offers.personalised;
-  const filtered = Boolean(
-    params.q ||
-    params.contrat ||
-    params.ville ||
-    params.recent ||
-    params.favoris,
-  );
+  const byScore = sort === "pertinence" && offers.personalised;
+  const filtered = hasFilters(current) || params.favoris === "1";
 
   // Free plan: the 10 best recommendations; search and filters still show every offer.
   let cap: number | null = null;
@@ -140,6 +148,13 @@ export default async function OffersPage({
           >
             <ul className="flex gap-2 whitespace-nowrap">
               <li>
+                <FilterSheet
+                  current={current}
+                  sort={sort}
+                  activeCount={sheetCount(current)}
+                />
+              </li>
+              <li>
                 <FilterChip
                   href={hrefWith(params, "tri", byScore ? "recent" : undefined)}
                   active={byScore}
@@ -167,7 +182,7 @@ export default async function OffersPage({
           {saved ? (
             <SavedFilters
               saved={saved.filters}
-              current={pickFilters(params)}
+              current={current}
               max={saved.max}
             />
           ) : null}
@@ -179,12 +194,26 @@ export default async function OffersPage({
               Filtre enregistré. Retrouve-le en un tap dans « Mes filtres ».
             </p>
           ) : null}
+          {raw.filtre === "alerte" ? (
+            <p role="status" className="rounded-card bg-mint-100 p-3 text-navy">
+              Alerte créée. Radar te prévient quand de nouvelles offres
+              arrivent.{" "}
+              <Link
+                href="/profil/alertes"
+                className="font-semibold text-blue underline"
+              >
+                Gérer mes alertes
+              </Link>
+            </p>
+          ) : null}
           <p className="text-sm text-muted" aria-live="polite">
             {hidden > 0 ? `${shown.length} sur ` : ""}
             {offers.total} offre{offers.total > 1 ? "s" : ""}
             {byScore
               ? " · triées par correspondance"
-              : " · les plus récentes d’abord"}
+              : sort === "salaire"
+                ? " · les mieux payées d’abord"
+                : " · les plus récentes d’abord"}
           </p>
 
           {shown.length ? (
@@ -194,6 +223,7 @@ export default async function OffersPage({
                   key={job.id}
                   job={job}
                   index={i}
+                  dismissible={params.favoris !== "1"}
                   panelHref={hrefWith(params, "voir", job.id)}
                   selected={selected?.id === job.id}
                 />
