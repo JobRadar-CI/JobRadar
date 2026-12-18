@@ -1,17 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getAgentModel, RADAR_SOON } from "@/lib/agent/model";
+import { getAgentModel, RADAR_SOON, type AgentAnswer } from "@/lib/agent/model";
 import { checkQuota } from "@/lib/payments/billing";
 import { RATE_LIMIT_MESSAGE, withinRateLimit } from "@/lib/security/rate-limit";
 import { getOrCreateConversation, saveMessage } from "@/lib/agent/conversation";
-import {
-  chatRequestSchema,
-  type AgentEvent,
-  type MessageContent,
-} from "@/lib/agent/types";
+import { chatRequestSchema, type AgentEvent } from "@/lib/agent/types";
 import { userSession } from "@/lib/applications/queries";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /**
  * Chat with Radar (CLAUDE.md §9): checks the session and the daily allowance, saves the
@@ -76,7 +72,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let answer: MessageContent;
+  let answer: AgentAnswer;
   try {
     answer = await model.answer({
       db: s.db,
@@ -93,13 +89,21 @@ export async function POST(request: NextRequest) {
       { status: 500 },
     );
   }
-  const stored = await saveMessage(s.db, conversationId, "assistant", answer, {
-    model: model.name,
-  });
+  const stored = await saveMessage(
+    s.db,
+    conversationId,
+    "assistant",
+    answer.content,
+    {
+      model: answer.model,
+      inputTokens: answer.inputTokens,
+      outputTokens: answer.outputTokens,
+    },
+  );
   const message = stored ?? {
     id: crypto.randomUUID(),
     role: "assistant" as const,
-    content: answer,
+    content: answer.content,
   };
 
   const encoder = new TextEncoder();
@@ -108,7 +112,7 @@ export async function POST(request: NextRequest) {
       const send = (event: AgentEvent) =>
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
       // Word-by-word, like the model will (CLAUDE.md §20).
-      for (const word of answer.text.split(/(?<=\s)/)) {
+      for (const word of answer.content.text.split(/(?<=\s)/)) {
         send({ t: "delta", v: word });
         await new Promise((r) => setTimeout(r, 12));
       }
