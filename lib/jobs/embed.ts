@@ -33,7 +33,7 @@ function hash(s: string): number {
 }
 
 /**
- * Demo embedder: hashed bag of words and word pairs, L2-normalised. Texts sharing
+ * Local embedder (no external service): hashed bag of words and word pairs, L2-normalised. Texts sharing
  * vocabulary get a high cosine similarity, which is enough to test matching end to end
  * without a paid service. A real provider replaces it behind `Embedder` (EMBEDDINGS_PROVIDER).
  */
@@ -55,8 +55,8 @@ export function embedText(
   return norm ? vector.map((v) => Number((v / norm).toFixed(6))) : vector;
 }
 
-export const demoEmbedder: Embedder = {
-  name: "demo",
+export const localEmbedder: Embedder = {
+  name: "local",
   dimension: EMBEDDING_DIMENSION,
   async embed(texts) {
     return texts.map((text) => embedText(text));
@@ -69,11 +69,15 @@ export function cosine(a: number[], b: number[]): number {
   return dot;
 }
 
-/** The embedder chosen by EMBEDDINGS_PROVIDER; only "demo" exists until a provider is approved. */
+/**
+ * The embedder chosen by EMBEDDINGS_PROVIDER; only "local" exists until a provider is
+ * approved ("demo" is kept as an old alias of "local").
+ */
 export function getEmbedder(
   provider = process.env.EMBEDDINGS_PROVIDER,
 ): Embedder {
-  if (!provider || provider === "demo") return demoEmbedder;
+  if (!provider || provider === "local" || provider === "demo")
+    return localEmbedder;
   throw new Error(`Embeddings provider "${provider}" is not implemented yet.`);
 }
 

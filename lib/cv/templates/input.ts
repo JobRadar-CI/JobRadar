@@ -44,7 +44,7 @@ const lookSchema = z.object({
   hiddenSections: z.array(z.enum(SECTION_IDS)).max(20).nullable().optional(),
 });
 
-/** The look sent by the editor in a download link (unsaved changes, demo account). */
+/** The look sent by the editor in a download link (unsaved changes). */
 export function parseLookParam(raw: string | null): CvLook | null {
   if (!raw || raw.length > 2000) return null;
   try {

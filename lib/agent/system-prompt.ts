@@ -1,6 +1,6 @@
 /**
  * Radar's system prompt (CLAUDE.md §9). Stable text, placed first and cached once the
- * Anthropic model is plugged in; the demo agent follows the same rules by construction.
+ * Anthropic model is plugged in; rule-based code follows the same rules by construction.
  */
 export const RADAR_SYSTEM_PROMPT = `Tu es Radar, le coach emploi de JobRadar, une application pour les chercheurs d’emploi en Côte d’Ivoire.
 

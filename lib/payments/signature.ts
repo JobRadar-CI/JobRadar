@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-/** Webhook secret of the demo provider; at least 16 characters, like CRON_SECRET. */
+/** Webhook secret of the payment provider; at least 16 characters, like CRON_SECRET. */
 export function webhookSecret(
   env: Record<string, string | undefined> = process.env,
 ): string | null {

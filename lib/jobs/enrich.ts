@@ -7,7 +7,7 @@ import type {
 } from "./types";
 
 /**
- * Rule-based enrichment (demo adapter). The fast model (`AI_MODEL_FAST`, structured
+ * Rule-based enrichment (no external service). The fast model (`AI_MODEL_FAST`, structured
  * outputs) will take over behind the same `JobEnricher` interface once approved.
  */
 

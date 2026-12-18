@@ -3,7 +3,7 @@ import { emptyCvProfile, type CvExperience, type CvProfile } from "./schema";
 
 /**
  * Rule-based reader for the text of a French CV. It only copies what is written in the
- * document (CLAUDE.md §9: never invent). Used by the demo extractor and as a fallback.
+ * document (CLAUDE.md §9: never invent). Used by the rules extractor and as a fallback.
  */
 
 type Section =
