@@ -58,15 +58,12 @@ export async function runJobsPipeline({
   enricher,
   embedder,
   now = new Date(),
-  demoOnly = false,
 }: {
   db: Db;
   source: JobSourceAdapter;
   enricher: JobEnricher;
   embedder: Embedder;
   now?: Date;
-  /** Fictional offers kept for the demo account only (production). */
-  demoOnly?: boolean;
 }): Promise<
   | { ok: true; stats: PipelineStats }
   | { ok: false; error: string; stats: PipelineStats }
@@ -201,7 +198,6 @@ export async function runJobsPipeline({
           fingerprint: job.fingerprint,
           enriched_at: now.toISOString(),
           embedding: toPgVector(vectors[i]!),
-          demo_only: demoOnly,
         };
       });
       const { error } = await db
