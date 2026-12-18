@@ -36,10 +36,14 @@ function subtitle(app: ApplicationSummary): string {
 export function ApplicationCard({
   app,
   index,
+  titleAs = "h2",
 }: {
   app: ApplicationSummary;
   index: number;
+  /** h3 inside the computer columns, which have their own h2 (M12). */
+  titleAs?: "h2" | "h3";
 }) {
+  const Title = titleAs;
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [state, setState] = useOptimistic({
@@ -92,11 +96,11 @@ export function ApplicationCard({
         <div className="flex items-start gap-3">
           <CompanyBadge company={app.job?.company ?? null} />
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg leading-snug font-bold text-navy">
+            <Title className="font-display text-lg leading-snug font-bold text-navy">
               <Link href={href} className="hover:underline">
                 {app.job?.title ?? "Offre retirée"}
               </Link>
-            </h2>
+            </Title>
             <p className="text-sm text-muted">{subtitle(app)}</p>
           </div>
           <Chip tone={chip.tone} className="shrink-0">

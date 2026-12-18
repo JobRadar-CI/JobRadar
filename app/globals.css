@@ -31,6 +31,7 @@
   --animate-page-in: page-in 220ms var(--ease-soft) both;
   --animate-rise: rise 240ms var(--ease-soft) both;
   --animate-sweep: sweep 1.6s linear infinite;
+  --animate-panel-in: panel-in 200ms var(--ease-soft) both;
 
   /* Starts at 0.01, not 0: browsers do not count fully transparent content as
      painted, so pages whose whole content slides in (sign-in, sign-up) would
@@ -49,6 +50,16 @@
     from {
       opacity: 0;
       transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
     }
     to {
       opacity: 1;

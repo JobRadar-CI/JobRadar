@@ -30,4 +30,4 @@ export function getAgentModel(
   return ADAPTERS[0] ?? null;
 }
 
-export const RADAR_SOON = "Radar arrive très bientôt.";
+export { RADAR_SOON } from "./copy";

@@ -7,14 +7,20 @@ import { citiesLabel } from "@/lib/matching/group";
 import type { JobCard as JobCardData } from "@/lib/matching/queries";
 import { cn } from "@/lib/ui/cn";
 import { CompanyBadge } from "./CompanyBadge";
+import { PanelLink } from "./PanelLink";
 
 /** Offer in the list (maquette 8). The whole card opens the offer. */
 export function JobCard({
   job,
   index = 0,
+  panelHref,
+  selected = false,
 }: {
   job: JobCardData;
   index?: number;
+  /** On computers, opens the offer next to the list instead (M12). */
+  panelHref?: string;
+  selected?: boolean;
 }) {
   const where = [job.company ?? "Recruteur non identifié", citiesLabel(job)]
     .filter(Boolean)
@@ -24,11 +30,14 @@ export function JobCard({
       className="min-w-0 animate-rise"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
-      <Link
+      <PanelLink
         href={`/offres/${job.id}`}
+        panelHref={panelHref}
+        aria-current={selected ? "true" : undefined}
         className={cn(
           "flex flex-col gap-3 rounded-card border bg-white p-4 transition-transform duration-150 ease-soft active:scale-[0.99]",
           job.isSuspicious ? "border-danger/40" : "border-line",
+          selected && "lg:border-navy lg:ring-2 lg:ring-navy",
         )}
       >
         <div className="flex items-start gap-3">
@@ -100,7 +109,7 @@ export function JobCard({
             ) : null}
           </>
         )}
-      </Link>
+      </PanelLink>
     </li>
   );
 }
