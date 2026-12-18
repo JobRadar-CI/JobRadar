@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { analysisWithoutCv, analyzeCv } from "@/lib/cv/analyze";
-import { getCvExtractor } from "@/lib/cv/extractor";
+import { getCvExtractor, isEmptyProfile } from "@/lib/cv/extractor";
+import { cvToText } from "@/lib/cv/rewrite";
 import {
   CV_EXTENSION,
   CV_MIME,
@@ -15,7 +16,7 @@ import { RATE_LIMIT_MESSAGE, withinRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const fail = (status: number, message: string) =>
   NextResponse.json({ error: message }, { status });
@@ -93,16 +94,33 @@ export async function POST(request: NextRequest) {
   }
 
   const extractor = getCvExtractor();
-  const readable = text.split(/\s+/).filter(Boolean).length >= 30;
+  const isPhoto = kind === "jpeg" || kind === "png";
+  let readable = text.split(/\s+/).filter(Boolean).length >= 30;
   let analysis;
   let structured = emptyCvProfile();
   if (readable) {
     structured = await extractor.extract({ text });
+  } else if (isPhoto && extractor.readsImages) {
+    // A photo of a CV: read by the model's vision, never by rules.
+    const fromPhoto = await extractor.extract({
+      text: "",
+      image: {
+        mediaType: kind === "png" ? "image/png" : "image/jpeg",
+        data: Buffer.from(bytes).toString("base64"),
+      },
+    });
+    if (!isEmptyProfile(fromPhoto)) {
+      structured = fromPhoto;
+      text = cvToText(fromPhoto);
+      readable = true;
+    }
+  }
+  if (readable) {
     analysis = analyzeCv({
       profile: structured,
       text,
       pages,
-      source: kind === "docx" ? "docx" : "pdf",
+      source: isPhoto ? "image" : kind === "docx" ? "docx" : "pdf",
     });
   } else {
     analysis = {
