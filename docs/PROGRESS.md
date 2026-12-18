@@ -1198,3 +1198,9 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 ### Questions
 
 - Les maquettes `m06-notifications`, `m06-filtres`, `m06-alertes` ne sont pas dans le dépôt : écrans faits avec le design system, à ajuster quand elles arrivent.
+
+## 18 décembre 2026 · M9 partie 1 · Radar avec l'IA (branche `feat/m9-radar-anthropic`)
+
+- Fait : adaptateur Anthropic de Radar (`lib/agent/anthropic.ts`, SDK officiel `@anthropic-ai/sdk`,) branché derrière `getAgentModel()`. Boucle d'outils (profil, recherche d'offres, candidatures, statut), entrées validées par zod, 6 tours au plus, `stop_reason` vérifié, prompt système et outils en cache, repli serveur en cas de refus, effort `medium`, modèle lu dans `AI_MODEL_MAIN`. Jetons et modèle enregistrés sur chaque réponse. Liens internes vers les offres trouvées. Doc : `docs/branchements/anthropic.md`.
+- Décision : API Messages avec une boucle hébergée dans nos routes (pas d'agent géré), car les outils lisent la base avec la session de l'utilisateur (RLS).
+- Reste : poser `ANTHROPIC_API_KEY` dans Vercel (à fournir par ANSELME, coût à valider) ; partie 2 : extraction et réécriture du CV et enrichissement des offres par l'IA, avec repli sur les règles.
