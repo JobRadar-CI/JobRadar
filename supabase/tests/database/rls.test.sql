@@ -718,16 +718,23 @@ select is((select count(*)::int from public.notifications
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-select lives_ok($$ insert into public.saved_filters (name, filters, alert_frequency)
-  values ('Alerte test M6', '{"q": "comptable"}', 'daily') $$, 'a user saves a search as an alert');
-select throws_ok($$ update public.saved_filters set alert_frequency = 'hourly' where name = 'Alerte test M6' $$,
+-- Aya already has the 5 filters of the free plan (earlier tests): one becomes an alert.
+reset role;
+create temp table m6_alert as
+  select id from public.saved_filters where user_id = '11111111-1111-4111-8111-111111111111' limit 1;
+grant select on m6_alert to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select lives_ok($$ update public.saved_filters set alert_frequency = 'daily' where id = (select id from m6_alert) $$,
+  'a user turns a saved search into an alert');
+select throws_ok($$ update public.saved_filters set alert_frequency = 'hourly' where id = (select id from m6_alert) $$,
   '23514', null, 'an unknown alert frequency is refused');
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
-update public.saved_filters set alert_frequency = 'off' where name = 'Alerte test M6';
+update public.saved_filters set alert_frequency = 'off' where id = (select id from m6_alert);
 reset role;
-select is((select alert_frequency from public.saved_filters where name = 'Alerte test M6'), 'daily',
+select is((select alert_frequency from public.saved_filters where id = (select id from m6_alert)), 'daily',
   'another user cannot change someone''s alert');
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;
