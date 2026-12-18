@@ -167,8 +167,9 @@ export default function RecruitersPage() {
               tarifs de publication seront annoncés avant l’ouverture à tous.
             </p>
           </div>
-          <p className="flex items-center gap-2 font-semibold text-mint-700">
-            <BadgeCheck aria-hidden="true" className="size-5" /> Sans engagement
+          <p className="flex items-center gap-2 font-semibold text-navy">
+            <BadgeCheck aria-hidden="true" className="size-5 text-mint-700" />{" "}
+            Sans engagement
           </p>
         </Card>
       </section>

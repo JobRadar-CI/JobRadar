@@ -22,7 +22,7 @@ export default function InstallPage() {
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-6 px-4 pt-6 pb-12 lg:grid-cols-2 lg:items-start lg:gap-10 lg:pt-12">
       <div>
-        <p className="text-sm font-bold tracking-[0.14em] text-mint-600 uppercase">
+        <p className="text-sm font-bold tracking-[0.14em] text-mint-700 uppercase">
           Sans store · gratuit · 1 Mo
         </p>
         <h1 className="mt-1 font-display text-3xl leading-tight font-extrabold text-navy">

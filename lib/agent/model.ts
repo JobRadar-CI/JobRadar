@@ -37,4 +37,4 @@ export function getAgentModel(
   return anthropicModel(env);
 }
 
-export const RADAR_SOON = "Radar arrive très bientôt.";
+export { RADAR_SOON } from "./copy";

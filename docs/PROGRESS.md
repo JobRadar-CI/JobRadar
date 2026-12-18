@@ -1231,3 +1231,21 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Fait : `lib/ai/structured.ts` (sorties structurées, modèle `AI_MODEL_FAST`, jamais d'erreur levée). Extraction du CV par le modèle, y compris les photos (vision), nettoyée et validée, repli sur les règles. Enrichissement des offres par le modèle fusionné avec les règles (signaux d'arnaque jamais retirés), 100 appels au plus par passage. `maxDuration` 120 s sur `/api/cv` et `/api/cron/jobs`.
 - Décision : la réécriture du CV reste par règles tant que des essais réels n'ont pas montré l'absence d'invention.
 - Reste : `ANTHROPIC_API_KEY` à poser dans Vercel ; essai réel sur un CV PDF, une photo et une collecte d'offres.
+
+### Reste pour M6 (partie 2)
+- `saved_searches` + « Créer une alerte avec ces filtres » + `/profil/alertes` ; feuille de filtres complète sur `/offres` conservée dans l'URL ; « Pas pour moi » avec raison.
+
+## 18 décembre 2026 · M12 · Ordinateur et finitions (branche `feat/m12-desktop`)
+
+- **Offres en deux panneaux** sur ordinateur (≥ 1024 px) : liste à gauche, détail à droite (`/offres?voir=<id>`), sans quitter la liste ; filtres conservés, « Fermer » et « Ouvrir en grand ». Sur téléphone, rien ne change (page `/offres/<id>`). Le détail est devenu un composant partagé (`components/features/jobs/OfferView.tsx`).
+- **Candidatures en colonnes** sur ordinateur : À envoyer, Envoyées, Entretien, Réponse, avec le nombre par colonne ; bouton « Liste » pour revenir à la liste filtrée. Sur téléphone, la liste reste.
+- **Panneau Radar latéral** sur ordinateur : le bouton « Demander à Radar » ouvre Radar à droite de n'importe quel écran (y compris le détail d'une offre ou d'une candidature), la conversation continue pendant la navigation ; Échap ou « Fermer » le referme, « Plein écran » ouvre `/radar`. Sur téléphone, le bouton ouvre toujours `/radar`.
+- Les pages larges (offres, colonnes) utilisent jusqu'à 1440 px ; les autres gardent leur largeur de lecture.
+- **Accessibilité** : test automatique axe (WCAG 2.1 A et AA) sur les 12 pages publiques, à 390 et 1440 px ; deux contrastes insuffisants corrigés (`/installer`, `/recruteurs`). Les anneaux de score se lisent déjà « Score 92 sur 100 ».
+- Déjà en place avant M12 : toasts après chaque action, états vides avec action, invite d'installation après une première action utile au plus une fois par semaine (M14).
+- Contrôles : 343 tests unitaires, 120 tests e2e (dont 24 axe), typecheck, lint et build OK. Nouvelle dépendance de développement : `@axe-core/playwright` (tests uniquement, rien dans le site).
+
+### Reste / questions
+- Maquettes `m12-*` absentes du dépôt : réalisé d'après la spécification et la charte.
+- Captures des écrans connectés à 1440 px : demandent une session (compte de test) ; à faire avec la recette M13 sur la production.
+- Test axe des écrans connectés : couvert par M13.

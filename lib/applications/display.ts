@@ -93,6 +93,24 @@ export const APPLICATION_FILTERS = [
 }>;
 export type ApplicationFilter = (typeof APPLICATION_FILTERS)[number]["key"];
 
+/** Columns of the computer view (M12), in the order an application moves. */
+export const APPLICATION_COLUMNS = [
+  { key: "prepared", label: "À envoyer", statuses: ["prepared"] },
+  { key: "sent", label: "Envoyées", statuses: ["sent", "followed_up"] },
+  { key: "interview", label: "Entretien", statuses: ["interview"] },
+  { key: "answer", label: "Réponse", statuses: ["offer", "rejected"] },
+] as const satisfies ReadonlyArray<{
+  key: string;
+  label: string;
+  statuses: readonly ApplicationStatus[];
+}>;
+
+export function columnOf(status: ApplicationStatus) {
+  return APPLICATION_COLUMNS.find((c) =>
+    (c.statuses as readonly ApplicationStatus[]).includes(status),
+  )!;
+}
+
 const DAY = 86_400_000;
 
 /** Days until the follow-up reminder after a status change (null = no reminder). */

@@ -6,7 +6,9 @@ import { FlashToast } from "@/components/features/applications/FlashToast";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
+  APPLICATION_COLUMNS,
   APPLICATION_FILTERS,
+  columnOf,
   type ApplicationFilter,
 } from "@/lib/applications/display";
 import { listApplications } from "@/lib/applications/queries";
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: "Candidatures" };
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filtre?: string; ok?: string }>;
+  searchParams: Promise<{ filtre?: string; ok?: string; vue?: string }>;
 }) {
   const params = await searchParams;
   const all = await listApplications();
@@ -38,8 +40,14 @@ export default async function ApplicationsPage({
       )
     : all;
 
+  // Computers show columns by default (M12); phones keep the filtered list.
+  const asList = params.vue === "liste";
+
   return (
-    <div className="flex flex-col gap-4 px-4 pt-4">
+    <div
+      data-wide={asList ? undefined : ""}
+      className="flex flex-col gap-4 px-4 pt-4 lg:px-6"
+    >
       {params.ok === "envoyee" ? (
         <FlashToast message="C’est noté ! Je te rappelle de relancer dans 5 jours." />
       ) : null}
@@ -64,46 +72,116 @@ export default async function ApplicationsPage({
       {all.length ? (
         <>
           <nav
-            aria-label="Filtrer les candidatures"
-            className="-mx-4 overflow-x-auto px-4"
+            aria-label="Affichage"
+            className="hidden items-center gap-2 lg:flex"
           >
-            <ul className="flex gap-2 pb-1">
-              {APPLICATION_FILTERS.map((f) => {
-                const active = f.key === filter.key;
+            {[
+              { vue: "colonnes", label: "Colonnes", href: "/candidatures" },
+              { vue: "liste", label: "Liste", href: "/candidatures?vue=liste" },
+            ].map((v) => {
+              const active = (v.vue === "liste") === asList;
+              return (
+                <Link
+                  key={v.vue}
+                  href={v.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold",
+                    active
+                      ? "border-navy bg-navy text-white"
+                      : "border-line bg-white text-navy hover:border-navy",
+                  )}
+                >
+                  {v.label}
+                </Link>
+              );
+            })}
+          </nav>
+          {!asList ? (
+            <div className="hidden gap-4 lg:grid lg:grid-cols-4">
+              {APPLICATION_COLUMNS.map((col) => {
+                const items = all.filter(
+                  (a) => columnOf(a.status).key === col.key,
+                );
                 return (
-                  <li key={f.key}>
-                    <Link
-                      href={
-                        f.key === "toutes"
-                          ? "/candidatures"
-                          : `/candidatures?filtre=${f.key}`
-                      }
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap",
-                        active
-                          ? "border-navy bg-navy text-white"
-                          : "border-line bg-white text-navy hover:border-navy",
-                      )}
+                  <section
+                    key={col.key}
+                    aria-labelledby={`col-${col.key}`}
+                    className="flex min-w-0 flex-col gap-3 rounded-card bg-white/60 p-3 ring-1 ring-line"
+                  >
+                    <h2
+                      id={`col-${col.key}`}
+                      className="flex items-center justify-between px-1 font-display text-base font-bold text-navy"
                     >
-                      {f.label} {count(f.key)}
-                    </Link>
-                  </li>
+                      {col.label}
+                      <span className="rounded-full bg-bg px-2 text-sm tabular-nums text-muted">
+                        {items.length}
+                      </span>
+                    </h2>
+                    {items.length ? (
+                      <ul className="flex flex-col gap-3">
+                        {items.map((app, i) => (
+                          <ApplicationCard
+                            key={app.id}
+                            app={app}
+                            index={i}
+                            titleAs="h3"
+                          />
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="px-1 py-6 text-center text-sm text-muted">
+                        Rien ici pour l’instant.
+                      </p>
+                    )}
+                  </section>
                 );
               })}
-            </ul>
-          </nav>
-          {shown.length ? (
-            <ul className="grid gap-3 lg:grid-cols-2">
-              {shown.map((app, i) => (
-                <ApplicationCard key={app.id} app={app} index={i} />
-              ))}
-            </ul>
-          ) : (
-            <p className="py-8 text-center text-muted">
-              Aucune candidature dans ce filtre.
-            </p>
-          )}
+            </div>
+          ) : null}
+          <div className={cn("flex flex-col gap-4", !asList && "lg:hidden")}>
+            <nav
+              aria-label="Filtrer les candidatures"
+              className="-mx-4 overflow-x-auto px-4"
+            >
+              <ul className="flex gap-2 pb-1">
+                {APPLICATION_FILTERS.map((f) => {
+                  const active = f.key === filter.key;
+                  return (
+                    <li key={f.key}>
+                      <Link
+                        href={
+                          f.key === "toutes"
+                            ? "/candidatures"
+                            : `/candidatures?filtre=${f.key}`
+                        }
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap",
+                          active
+                            ? "border-navy bg-navy text-white"
+                            : "border-line bg-white text-navy hover:border-navy",
+                        )}
+                      >
+                        {f.label} {count(f.key)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+            {shown.length ? (
+              <ul className="grid gap-3 lg:grid-cols-2">
+                {shown.map((app, i) => (
+                  <ApplicationCard key={app.id} app={app} index={i} />
+                ))}
+              </ul>
+            ) : (
+              <p className="py-8 text-center text-muted">
+                Aucune candidature dans ce filtre.
+              </p>
+            )}
+          </div>
         </>
       ) : (
         <EmptyState

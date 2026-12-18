@@ -9,6 +9,7 @@ import type { JobCard as JobCardData } from "@/lib/matching/queries";
 import { cn } from "@/lib/ui/cn";
 import { CompanyBadge } from "./CompanyBadge";
 import { DismissibleOffer } from "./DismissibleOffer";
+import { PanelLink } from "./PanelLink";
 
 /** Offer in the list (maquette 8). The whole card opens the offer; with dismissible,
  * a "Pas pour moi" button sits under it (M6). */
@@ -16,10 +17,15 @@ export function JobCard({
   job,
   index = 0,
   dismissible = false,
+  panelHref,
+  selected = false,
 }: {
   job: JobCardData;
   index?: number;
   dismissible?: boolean;
+  /** On computers, opens the offer next to the list instead (M12). */
+  panelHref?: string;
+  selected?: boolean;
 }) {
   const where = [job.company ?? "Recruteur non identifié", citiesLabel(job)]
     .filter(Boolean)
@@ -38,11 +44,14 @@ export function JobCard({
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
       {wrap(
-        <Link
+        <PanelLink
           href={`/offres/${job.id}`}
+          panelHref={panelHref}
+          aria-current={selected ? "true" : undefined}
           className={cn(
             "flex flex-col gap-3 rounded-card border bg-white p-4 transition-transform duration-150 ease-soft active:scale-[0.99]",
             job.isSuspicious ? "border-danger/40" : "border-line",
+            selected && "lg:border-navy lg:ring-2 lg:ring-navy",
           )}
         >
           <div className="flex items-start gap-3">
@@ -114,7 +123,7 @@ export function JobCard({
               ) : null}
             </>
           )}
-        </Link>,
+        </PanelLink>,
       )}
     </li>
   );
