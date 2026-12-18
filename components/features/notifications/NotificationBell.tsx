@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Bell } from "lucide-react";
 import { AppBadge } from "@/components/features/pwa/AppBadge";
 
-/** Bell opening the notification centre. The unread badge arrives with M6. */
+/** Bell opening the notification centre, with the unread count (M6). */
 export function NotificationBell({ unread = 0 }: { unread?: number }) {
   const label = unread
     ? `Notifications, ${unread} non lue${unread > 1 ? "s" : ""}`

@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(206);
+select plan(213);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -690,6 +690,30 @@ reset role;
 set local role anon;
 select is((select count(*)::int from public.announcements), 1, 'visitors only see the live announcement');
 
+-- ── M6 · Notification centre: own rows only, read_at is the only thing a user changes ──
+reset role;
+insert into public.notifications (user_id, kind, title, url, dedupe_key) values
+  ('11111111-1111-4111-8111-111111111111', 'new_job', 'Nouvelle offre pour Aya', '/offres', 'test:aya'),
+  ('22222222-2222-4222-8222-222222222222', 'reminder', 'Relance pour Koffi', '/candidatures', 'test:koffi');
+select throws_ok($$ insert into public.notifications (user_id, kind, title, url)
+  values ('11111111-1111-4111-8111-111111111111', 'alert', 'Lien externe', '//exemple.com') $$,
+  '23514', null, 'a notification links only inside the app');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select is((select count(*)::int from public.notifications where user_id <> '11111111-1111-4111-8111-111111111111'), 0,
+  'a user only sees her own notifications');
+select is((select count(*)::int from public.notifications where dedupe_key = 'test:aya'), 1, '... including the new one');
+select throws_ok($$ insert into public.notifications (user_id, kind, title)
+  values ('11111111-1111-4111-8111-111111111111', 'alert', 'Fausse alerte') $$,
+  '42501', null, 'a user cannot write a notification');
+select throws_ok($$ update public.notifications set title = 'Modifié' $$,
+  '42501', null, 'a user cannot change the text of a notification');
+update public.notifications set read_at = now();
+select is((select count(*)::int from public.notifications where read_at is null), 0, 'a user marks her notifications read');
+reset role;
+select is((select count(*)::int from public.notifications
+  where user_id = '22222222-2222-4222-8222-222222222222' and read_at is null), 1,
+  '... without touching anyone else''s');
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;
 set local role authenticated;

@@ -4,9 +4,14 @@ import {
   emailSender,
   resendEmailSender,
 } from "@/lib/notifications/email";
+import { groupByDay, safeInAppUrl } from "@/lib/notifications/center";
 import {
+  digestMessage,
+  inboxRow,
   jobMessage,
+  passExpiryMessage,
   planNotices,
+  weekKey,
   reminderMessage,
   type MatchToNotify,
   type ReminderToNotify,
@@ -211,5 +216,72 @@ describe("offline copy", () => {
         cv: null,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("notification centre (M6)", () => {
+  it("keeps in-app links only", () => {
+    expect(safeInAppUrl("/offres/abc")).toBe("/offres/abc");
+    expect(safeInAppUrl("//evil.example")).toBeNull();
+    expect(safeInAppUrl("/\\evil.example")).toBeNull();
+    expect(safeInAppUrl("https://evil.example")).toBeNull();
+    expect(safeInAppUrl(null)).toBeNull();
+  });
+
+  it("groups by day, newest first", () => {
+    const now = new Date("2026-12-18T15:00:00Z");
+    const n = (id: string, createdAt: string) => ({
+      id,
+      kind: "new_job",
+      title: id,
+      body: null,
+      url: "/offres",
+      readAt: null,
+      createdAt,
+    });
+    const groups = groupByDay(
+      [
+        n("old", "2026-12-14T09:00:00Z"),
+        n("today", "2026-12-18T08:00:00Z"),
+        n("yesterday", "2026-12-17T20:00:00Z"),
+        n("today-late", "2026-12-18T14:00:00Z"),
+      ],
+      now,
+    );
+    expect(groups.map((g) => g.label)).toEqual([
+      "Aujourd’hui",
+      "Hier",
+      "Lundi 14 décembre",
+    ]);
+    expect(groups[0]!.items.map((i) => i.id)).toEqual(["today-late", "today"]);
+  });
+
+  it("stores every push with its kind", () => {
+    const row = inboxRow(AYA, jobMessage(match(AYA, 93), 0), "new-jobs:x");
+    expect(row).toMatchObject({
+      user_id: AYA,
+      kind: "new_job",
+      url: expect.stringMatching(/^\/offres\//),
+    });
+  });
+
+  it("warns two days before the end of a pass", () => {
+    const now = new Date("2026-12-18T10:00:00Z");
+    const m = passExpiryMessage("2026-12-20T10:00:00Z", now);
+    expect(m.title).toBe("Ton pass se termine dans 2 jours");
+    expect(m.url).toBe("/profil/abonnement");
+    expect(passExpiryMessage("2026-12-19T09:00:00Z", now).title).toBe(
+      "Ton pass se termine demain",
+    );
+  });
+
+  it("writes the weekly digest only when there is news", () => {
+    expect(digestMessage(0, 0)).toBeNull();
+    expect(digestMessage(4, 1)?.title).toBe(
+      "Cette semaine : 4 offres pour toi, 1 relance à faire",
+    );
+    expect(digestMessage(0, 2)?.url).toBe("/candidatures");
+    expect(weekKey(new Date("2026-12-20T10:00:00Z"))).toBe("2026-12-14");
+    expect(weekKey(new Date("2026-12-21T07:15:00Z"))).toBe("2026-12-21");
   });
 });
