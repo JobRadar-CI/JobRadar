@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/Card";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireStaff } from "@/lib/admin/guard";
+import { setSuspendedAction } from "@/lib/admin/team-actions";
 
 export const metadata: Metadata = { title: "Utilisateurs" };
 
@@ -16,7 +17,8 @@ export default async function AdminUsers({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const s = await requireAdmin();
+  const s = await requireStaff("users");
+  const isAdmin = s.role === "admin";
   const { q } = await searchParams;
   const search =
     typeof q === "string" && q.trim() ? q.trim().slice(0, 60) : null;
@@ -66,6 +68,9 @@ export default async function AdminUsers({
                 <th className="py-2 font-semibold">CV</th>
                 <th className="py-2 text-right font-semibold">Candidatures</th>
                 <th className="py-2 text-right font-semibold">Inscription</th>
+                {isAdmin ? (
+                  <th className="py-2 text-right font-semibold">Compte</th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -73,6 +78,11 @@ export default async function AdminUsers({
                 <tr key={u.user_id} className="border-t border-line text-navy">
                   <td className="py-2">
                     {u.full_name ?? "—"}
+                    {u.suspended_at ? (
+                      <span className="ml-2 rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger">
+                        Suspendu
+                      </span>
+                    ) : null}
                     {u.role !== "candidate" ? (
                       <span className="ml-2 rounded-full bg-navy px-2 py-0.5 text-xs text-white">
                         {u.role}
@@ -90,6 +100,32 @@ export default async function AdminUsers({
                       timeZone: "Africa/Abidjan",
                     })}
                   </td>
+                  {isAdmin ? (
+                    <td className="py-2 text-right">
+                      {u.role === "admin" ? (
+                        "—"
+                      ) : (
+                        <form action={setSuspendedAction}>
+                          <input
+                            type="hidden"
+                            name="userId"
+                            value={u.user_id}
+                          />
+                          <input
+                            type="hidden"
+                            name="suspend"
+                            value={u.suspended_at ? "0" : "1"}
+                          />
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-semibold text-navy hover:bg-bg"
+                          >
+                            {u.suspended_at ? "Réactiver" : "Suspendre"}
+                          </button>
+                        </form>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

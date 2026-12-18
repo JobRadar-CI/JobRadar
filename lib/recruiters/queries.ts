@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { userSession } from "@/lib/applications/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -79,7 +79,7 @@ export const getAccount = cache(async () => {
   if (!s) return null;
   const { data } = await s.db
     .from("profiles")
-    .select("role, full_name, phone")
+    .select("role, full_name, phone, suspended_at")
     .eq("user_id", s.userId)
     .maybeSingle();
   return {
@@ -87,6 +87,7 @@ export const getAccount = cache(async () => {
     role: data?.role ?? "candidate",
     fullName: data?.full_name ?? null,
     phone: data?.phone ?? null,
+    suspended: Boolean(data?.suspended_at),
   };
 });
 
@@ -122,6 +123,7 @@ export const getRecruiterSpace = cache(
 /** Recruiter pages: anyone else gets a plain 404 (CLAUDE.md §8, M4). */
 export async function requireRecruiter(): Promise<RecruiterSpace> {
   const space = await getRecruiterSpace();
+  if (space?.suspended) redirect("/compte-suspendu");
   if (!space) notFound();
   return space;
 }

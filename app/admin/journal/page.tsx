@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/Card";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireStaff } from "@/lib/admin/guard";
 
 export const metadata: Metadata = { title: "Journal" };
 
@@ -15,11 +15,20 @@ const LABELS: Record<string, string> = {
   "contact.read": "Message lu",
   "contact.closed": "Message traité",
   "contact.new": "Message rouvert",
+  "user.suspended": "Compte suspendu",
+  "user.reactivated": "Compte réactivé",
+  "team.role_changed": "Rôle changé",
+  "team.admin_created": "Admin désigné (script)",
+  "flag.changed": "Paramètre changé",
+  "testimonial.created": "Témoignage ajouté",
+  "testimonial.published": "Témoignage publié",
+  "testimonial.unpublished": "Témoignage retiré",
+  "testimonial.deleted": "Témoignage supprimé",
 };
 
 /** Audit log (CLAUDE.md §17): admin actions, payments and account deletions. */
 export default async function AdminJournal() {
-  const s = await requireAdmin();
+  const s = await requireStaff("journal");
   const { data: rows } = await s.db
     .from("audit_log")
     .select("id, action, target, meta, actor_id, created_at")

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin } from "./guard";
+import { requireStaff } from "./guard";
 
 const input = z.object({
   id: z.uuid(),
@@ -17,7 +17,7 @@ export async function setContactStatusAction(formData: FormData) {
     status: formData.get("status"),
   });
   if (!parsed.success) redirect("/admin/messages?erreur=1");
-  const s = await requireAdmin();
+  const s = await requireStaff("messages");
   const { error } = await s.db
     .from("contact_messages")
     .update({ status: parsed.data.status })

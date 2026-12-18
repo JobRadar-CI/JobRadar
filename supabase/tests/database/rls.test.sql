@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(177);
+select plan(195);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -623,6 +623,56 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select is((select count(*)::int from public.contact_messages), 0, 'a user cannot read contact messages');
+
+-- ── M10 · Back-office roles, suspension, flags, testimonials ──
+reset role;
+update public.profiles set role = 'support' where user_id = '22222222-2222-4222-8222-222222222222';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select lives_ok($$ select * from public.admin_users() $$, 'support can list users');
+select is((select count(*)::int from public.contact_messages), 1, 'support reads contact messages');
+select throws_ok($$ select public.admin_set_role('11111111-1111-4111-8111-111111111111', 'admin') $$,
+  '42501', null, 'support cannot give a role');
+select throws_ok($$ select public.admin_set_suspended('11111111-1111-4111-8111-111111111111', true) $$,
+  '42501', null, 'support cannot suspend an account');
+select throws_ok($$ select * from public.admin_team() $$, '42501', null, 'support cannot see the team e-mails');
+select lives_ok($$ update public.feature_flags set enabled = false where key = 'signups_open' $$,
+  'an update of a flag by support runs');
+select is((select enabled from public.feature_flags where key = 'signups_open'), true,
+  '... but changes nothing');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select lives_ok($$ select public.admin_set_role('22222222-2222-4222-8222-222222222222', 'viewer') $$,
+  'an admin gives a back-office role');
+select is((select role from public.admin_team() where user_id = '22222222-2222-4222-8222-222222222222'), 'viewer',
+  'the team list shows the new member and role');
+select throws_ok($$ select public.admin_set_role('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'candidate') $$,
+  '22023', null, 'an admin cannot change her own role');
+select lives_ok($$ select public.admin_set_suspended('11111111-1111-4111-8111-111111111111', true) $$,
+  'an admin suspends an account');
+select is((select count(*)::int from public.audit_log where action in ('team.role_changed', 'user.suspended')), 2,
+  'role changes and suspensions are journalised');
+select lives_ok($$ insert into public.testimonials (full_name, quote, consent_at) values ('Awa', 'Radar m’a aidée à refaire mon CV.', current_date) $$,
+  'an admin records a testimonial');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select ok((select count(*) from public.audit_log) > 0, 'a viewer reads the journal');
+select throws_ok($$ select public.log_admin_action('job.hidden', 'x') $$, '42501', null, 'a viewer cannot write in the journal');
+
+reset role;
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select is((select count(*)::int from public.testimonials), 0, 'an unpublished testimonial stays hidden');
+select ok((select count(*) from public.feature_flags) >= 2, 'visitors read the feature flags');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select throws_ok($$ update public.profiles set suspended_at = null $$, '42501', null, 'a user cannot lift her own suspension');
 
 -- ── Test account flag: set by the service role only ──
 reset role;

@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { SIGNUPS_CLOSED, isFlagOn } from "@/lib/flags";
 import { createClient } from "@/lib/supabase/server";
 import { isPhoneAuthEnabled } from "@/lib/supabase/env";
 import {
@@ -58,6 +59,11 @@ export async function requestCode(
     };
   }
   const input = parsed.data;
+  if (
+    input.mode === "signup" &&
+    !(await isFlagOn(recruiter ? "recruiters_open" : "signups_open"))
+  )
+    return { status: "error", message: SIGNUPS_CLOSED };
 
   const metadata =
     input.mode === "signup"

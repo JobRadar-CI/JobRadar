@@ -536,6 +536,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      feature_flags: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          enabled: boolean;
+          key: string;
+          label: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          enabled?: boolean;
+          key: string;
+          label: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          enabled?: boolean;
+          key?: string;
+          label?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       inbound_applications: {
         Row: {
           answers: NonNullable<Json>;
@@ -1149,6 +1180,7 @@ export type Database = {
           role: string;
           salary_expectation_fcfa: number | null;
           salary_max_fcfa: number | null;
+          suspended_at: string | null;
           target_role: string | null;
           target_roles: string[];
           updated_at: string;
@@ -1182,6 +1214,7 @@ export type Database = {
           role?: string;
           salary_expectation_fcfa?: number | null;
           salary_max_fcfa?: number | null;
+          suspended_at?: string | null;
           target_role?: string | null;
           target_roles?: string[];
           updated_at?: string;
@@ -1214,6 +1247,7 @@ export type Database = {
           role?: string;
           salary_expectation_fcfa?: number | null;
           salary_max_fcfa?: number | null;
+          suspended_at?: string | null;
           target_role?: string | null;
           target_roles?: string[];
           updated_at?: string;
@@ -1405,6 +1439,46 @@ export type Database = {
           },
         ];
       };
+      testimonials: {
+        Row: {
+          city: string | null;
+          consent_at: string;
+          created_at: string;
+          full_name: string;
+          id: string;
+          position: number;
+          published: boolean;
+          quote: string;
+          role_label: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city?: string | null;
+          consent_at: string;
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          position?: number;
+          published?: boolean;
+          quote: string;
+          role_label?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          city?: string | null;
+          consent_at?: string;
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          position?: number;
+          published?: boolean;
+          quote?: string;
+          role_label?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       usage_counters: {
         Row: {
           agent_messages: number;
@@ -1467,6 +1541,30 @@ export type Database = {
         Args: { p_job_id: string; p_reason?: string; p_status: string };
         Returns: undefined;
       };
+      admin_set_role: {
+        Args: { p_role: string; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_set_role_by_email: {
+        Args: { p_email: string; p_role: string };
+        Returns: undefined;
+      };
+      admin_set_suspended: {
+        Args: { p_suspend: boolean; p_user_id: string };
+        Returns: undefined;
+      };
+      admin_team: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          email: string;
+          full_name: string;
+          has_mfa: boolean;
+          role: string;
+          suspended_at: string;
+          user_id: string;
+        }[];
+      };
       admin_users: {
         Args: { p_limit?: number; p_search?: string };
         Returns: {
@@ -1477,6 +1575,7 @@ export type Database = {
           has_cv: boolean;
           plan: string;
           role: string;
+          suspended_at: string;
           user_id: string;
         }[];
       };

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { Building2 } from "lucide-react";
 import { AuthForm } from "@/components/features/auth/AuthForm";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
+import { SignupsClosed } from "@/components/features/auth/SignupsClosed";
+import { isFlagOn } from "@/lib/flags";
 import { CompanyRegistrationForm } from "@/components/features/recruiters/CompanyRegistrationForm";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -20,12 +22,16 @@ export default async function RecruiterSignUpPage() {
     return (
       <>
         <ScreenHeader title="Espace recruteur" backHref="/recruteurs" />
-        <AuthForm
-          mode="signup"
-          audience="recruiter"
-          phoneEnabled={isPhoneAuthEnabled()}
-          next={HERE}
-        />
+        {(await isFlagOn("recruiters_open")) ? (
+          <AuthForm
+            mode="signup"
+            audience="recruiter"
+            phoneEnabled={isPhoneAuthEnabled()}
+            next={HERE}
+          />
+        ) : (
+          <SignupsClosed />
+        )}
       </>
     );
   }
