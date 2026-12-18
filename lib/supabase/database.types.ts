@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -996,6 +996,46 @@ export type Database = {
           },
         ];
       };
+      notifications: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          dedupe_key: string | null;
+          id: string;
+          kind: string;
+          read_at: string | null;
+          title: string;
+          updated_at: string;
+          url: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          dedupe_key?: string | null;
+          id?: string;
+          kind: string;
+          read_at?: string | null;
+          title: string;
+          updated_at?: string;
+          url?: string | null;
+          user_id: string;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          dedupe_key?: string | null;
+          id?: string;
+          kind?: string;
+          read_at?: string | null;
+          title?: string;
+          updated_at?: string;
+          url?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       payment_waitlist: {
         Row: {
           created_at: string;
@@ -1435,6 +1475,7 @@ export type Database = {
         Row: {
           created_at: string;
           ends_at: string | null;
+          expiry_notified_at: string | null;
           id: string;
           plan: string;
           starts_at: string;
@@ -1445,6 +1486,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           ends_at?: string | null;
+          expiry_notified_at?: string | null;
           id?: string;
           plan: string;
           starts_at?: string;
@@ -1454,6 +1496,7 @@ export type Database = {
         Update: {
           created_at?: string;
           ends_at?: string | null;
+          expiry_notified_at?: string | null;
           id?: string;
           plan?: string;
           starts_at?: string;

@@ -16,6 +16,7 @@ import {
   type Dashboard,
 } from "@/lib/matching/queries";
 import { COMPLETE_ENOUGH } from "@/lib/profile/completeness";
+import { unreadCount } from "@/lib/notifications/center";
 import { getProfileOverview } from "@/lib/profile/queries";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -47,9 +48,10 @@ export default async function DashboardPage() {
   await ensureFreshMatches();
   const [d, s] = await Promise.all([getDashboard(), userSession()]);
   if (!d || !s) redirect("/connexion?next=/accueil");
-  const { completeness } = await getProfileOverview(s.db, s.userId, {
-    avatar: false,
-  });
+  const [{ completeness }, unread] = await Promise.all([
+    getProfileOverview(s.db, s.userId, { avatar: false }),
+    unreadCount(s.db, s.userId),
+  ]);
   const action = nextAction(d);
   const progress = Math.min(1, d.applications / WEEKLY_GOAL);
 
@@ -59,7 +61,7 @@ export default async function DashboardPage() {
         <div className="lg:hidden">
           <Wordmark size={34} />
         </div>
-        <NotificationBell />
+        <NotificationBell unread={unread} />
       </header>
 
       <div>

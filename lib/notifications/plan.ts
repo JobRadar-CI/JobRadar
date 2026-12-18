@@ -133,3 +133,92 @@ export function planNotices(
   }
   return notices;
 }
+
+/** Kinds stored in `notifications.kind` (M6). */
+export type NotificationKind =
+  | "new_job"
+  | "reminder"
+  | "recruiter_message"
+  | "pass_expiry"
+  | "cv_viewed"
+  | "weekly_digest"
+  | "alert";
+
+const KIND_BY_TAG: Record<string, NotificationKind> = {
+  "new-jobs": "new_job",
+  reminders: "reminder",
+  "pass-expiry": "pass_expiry",
+  "weekly-digest": "weekly_digest",
+  alert: "alert",
+};
+
+/** The notification-centre row matching a push message (M6: every push has one). */
+export function inboxRow(
+  userId: string,
+  message: PushMessage,
+  dedupeKey: string,
+) {
+  return {
+    user_id: userId,
+    kind: KIND_BY_TAG[message.tag] ?? "alert",
+    title: message.title.slice(0, 200),
+    body: message.body.slice(0, 500),
+    url: message.url,
+    dedupe_key: dedupeKey.slice(0, 200),
+  };
+}
+
+/** Days before the end of a pass when the user is warned (M6, J-2). */
+export const PASS_WARNING_DAYS = 2;
+
+const dayMonth = (iso: string) =>
+  new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Africa/Abidjan",
+  }).format(new Date(iso));
+
+export function passExpiryMessage(endsAt: string, now: Date): PushMessage {
+  const days = Math.max(
+    1,
+    Math.ceil((Date.parse(endsAt) - now.getTime()) / 86_400_000),
+  );
+  return {
+    title:
+      days > 1
+        ? `Ton pass se termine dans ${days} jours`
+        : "Ton pass se termine demain",
+    body: `Il prend fin le ${dayMonth(endsAt)}. Prolonge-le pour garder tes offres illimitées et l’aide de Radar.`,
+    url: "/profil/abonnement",
+    tag: "pass-expiry",
+  };
+}
+
+/** Weekly summary, or null when there is nothing worth saying. */
+export function digestMessage(
+  jobs: number,
+  reminders: number,
+): PushMessage | null {
+  if (jobs <= 0 && reminders <= 0) return null;
+  const parts = [
+    jobs > 0 ? `${jobs} offre${jobs > 1 ? "s" : ""} pour toi` : null,
+    reminders > 0
+      ? `${reminders} relance${reminders > 1 ? "s" : ""} à faire`
+      : null,
+  ].filter(Boolean);
+  return {
+    title: `Cette semaine : ${parts.join(", ")}`,
+    body: "Ouvre JobRadar pour voir tes meilleures offres et tes candidatures.",
+    url: reminders > 0 && jobs === 0 ? "/candidatures" : "/accueil",
+    tag: "weekly-digest",
+  };
+}
+
+/** Monday (UTC, same as Abidjan) that starts the week of `now`: the digest key. */
+export function weekKey(now: Date): string {
+  const d = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}

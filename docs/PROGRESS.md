@@ -1128,6 +1128,17 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Sous-domaine admin : en attente du domaine.
 - Captures du back-office et test de la double vérification : à la première connexion du responsable.
 
+## 18 décembre 2026 · M6 partie 1 · Centre de notifications (branche `feat/m6-notifications`)
+
+- Table `notifications` (RLS : lecture, marquage « lu » et suppression de ses propres lignes ; seul `read_at` est modifiable ; liens internes uniquement ; clé `dedupe_key` pour ne jamais doubler). Migration `20270107000000_m6_notifications.sql`, appliquée sur dev.
+- La tâche horaire `/api/cron/notifications` écrit d'abord dans le centre, puis envoie le push et l'e-mail : nouvelles offres 90+, relances, **fin de pass à J-2** (une fois par pass, sauf si un pass plus long a été pris), **résumé hebdomadaire** le lundi (« Cette semaine : 4 offres pour toi, 1 relance à faire »). Les notifications de plus de 90 jours sont effacées.
+- Message d'un recruteur → notification du candidat (déclencheur). CV ouvert via le lien de partage → « Ton CV a été consulté » (au plus une fois par jour et par CV, pas quand le propriétaire l'ouvre).
+- `/notifications` : liste groupée par jour (Aujourd'hui, Hier, date), lu / non lu, « Tout marquer comme lu », ouverture = marquée lue puis redirection vers l'objet. Cloche de l'accueil avec le nombre de non-lues et pastille sur l'icône de l'appli.
+- Tests : 6 tests RLS, 5 tests unitaires (regroupement, liens sûrs, J-2, résumé).
+
+### Reste pour M6 (partie 2)
+- `saved_searches` + « Créer une alerte avec ces filtres » + `/profil/alertes` ; feuille de filtres complète sur `/offres` conservée dans l'URL ; « Pas pour moi » avec raison.
+
 ## 18 décembre 2026 · M12 · Ordinateur et finitions (branche `feat/m12-desktop`)
 
 - **Offres en deux panneaux** sur ordinateur (≥ 1024 px) : liste à gauche, détail à droite (`/offres?voir=<id>`), sans quitter la liste ; filtres conservés, « Fermer » et « Ouvrir en grand ». Sur téléphone, rien ne change (page `/offres/<id>`). Le détail est devenu un composant partagé (`components/features/jobs/OfferView.tsx`).
