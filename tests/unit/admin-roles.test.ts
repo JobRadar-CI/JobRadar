@@ -12,7 +12,13 @@ describe("back-office roles (M10)", () => {
       expect(canOpen("admin", item.section)).toBe(true);
   });
 
-  it("a moderator never sees payments, settings or the team", () => {
+  it("a moderator moderates offers and companies, nothing about money", () => {
+    expect(canOpen("moderator", "dashboard")).toBe(true);
+    expect(canOpen("moderator", "jobs")).toBe(true);
+    expect(canOpen("moderator", "companies")).toBe(true);
+    expect(canOpen("moderator", "payments")).toBe(false);
+    expect(canOpen("moderator", "plans")).toBe(false);
+    expect(canOpen("moderator", "system")).toBe(false);
     expect(canOpen("moderator", "team")).toBe(false);
     expect(canOpen("moderator", "settings")).toBe(false);
     expect(canOpen("moderator", "users")).toBe(false);
@@ -23,6 +29,7 @@ describe("back-office roles (M10)", () => {
     expect(canOpen("support", "users")).toBe(true);
     expect(canOpen("support", "team")).toBe(false);
     expect(canOpen("support", "testimonials")).toBe(false);
+    expect(canOpen("support", "payments")).toBe(false);
   });
 
   it("a viewer only reads", () => {

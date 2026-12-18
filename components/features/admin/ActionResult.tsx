@@ -3,6 +3,8 @@ const MESSAGES: Record<string, string> = {
     "Aucun compte avec cette adresse. La personne doit d’abord s’inscrire.",
   refus: "Action impossible sur ce compte (recruteur, ou ton propre compte).",
   saisie: "Vérifie les champs du formulaire.",
+  formule:
+    "Formule refusée : le gratuit reste à 0 FCFA, sans durée et actif ; prix et quotas positifs.",
 };
 
 /** Result line of a back-office action, read from the URL (?ok=1|0&code=…). */

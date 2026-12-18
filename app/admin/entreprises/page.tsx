@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { setCompanyStatusAction } from "@/lib/admin/actions";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireStaff } from "@/lib/admin/guard";
 import { COMPANY_SIZES } from "@/lib/recruiters/schema";
 
 export const metadata: Metadata = { title: "Entreprises" };
@@ -29,7 +29,7 @@ export default async function AdminCompanies({
 }: {
   searchParams: Promise<{ ok?: string }>;
 }) {
-  const s = await requireAdmin();
+  const s = await requireStaff("companies");
   const { ok } = await searchParams;
   const { data } = await s.db
     .from("companies")

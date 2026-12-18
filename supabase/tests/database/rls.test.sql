@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(181);
+select plan(194);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -628,6 +628,33 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 select throws_ok($$ update public.profiles set is_test = true where user_id = '11111111-1111-4111-8111-111111111111' $$,
   '42501', null, 'a user cannot mark her account as a test account');
+
+-- ── M10 part 2 · Moderators moderate; plans, payments and system for admins only ──
+reset role;
+update public.profiles set role = 'moderator' where user_id = '22222222-2222-4222-8222-222222222222';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select lives_ok($$ select public.admin_overview() $$, 'a moderator sees the dashboard');
+select is((select public.admin_overview()->>'revenue_30d_fcfa'), null, '... without the money');
+select throws_ok($$ select * from public.admin_payments() $$, '42501', null, 'a moderator cannot read payments');
+select throws_ok($$ select public.admin_update_plan('week', 'Pass', 1, 7, null, '{}', '[]', true, false, 1) $$,
+  '42501', null, 'a moderator cannot change a plan');
+select throws_ok($$ select public.admin_system() $$, '42501', null, 'a moderator cannot read the system status');
+select ok((select count(*) from public.companies) >= 1, 'a moderator reads the companies to verify');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select lives_ok($$ select * from public.admin_payments() $$, 'an admin reads payments');
+select throws_ok($$ select public.admin_update_plan('free', 'Gratuit', 500, null, null, '{}', '[]', true, false, 0) $$,
+  '22023', null, 'the free plan stays free');
+select throws_ok($$ select public.admin_update_plan('week', 'Pass 7 jours', 1000, 7, null, '{"unknown_quota": 3}', '[]', true, false, 1) $$,
+  '22023', null, 'an unknown quota is refused');
+select lives_ok($$ select public.admin_update_plan('week', 'Pass 7 jours', 1500, 7, 'Une semaine', '{"agent_messages_per_day": 300}', '[]', true, false, 1) $$,
+  'an admin changes a price');
+select is((select amount_fcfa from public.plans where code = 'week'), 1500, 'the new price is saved');
+select is((select count(*)::int from public.audit_log where action = 'plan.updated'), 1, 'the price change is journalised');
+select lives_ok($$ select public.admin_system() $$, 'an admin reads the system status');
 
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;

@@ -1096,3 +1096,20 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 ### Reste pour M10 (partie 2)
 - Modération par le rôle `moderator` (offres, entreprises), tableau de bord pour les rôles non admin (après fusion de #43, qui modifie `admin_overview`), paiements, formules, modèles de CV, contenus, e-mails et push, conformité, état du système, export CSV.
 - Test de bout en bout de la double vérification avec un vrai téléphone : demande un admin et une application d'authentification.
+
+## 18 décembre 2026 · M10 partie 2 · Modération, tableau de bord, paiements, formules, modèles, système (branche `feat/m10-admin-part2`)
+
+- **Modération** (migration `20270105000000`) : le rôle `moderator` ouvre Offres et Entreprises (valider ou refuser une entreprise, une offre de recruteur, marquer une offre signalée comme sûre ou la retirer). Vérifié en base par `private.can_moderate()` (RLS et fonctions `admin_set_company_status`, `admin_set_job_status`). Restent réservés aux admins : publication directe, saisie manuelle d'offres, sources.
+- **Tableau de bord** pour tous les rôles du back-office : bloc « À traiter » (offres à valider, offres signalées, entreprises à vérifier, messages non lus, avec lien si le rôle ouvre la section), chiffres clés, courbe des inscriptions sur 30 jours (comptes de test exclus). Montants encaissés et coûts IA : admins seulement (renvoyés vides par la base pour les autres rôles).
+- **Paiements** (`/admin/paiements`, admins) : 200 derniers, filtre par statut, total encaissé, export CSV. Nom du payeur seulement : ni téléphone, ni e-mail, ni données brutes de l'opérateur.
+- **Export CSV des utilisateurs** (admins) : mêmes colonnes que la liste, sans e-mail ni téléphone. Chaque export est journalisé. Fichiers lisibles dans Excel (séparateur « ; », UTF-8), formules neutralisées.
+- **Formules** (`/admin/formules`, admins) : nom, prix, durée, accroche, quotas (vide = illimité), avantages affichés, proposée ou non, mise en avant, ordre. La base refuse un gratuit payant ou inactif et un quota inconnu ; chaque modification est journalisée avec l'ancien et le nouveau prix.
+- **Modèles de CV** (`/admin/modeles-cv`, admins) : proposé ou masqué, gratuit ou avec un pass, ordre, nombre d'utilisations.
+- **Système** (`/admin/systeme`, admins) : tâches planifiées (dernier passage, échec avec message), stockage par dossier (nombre de fichiers, taille), sources d'offres (déplacées depuis le tableau de bord).
+- Contrôles : migration appliquée sur **dev**, RLS **194/194** (13 nouveaux tests), advisors sans nouvelle alerte, 338 tests unitaires, 91 tests e2e, typecheck, lint et build OK.
+- Numérotation : `20270104000000` est pris par la suppression des colonnes de démo (#48) ; cette migration passe après.
+
+### Reste pour M10 (partie 3)
+- Contenus (textes de l'accueil, FAQ), e-mails et notifications, conformité (registre des traitements, demandes d'accès et de suppression), liste d'attente des paiements.
+- Sous-domaine admin : en attente du domaine.
+- Captures du back-office et test de la double vérification : demandent une session admin réelle (premier passage du responsable).
