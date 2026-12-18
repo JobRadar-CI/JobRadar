@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(212);
+select plan(213);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -700,7 +700,9 @@ select throws_ok($$ insert into public.notifications (user_id, kind, title, url)
   '23514', null, 'a notification links only inside the app');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-select is((select count(*)::int from public.notifications), 1, 'a user only sees her own notifications');
+select is((select count(*)::int from public.notifications where user_id <> '11111111-1111-4111-8111-111111111111'), 0,
+  'a user only sees her own notifications');
+select is((select count(*)::int from public.notifications where dedupe_key = 'test:aya'), 1, '... including the new one');
 select throws_ok($$ insert into public.notifications (user_id, kind, title)
   values ('11111111-1111-4111-8111-111111111111', 'alert', 'Fausse alerte') $$,
   '42501', null, 'a user cannot write a notification');
