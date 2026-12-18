@@ -1,5 +1,26 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## Ce qu'ANSELME doit fournir (mis à jour le 18/12/2026)
+
+Production : https://jobradar-iota-five.vercel.app. Chaque service ci-dessous est déjà branché dans le code et s'active seul dès que ses variables sont posées dans Vercel (Production, et Preview pour essayer d'abord). Sans elles, l'application affiche un message clair et n'invente rien.
+
+| Service | À quoi il sert | Où le créer | Variables Vercel | Ce qui s'active | Coût à valider |
+| --- | --- | --- | --- | --- | --- |
+| Anthropic | Radar (chat), lecture des CV (texte et photo), enrichissement des offres | https://platform.claude.com (Console, clé API) | `ANTHROPIC_API_KEY` ; facultatif `AI_MODEL_MAIN`, `AI_MODEL_FAST` | Radar sur `/radar`, lecture des CV photo, secteurs et signaux d'arnaque des offres | Opus 5.5 : 4 $ / 20 $ par million de jetons ; Haiku 5.5 : 0,10 $ / 0,50 $. Fixer un budget mensuel dans la Console |
+| Techmap (RapidAPI) | Collecte automatique des offres de Côte d'Ivoire | https://rapidapi.com (abonnement à l'API Techmap) | `TECHMAP_API_KEY`, `TECHMAP_API_HOST`, `JOBRADAR_CATALOG_SOURCE` | Collecte toutes les 6 h, puis `pnpm jobs:probe` pour mesurer le volume | Formule RapidAPI selon le volume ; l'adaptateur sera écrit dès l'accès ouvert (documentation lue sur le compte) |
+| CinetPay | Vente des pass en Mobile Money (Wave, Orange, MTN, Moov) | https://cinetpay.com (compte marchand, clés de test puis de production) | `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `CINETPAY_SECRET`, `PAYMENT_PROVIDER=cinetpay` | Paiement sur `/profil/abonnement` (aujourd'hui : liste d'attente) | Commission par transaction ; l'adaptateur est écrit avec les clés de test |
+| SMS / WhatsApp | Connexion par code reçu sur le téléphone | Fournisseur pris en charge par Supabase Auth (Twilio, MessageBird, Vonage, Textlocal) | `SMS_PROVIDER`, `SMS_API_KEY`, `NEXT_PUBLIC_AUTH_PHONE_ENABLED=true` ; réglage du fournisseur dans Supabase Auth | Onglet « Téléphone » à l'inscription | Prix par SMS vers la Côte d'Ivoire |
+| Embeddings | Matching sémantique profil / offre | Fournisseur à choisir (par exemple Voyage AI) | `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_API_KEY` | Similarité vectorielle (aujourd'hui : calcul local sans service) | Faible (quelques dollars par mois au volume prévu) |
+| Sentry | Suivi des erreurs en production | https://sentry.io (projet Next.js) | `SENTRY_DSN` | Remontée des erreurs serveur et navigateur | Formule gratuite suffisante au lancement |
+| Premier admin | Accès au back-office | — | une adresse e-mail à me donner | `pnpm admin:create --email <adresse>` | — |
+| Éditeur et ARTCI | Pages légales complètes (`lib/legal.ts`) | Déclaration ARTCI (loi n° 2013-450) | raison sociale, adresse, e-mail de contact, numéro de déclaration ARTCI | Mentions légales et confidentialité sans « à compléter » | Frais de déclaration ARTCI |
+| Domaine | URL publique, `admin.<domaine>`, e-mails | Déjà acheté : `jobradar-ci.app` (Vercel, e-mails Resend vérifiés) | ton accord pour le rattacher au projet Vercel (puis URL Supabase et `NEXT_PUBLIC_APP_URL`) | `https://jobradar-ci.app` et `admin.jobradar-ci.app` | Aucun (déjà payé jusqu'au 17/12/2027) |
+
+Actions de ton côté en attente :
+- Supprimer `DEMO_ACCOUNT_PASSWORD` des variables Vercel (Production et Preview) : la démo n'existe plus.
+- Envoyer `RESTE_A_CONSTRUIRE.md` et les maquettes manquantes (`m06-*`, modules R) pour terminer les points R.
+
+Déjà actif : Supabase (dev et production), Resend (e-mails de connexion et notifications), Web Push (clés VAPID), tâches planifiées (`CRON_SECRET`).
 ## 12 décembre 2026 · Lot 0
 
 - **Branche de travail locale** `codex/lot-0-coordination`. Le contenu de départ correspond à `main` sur GitHub (`457fe18`, arbre `13a46ba1`).
