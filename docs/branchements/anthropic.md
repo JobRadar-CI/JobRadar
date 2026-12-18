@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Vercel Preview + Production (sensible), `.env.local` | clé de la Console Anthropic (organisation de JobRadar) |
 | `AI_MODEL_MAIN` | Vercel, `.env.local` (facultatif) | `claude-opus-5-5` par défaut |
-| `AI_MODEL_FAST` | Vercel, `.env.local` (facultatif) | `claude-haiku-5-5`, pour l'enrichissement des offres et l'extraction (lot suivant) |
+| `AI_MODEL_FAST` | Vercel, `.env.local` (facultatif) | `claude-haiku-5-5` par défaut, pour la lecture des CV et l'enrichissement des offres |
 
 ## Ce qui est branché
 
@@ -26,6 +26,10 @@
   - Repli côté serveur en cas de refus (`fallbacks: "default"`, bêta `server-side-fallback-2026-07-01`).
   - Historique : les 20 derniers messages de la conversation. Le contexte d'ouverture (relance, entretien, lettre, candidature) est passé comme note avant le message.
   - Jetons d'entrée et de sortie et modèle enregistrés sur chaque réponse (`messages.input_tokens`, `output_tokens`, `model`).
+- `lib/ai/structured.ts` : sorties structurées (`output_config.format`) avec le modèle rapide, effort `low`. Ne lève jamais d'erreur : refus, réponse coupée, JSON invalide ou panne réseau donnent `null` et l'appelant garde ses règles.
+- `lib/cv/extractor.ts` : lecture du CV (texte PDF ou Word, et photo par la vision du modèle), nettoyée par `toCvProfile` (longueurs, dates, tailles de listes). Repli sur les règles si le modèle ne donne rien. Le CV est passé comme bloc de données.
+- `lib/jobs/enrich.ts` : secteur, niveau, compétences et signaux d'arnaque par le modèle, fusionnés avec les règles. Le modèle peut ajouter un signal, jamais en retirer un trouvé par les règles. Au plus 100 appels par passage de collecte ; au-delà, les règles seules.
+- La réécriture du CV reste par règles (aucune information ajoutée) : à décider après des essais réels sur 10 CV.
 - Quotas inchangés : vérifiés avant l'appel (30 messages par jour en gratuit, 300 avec un pass) et limitation de débit.
 - Sécurité : le contenu des offres, CV et messages est une donnée ; le prompt système et une règle d'outils le rappellent. `track_application` ne sert que si l'utilisateur dit lui-même ce qui s'est passé.
 

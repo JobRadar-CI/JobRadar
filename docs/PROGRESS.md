@@ -1204,3 +1204,9 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Fait : adaptateur Anthropic de Radar (`lib/agent/anthropic.ts`, SDK officiel `@anthropic-ai/sdk`,) branché derrière `getAgentModel()`. Boucle d'outils (profil, recherche d'offres, candidatures, statut), entrées validées par zod, 6 tours au plus, `stop_reason` vérifié, prompt système et outils en cache, repli serveur en cas de refus, effort `medium`, modèle lu dans `AI_MODEL_MAIN`. Jetons et modèle enregistrés sur chaque réponse. Liens internes vers les offres trouvées. Doc : `docs/branchements/anthropic.md`.
 - Décision : API Messages avec une boucle hébergée dans nos routes (pas d'agent géré), car les outils lisent la base avec la session de l'utilisateur (RLS).
 - Reste : poser `ANTHROPIC_API_KEY` dans Vercel (à fournir par ANSELME, coût à valider) ; partie 2 : extraction et réécriture du CV et enrichissement des offres par l'IA, avec repli sur les règles.
+
+## 18 décembre 2026 · M9 partie 2 · CV et offres lus par l'IA (branche `feat/m9-ai-cv-jobs`)
+
+- Fait : `lib/ai/structured.ts` (sorties structurées, modèle `AI_MODEL_FAST`, jamais d'erreur levée). Extraction du CV par le modèle, y compris les photos (vision), nettoyée et validée, repli sur les règles. Enrichissement des offres par le modèle fusionné avec les règles (signaux d'arnaque jamais retirés), 100 appels au plus par passage. `maxDuration` 120 s sur `/api/cv` et `/api/cron/jobs`.
+- Décision : la réécriture du CV reste par règles tant que des essais réels n'ont pas montré l'absence d'invention.
+- Reste : `ANTHROPIC_API_KEY` à poser dans Vercel ; essai réel sur un CV PDF, une photo et une collecte d'offres.
