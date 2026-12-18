@@ -13,6 +13,11 @@ test.describe("Back-office (M10)", () => {
     "/admin/formules",
     "/admin/modeles-cv",
     "/admin/systeme",
+    "/admin/liste-attente",
+    "/admin/liste-attente/export",
+    "/admin/annonces",
+    "/admin/notifications",
+    "/admin/conformite",
   ])
     test(`${path} renvoie vers la connexion sans session`, async ({ page }) => {
       await page.goto(path);

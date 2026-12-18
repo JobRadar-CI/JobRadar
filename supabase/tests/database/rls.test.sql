@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(194);
+select plan(206);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -655,6 +655,40 @@ select lives_ok($$ select public.admin_update_plan('week', 'Pass 7 jours', 1500,
 select is((select amount_fcfa from public.plans where code = 'week'), 1500, 'the new price is saved');
 select is((select count(*)::int from public.audit_log where action = 'plan.updated'), 1, 'the price change is journalised');
 select lives_ok($$ select public.admin_system() $$, 'an admin reads the system status');
+
+-- ── M10 part 3 · Waiting list, compliance and announcements ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select throws_ok($$ select * from public.admin_waitlist() $$, '42501', null, 'a candidate cannot read the waiting list');
+select throws_ok($$ select public.admin_compliance() $$, '42501', null, 'a candidate cannot read the compliance figures');
+select lives_ok($$ select public.record_data_export() $$, 'a data export is recorded');
+select is((select count(*)::int from public.audit_log where action = 'account.exported'), 0,
+  '... and a candidate cannot read the journal');
+select throws_ok($$ insert into public.announcements (message, ends_at) values ('Bonjour tout le monde', now() + interval '1 day') $$,
+  '42501', null, 'a candidate cannot publish an announcement');
+
+reset role;
+select is((select actor_id from public.audit_log where action = 'account.exported' limit 1), null,
+  'the export line names nobody');
+insert into public.announcements (message, starts_at, ends_at)
+  values ('Annonce terminée', now() - interval '2 days', now() - interval '1 day');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select lives_ok($$ select * from public.admin_waitlist() $$, 'an admin reads the waiting list');
+select is((select (public.admin_compliance()->>'exported_30d')::int), 1, 'an admin counts the data exports');
+select lives_ok($$ insert into public.announcements (message, tone, ends_at)
+  values ('Les paiements ouvrent bientôt', 'warning', now() + interval '3 days') $$, 'an admin publishes an announcement');
+select is((select count(*)::int from public.audit_log where action = 'announcement.created' and meta->>'tone' = 'warning'), 1,
+  'the announcement is journalised');
+select throws_ok($$ insert into public.announcements (message, ends_at, link_href, link_label)
+  values ('Lien externe interdit', now() + interval '1 day', 'https://exemple.com', 'Voir') $$,
+  '23514', null, 'an announcement links only inside the site');
+
+reset role;
+set local role anon;
+select is((select count(*)::int from public.announcements), 1, 'visitors only see the live announcement');
 
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;

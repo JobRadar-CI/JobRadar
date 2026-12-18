@@ -1113,3 +1113,17 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Contenus (textes de l'accueil, FAQ), e-mails et notifications, conformité (registre des traitements, demandes d'accès et de suppression), liste d'attente des paiements.
 - Sous-domaine admin : en attente du domaine.
 - Captures du back-office et test de la double vérification : demandent une session admin réelle (premier passage du responsable).
+
+## 18 décembre 2026 · M10 partie 3 · Liste d'attente, annonces, notifications, conformité (branche `feat/m10-admin-part3`)
+
+- **Liste d'attente des paiements** (`/admin/liste-attente`, admins) : demandes par formule et par moyen de paiement souhaité, liste (nom et ville seulement), export CSV journalisé. Comptes de test exclus.
+- **Annonces** (`/admin/annonces`, admins) : bandeau en haut de toutes les pages (site, espace candidat, espace recruteur), vert ou orange, lien facultatif vers une page du site uniquement, durée de 1 à 60 jours, bouton « Arrêter ». Chaque visiteur peut le fermer. Création et arrêt journalisés. Table `announcements` (migration `20270106000000`) : les visiteurs ne lisent que l'annonce en cours.
+- **Notifications et e-mails** (`/admin/notifications`, admins) : état des canaux (push, Resend, d'après la présence des clés, jamais leur valeur), nombre d'abonnés et de préférences, alertes et rappels envoyés sur 7 jours. Le back-office n'envoie rien lui-même.
+- **Conformité** (`/admin/conformite`, admins) : état de la déclaration ARTCI (lu dans `lib/legal.ts`), registre des traitements (`lib/admin/compliance.ts`, à tenir à jour avec chaque nouveau traitement), transferts hors de Côte d'Ivoire avec leur état (actif ou pas encore), consentements, téléchargements de données et suppressions de comptes sur 30 jours. Le téléchargement des données laisse désormais une ligne anonyme dans le journal (`record_data_export`).
+- Correction trouvée par les tests : la suppression d'un compte admin qui avait publié une annonce échouait (déclencheur du journal) ; le journal ne se déclenche plus qu'à la création et à l'arrêt.
+- Contrôles : migration appliquée sur **dev**, RLS **206/206** (12 nouveaux tests), 341 tests unitaires, 96 tests e2e, typecheck, lint et build OK.
+
+### Reste pour M10
+- Textes de l'accueil et FAQ modifiables depuis le back-office : laissés dans le code pour l'instant (relus en PR, sans risque de texte non validé en ligne).
+- Sous-domaine admin : en attente du domaine.
+- Captures du back-office et test de la double vérification : à la première connexion du responsable.
