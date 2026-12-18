@@ -37,17 +37,78 @@ export async function setJobSaved(
   return { ok: true, saved };
 }
 
-/** "Pas pour moi": hides a recommendation from the dashboard. */
-export async function dismissMatch(id: string): Promise<SaveResult> {
+/** Reasons offered by "Pas pour moi" (M6); stored for later matching work. */
+const dismissReason = z.enum([
+  "metier",
+  "ville",
+  "salaire",
+  "contrat",
+  "deja",
+  "autre",
+]);
+export type DismissReason = z.infer<typeof dismissReason>;
+
+export type DismissResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * "Pas pour moi": hides an offer from the dashboard and the list. An offer that was
+ * never scored for the user gets a match row first, so it can carry the choice.
+ */
+export async function dismissMatch(
+  id: string,
+  reason: string,
+): Promise<DismissResult> {
+  const parsed = jobId.safeParse(id);
+  const why = dismissReason.safeParse(reason);
+  if (!parsed.success || !why.success)
+    return { ok: false, message: "Offre introuvable." };
+  const supabase = await createClient();
+  if (!supabase)
+    return { ok: false, message: "Le service n’est pas encore ouvert." };
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId)
+    return { ok: false, message: "Ta session a expiré. Reconnecte-toi." };
+  const mark = () =>
+    supabase
+      .from("job_matches")
+      .update({
+        dismissed_at: new Date().toISOString(),
+        dismiss_reason: why.data,
+      })
+      .eq("user_id", userId)
+      .eq("job_id", parsed.data)
+      .select("id");
+  let { data, error } = await mark();
+  if (!error && !data?.length) {
+    const inserted = await supabase
+      .from("job_matches")
+      .insert({ user_id: userId, job_id: parsed.data, score: 0, reasons: [] });
+    if (!inserted.error) ({ data, error } = await mark());
+    else error = inserted.error;
+  }
+  if (error || !data?.length) {
+    console.warn(`[matching] dismiss failed code=${error?.code ?? "none"}`);
+    return { ok: false, message: "Ça n’a pas marché. Réessaie." };
+  }
+  revalidatePath("/accueil");
+  revalidatePath("/offres");
+  return { ok: true };
+}
+
+/** "Annuler" right after "Pas pour moi". */
+export async function restoreMatch(id: string): Promise<DismissResult> {
   const parsed = jobId.safeParse(id);
   if (!parsed.success) return { ok: false, message: "Offre introuvable." };
   const supabase = await createClient();
   if (!supabase)
     return { ok: false, message: "Le service n’est pas encore ouvert." };
-  await supabase
+  const { error } = await supabase
     .from("job_matches")
-    .update({ dismissed_at: new Date().toISOString() })
+    .update({ dismissed_at: null, dismiss_reason: null })
     .eq("job_id", parsed.data);
+  if (error) return { ok: false, message: "Ça n’a pas marché. Réessaie." };
   revalidatePath("/accueil");
-  return { ok: true, saved: false };
+  revalidatePath("/offres");
+  return { ok: true };
 }

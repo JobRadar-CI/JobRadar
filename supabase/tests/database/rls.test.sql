@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(213);
+select plan(216);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -714,6 +714,21 @@ reset role;
 select is((select count(*)::int from public.notifications
   where user_id = '22222222-2222-4222-8222-222222222222' and read_at is null), 1,
   '... without touching anyone else''s');
+-- ── M6 part 2 · Saved-search alerts stay private ──
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select lives_ok($$ insert into public.saved_filters (name, filters, alert_frequency)
+  values ('Alerte test M6', '{"q": "comptable"}', 'daily') $$, 'a user saves a search as an alert');
+select throws_ok($$ update public.saved_filters set alert_frequency = 'hourly' where name = 'Alerte test M6' $$,
+  '23514', null, 'an unknown alert frequency is refused');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+update public.saved_filters set alert_frequency = 'off' where name = 'Alerte test M6';
+reset role;
+select is((select alert_frequency from public.saved_filters where name = 'Alerte test M6'), 'daily',
+  'another user cannot change someone''s alert');
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;
 set local role authenticated;

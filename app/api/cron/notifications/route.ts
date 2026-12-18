@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCronAuthorized } from "@/lib/cron";
+import { collectAlerts } from "@/lib/notifications/alerts";
 import { emailSender } from "@/lib/notifications/email";
 import {
   NOTIFY_SCORE,
@@ -25,6 +26,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const DAY = 86_400_000;
+const appUrl = (
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://jobradar.app"
+).replace(/\/$/, "");
 /** Offers counted in the weekly digest (good matches, not only the 90+ pushed ones). */
 const DIGEST_SCORE = 70;
 /** Notifications are kept 90 days, then removed. */
@@ -195,8 +199,11 @@ async function handle(request: NextRequest) {
     (p) => p.ends_at && !renewed.has(p.user_id),
   );
 
+  const alerts = await collectAlerts(db, now);
+
   const userIds = [
     ...new Set([
+      ...alerts.hits.map((x) => x.userId),
       ...matches.map((x) => x.userId),
       ...reminders.map((x) => x.userId),
       ...passes.map((x) => x.user_id),
@@ -283,6 +290,15 @@ async function handle(request: NextRequest) {
     }
   }
 
+  for (const hit of alerts.hits) {
+    outgoing.push({
+      userId: hit.userId,
+      message: hit.message,
+      dedupeKey: `alert:${hit.filterId}:${stamp}`,
+      push: hit.push,
+    });
+  }
+
   // The centre first: only what was really new there is pushed, so the pass warning and
   // the digest never repeat even though the cron runs every hour.
   const { data: inserted, error: inboxError } = outgoing.length
@@ -308,7 +324,9 @@ async function handle(request: NextRequest) {
     (o) =>
       o.push &&
       (inboxError
-        ? o.message.tag === "new-jobs" || o.message.tag === "reminders"
+        ? o.message.tag === "new-jobs" ||
+          o.message.tag === "reminders" ||
+          o.message.tag === "alert"
         : isNew.has(`${o.userId}|${o.dedupeKey}`)),
   );
 
@@ -327,14 +345,32 @@ async function handle(request: NextRequest) {
     }
   }
 
-  for (const notice of notices) {
-    if (!notice.email || !mailer) continue;
+  const emails = [
+    ...notices.flatMap((n) =>
+      n.email ? [{ userId: n.userId, ...n.email }] : [],
+    ),
+    ...alerts.hits
+      .filter((h) => h.email)
+      .map((h) => ({
+        userId: h.userId,
+        subject: h.message.title,
+        text: `${h.message.body}\n\nVoir les offres : ${appUrl}${h.message.url}\n\nRadar, ton coach emploi\nPour arrêter cette alerte : Profil › Mes alertes.`,
+      })),
+  ];
+  for (const notice of emails) {
+    if (!mailer) break;
     // A failed lookup or send only counts as failed: the other users still get theirs.
     try {
       const { data } = await db.auth.admin.getUserById(notice.userId);
       const to = data.user?.email;
       if (to) {
-        if ((await mailer.send({ to, ...notice.email })) === "sent")
+        if (
+          (await mailer.send({
+            to,
+            subject: notice.subject,
+            text: notice.text,
+          })) === "sent"
+        )
           stats.emails++;
         else stats.emailErrors++;
       }
@@ -372,6 +408,13 @@ async function handle(request: NextRequest) {
         "id",
         passes.map((p) => p.id),
       );
+  }
+
+  if (alerts.checked.length) {
+    await db
+      .from("saved_filters")
+      .update({ alert_checked_at: stamp })
+      .in("id", alerts.checked);
   }
 
   console.info(`[cron/notifications] ${JSON.stringify(stats)}`);

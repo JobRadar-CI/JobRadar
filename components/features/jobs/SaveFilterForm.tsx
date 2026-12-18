@@ -9,6 +9,7 @@ import {
   type FilterFormState,
 } from "@/lib/matching/saved-filters-actions";
 import {
+  ALERT_FREQUENCIES,
   SAVED_FILTERS_LIMIT_MESSAGE,
   type SavedFilterValues,
 } from "@/lib/matching/saved-filters";
@@ -39,7 +40,7 @@ export function SaveFilterForm({
         className="inline-flex min-h-11 items-center gap-2 self-start font-semibold text-blue"
       >
         <BookmarkPlus aria-hidden="true" size={18} />
-        Enregistrer ce filtre
+        Enregistrer ce filtre ou créer une alerte
       </button>
     );
 
@@ -90,6 +91,24 @@ export function SaveFilterForm({
           Enregistrer
         </SubmitButton>
       </div>
+      <label
+        htmlFor="filtre-alerte"
+        className="text-sm font-semibold text-navy"
+      >
+        M’alerter des nouvelles offres
+      </label>
+      <select
+        id="filtre-alerte"
+        name="alerte"
+        defaultValue="daily"
+        className="min-h-11 w-full rounded-field border border-line bg-white px-3 text-base text-navy focus:border-navy focus:ring-4 focus:ring-navy/10 focus:outline-none"
+      >
+        {Object.entries(ALERT_FREQUENCIES).map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
       {state.status === "error" ? (
         <p role="alert" className="text-danger">
           {state.message}

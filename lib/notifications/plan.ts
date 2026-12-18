@@ -222,3 +222,35 @@ export function weekKey(now: Date): string {
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 }
+
+/** Is a saved-search alert due? "immediate" every run, daily and weekly by window. */
+export function isAlertDue(
+  frequency: string,
+  checkedAt: string | null,
+  now: Date,
+): boolean {
+  if (frequency === "off") return false;
+  if (frequency === "immediate" || !checkedAt) return true;
+  const elapsed = now.getTime() - Date.parse(checkedAt);
+  // An hour of slack: the cron runs at :15, a little earlier or later each day.
+  if (frequency === "daily") return elapsed >= 23 * 3_600_000;
+  if (frequency === "weekly") return elapsed >= (7 * 24 - 1) * 3_600_000;
+  return false;
+}
+
+/** "Alerte « Comptable Abidjan » : 3 nouvelles offres". */
+export function alertMessage(
+  name: string,
+  count: number,
+  titles: string[],
+  url: string,
+): PushMessage {
+  return {
+    title: `Alerte « ${name} » : ${count} nouvelle${count > 1 ? "s" : ""} offre${count > 1 ? "s" : ""}`,
+    body:
+      titles.slice(0, 3).join(" · ") +
+      (count > titles.slice(0, 3).length ? " et d’autres" : ""),
+    url,
+    tag: "alert",
+  };
+}
