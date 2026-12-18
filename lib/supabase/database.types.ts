@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -157,7 +157,6 @@ export type Database = {
           created_by: string | null;
           description: string | null;
           id: string;
-          is_demo: boolean;
           last_job_rejected_at: string | null;
           logo_path: string | null;
           name: string;
@@ -180,7 +179,6 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
-          is_demo?: boolean;
           last_job_rejected_at?: string | null;
           logo_path?: string | null;
           name: string;
@@ -202,7 +200,6 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
-          is_demo?: boolean;
           last_job_rejected_at?: string | null;
           logo_path?: string | null;
           name?: string;
@@ -778,7 +775,6 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           currency: string;
-          demo_only: boolean;
           description: string | null;
           embedding: string | null;
           enriched_at: string | null;
@@ -824,7 +820,6 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           currency?: string;
-          demo_only?: boolean;
           description?: string | null;
           embedding?: string | null;
           enriched_at?: string | null;
@@ -869,7 +864,6 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           currency?: string;
-          demo_only?: boolean;
           description?: string | null;
           embedding?: string | null;
           enriched_at?: string | null;
@@ -1167,7 +1161,6 @@ export type Database = {
           embedding: string | null;
           full_name: string | null;
           id: string;
-          is_demo: boolean;
           is_test: boolean;
           matches_refreshed_at: string | null;
           mobility: string | null;
@@ -1201,7 +1194,6 @@ export type Database = {
           embedding?: string | null;
           full_name?: string | null;
           id?: string;
-          is_demo?: boolean;
           is_test?: boolean;
           matches_refreshed_at?: string | null;
           mobility?: string | null;
@@ -1234,7 +1226,6 @@ export type Database = {
           embedding?: string | null;
           full_name?: string | null;
           id?: string;
-          is_demo?: boolean;
           is_test?: boolean;
           matches_refreshed_at?: string | null;
           mobility?: string | null;
@@ -1586,10 +1577,6 @@ export type Database = {
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
-      };
-      demo_settle_payment: {
-        Args: { p_outcome: string; p_provider_ref: string };
-        Returns: boolean;
       };
       fail_payment: {
         Args: { p_check: Json; p_provider_ref: string };

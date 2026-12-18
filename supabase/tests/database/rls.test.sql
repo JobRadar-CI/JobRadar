@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(195);
+select plan(181);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -141,7 +141,6 @@ select lives_ok(
 select is(
   (select amount_fcfa from public.payments where user_id = '22222222-2222-4222-8222-222222222222'),
   1000, 'the price comes from the plans table, not from the user');
-select is(public.demo_settle_payment('ref-1', 'paid'), false, 'Koffi cannot settle Aya''s payment');
 select throws_ok(
   $$ select public.activate_payment('ref-1', '{}'::jsonb) $$,
   '42501', null, 'only the webhook can activate a pass');
@@ -541,37 +540,6 @@ select throws_ok($$ update public.recruiter_messages set body = 'Changé' $$, '4
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
 select is_empty($$ select 1 from public.recruiter_messages $$, 'other candidates never see the message');
 
--- ── M5 · Recruiter demo: the demo company and its offers stay hidden ──
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
-select throws_ok($$ update public.companies set is_demo = true where id = 'e0000000-0000-4000-8000-000000000001' $$,
-  '42501', null, 'a recruiter cannot flag her company as the demo');
-reset role;
-set local role service_role;
-update public.companies set is_demo = true where id = 'e0000000-0000-4000-8000-000000000001';
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
-insert into public.jobs (id, source_id, external_id, title, company_id, description)
-values ('e3000000-0000-4000-8000-000000000001', (select id from public.job_sources where kind = 'recruiter'), 'x',
-        'Vendeuse', 'e0000000-0000-4000-8000-000000000001',
-        'Vendeuse pour notre boutique de Marcory : conseil aux clients, mise en rayon et encaissements.');
-select is(public.submit_job('e3000000-0000-4000-8000-000000000001'), 'published', 'the demo company publishes');
-select ok((select demo_only from public.jobs where id = 'e3000000-0000-4000-8000-000000000001'),
-  'an offer of the demo company is a demo offer');
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
-select is_empty($$ select 1 from public.jobs where id = 'e3000000-0000-4000-8000-000000000001' $$,
-  'real candidates never see the demo company''s offers');
-select is_empty($$ select 1 from public.companies where id = 'e0000000-0000-4000-8000-000000000001' $$,
-  'real users never see the demo company');
-reset role;
-set local role anon;
-select is_empty($$ select 1 from public.companies where id = 'e0000000-0000-4000-8000-000000000001' $$,
-  'visitors never see the demo company page');
-select is_empty($$ select 1 from public.jobs where id = 'e3000000-0000-4000-8000-000000000001' $$,
-  'visitors never see the demo offers');
-
 -- ── Anonymous ──
 reset role;
 set local role anon;
@@ -589,26 +557,6 @@ select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') #>> '
 select is(public.shared_cv('shareAyaValid0123456789abcdefghijklmnopqrstu') #>> '{cv,identity,phone}', null, 'hidden contact details are never sent');
 select is(public.shared_cv('shareAyaOld0123456789abcdefghijklmnopqrstuvwx') ->> 'status', 'expired', 'an expired link no longer opens');
 select is(public.shared_cv('nobodyknowsthis0123456789abcdefghijklmnopq') ->> 'status', 'expired', 'an unknown link opens nothing');
-
--- ── Shared demo account: Koffi becomes the demo account ──
-reset role;
-update public.profiles set is_demo = false where is_demo;
-update public.profiles set is_demo = true where user_id = '22222222-2222-4222-8222-222222222222';
-insert into public.jobs (id, source_id, external_id, title, demo_only)
-values ('66666666-6666-4666-8666-666666666666', '33333333-3333-4333-8333-333333333333', 'demo-1', 'Offre de démonstration', true);
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
-select ok(exists (select 1 from public.jobs where id = '66666666-6666-4666-8666-666666666666'), 'the demo account sees the demo offers');
-select throws_ok($$ select public.delete_my_account() $$, '42501', null, 'the demo account cannot be deleted by a visitor');
-select throws_ok($$ select * from public.start_payment('week', 'demo', 'wave') $$, '42501', null, 'the demo account cannot pay');
-select throws_ok($$ update public.profiles set is_demo = false where user_id = '22222222-2222-4222-8222-222222222222' $$,
-  '42501', null, 'a visitor cannot remove the demo flag');
-select throws_ok($$ insert into storage.objects (bucket_id, name) values ('cv', '22222222-2222-4222-8222-222222222222/vrai-cv.pdf') $$,
-  '42501', null, 'the demo account cannot upload a CV file');
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
-select is((select count(*)::int from public.jobs where demo_only), 0, 'real users never see the demo offers');
 
 -- ── Contact messages (M11): anyone sends, only admins read ──
 reset role;
