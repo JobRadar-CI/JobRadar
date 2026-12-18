@@ -23,7 +23,7 @@ Sans `RESEND_API_KEY`, aucun e-mail de l'application n'est envoyé, sans erreur 
 2. **E-mails de connexion** (Supabase Auth) : SMTP personnalisé sur les deux projets (dev et production), réglé par `supabase config push` avec un fichier limité aux réglages SMTP, modèles et URL :
    - hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe = clé Resend, expéditeur `notifications@jobradar-ci.app`, nom « Radar JobRadar » ;
    - modèles « Confirm signup », « Magic Link », « Reset password » : sujet « Ton lien de connexion JobRadar », contenu `supabase/templates/link.html` ;
-   - production : Site URL `https://jobradar-iota-five.vercel.app`, Redirect URLs `https://jobradar-iota-five.vercel.app/**` et `https://*-zarclentrepreneur-2170.vercel.app/**`.
+   - production (depuis le 18/12/2026) : Site URL `https://jobradar-ci.app`, Redirect URLs `https://jobradar-ci.app/**`, `https://admin.jobradar-ci.app/**`, `https://jobradar-iota-five.vercel.app/**` et `https://*-zarclentrepreneur-2170.vercel.app/**`.
 
 Le modèle contient un **lien**, pas un code : l'application envoie un lien de connexion (`signInWithOtp` + `/auth/callback`). L'ancien modèle `code.html` n'affichait qu'un code, que l'application ne sait pas saisir pour l'e-mail.
 
