@@ -3,12 +3,21 @@ import { isCronAuthorized } from "@/lib/cron";
 import { emailSender } from "@/lib/notifications/email";
 import {
   NOTIFY_SCORE,
+  PASS_WARNING_DAYS,
+  digestMessage,
+  inboxRow,
+  passExpiryMessage,
   planNotices,
+  weekKey,
   type MatchToNotify,
   type Prefs,
   type ReminderToNotify,
 } from "@/lib/notifications/plan";
-import { pushConfig, sendPush } from "@/lib/notifications/push";
+import {
+  pushConfig,
+  sendPush,
+  type PushMessage,
+} from "@/lib/notifications/push";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
@@ -16,6 +25,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const DAY = 86_400_000;
+/** Offers counted in the weekly digest (good matches, not only the 90+ pushed ones). */
+const DIGEST_SCORE = 70;
+/** Notifications are kept 90 days, then removed. */
+const KEEP_DAYS = 90;
 
 type JobRef = {
   title: string;
@@ -26,10 +39,25 @@ type JobRef = {
   published_at: string | null;
 };
 
+type Outgoing = {
+  userId: string;
+  message: PushMessage;
+  dedupeKey: string;
+  push: boolean;
+};
+
+const countBy = (ids: string[]) => {
+  const counts = new Map<string, number>();
+  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+};
+
 /**
- * Hourly notifications (CLAUDE.md §14), called by Supabase Cron with CRON_SECRET from
- * 07:15 to 20:15: new offers scored 90+ and due follow-up reminders. Each item is
- * announced once (notified_at / reminded_at). Returns counts only.
+ * Hourly notifications (CLAUDE.md §14, M6), called by Supabase Cron with CRON_SECRET
+ * from 07:15 to 20:15: new offers scored 90+, due follow-up reminders, passes ending
+ * in 2 days and, on Mondays, the weekly digest. Every notice is written to the
+ * notification centre first; push and e-mail follow. Each item is announced once
+ * (notified_at, reminded_at, expiry_notified_at, dedupe keys). Returns counts only.
  */
 async function handle(request: NextRequest) {
   if (!isCronAuthorized(request.headers.get("authorization"))) {
@@ -41,8 +69,16 @@ async function handle(request: NextRequest) {
   const push = pushConfig();
   const mailer = emailSender();
   const now = new Date();
+  const stamp = now.toISOString();
+  const monday = now.getUTCDay() === 1;
 
-  const [{ data: matchRows }, { data: appRows }] = await Promise.all([
+  const [
+    { data: matchRows },
+    { data: appRows },
+    { data: passRows },
+    digestJobs,
+    digestApps,
+  ] = await Promise.all([
     db
       .from("job_matches")
       .select(
@@ -58,8 +94,39 @@ async function handle(request: NextRequest) {
         "id, user_id, status, next_reminder_at, reminded_at, jobs(title, company)",
       )
       .in("status", ["sent", "followed_up"])
-      .lte("next_reminder_at", now.toISOString())
+      .lte("next_reminder_at", stamp)
       .limit(1000),
+    db
+      .from("subscriptions")
+      .select("id, user_id, ends_at")
+      .neq("plan", "free")
+      .is("expiry_notified_at", null)
+      .gt("ends_at", stamp)
+      .lte(
+        "ends_at",
+        new Date(now.getTime() + PASS_WARNING_DAYS * DAY).toISOString(),
+      )
+      .limit(1000),
+    monday
+      ? db
+          .from("job_matches")
+          .select("user_id")
+          .is("dismissed_at", null)
+          .gte("score", DIGEST_SCORE)
+          .gte("created_at", new Date(now.getTime() - 7 * DAY).toISOString())
+          .limit(5000)
+      : Promise.resolve({ data: [] as { user_id: string }[] }),
+    monday
+      ? db
+          .from("applications")
+          .select("user_id")
+          .in("status", ["sent", "followed_up"])
+          .lte(
+            "next_reminder_at",
+            new Date(now.getTime() + 7 * DAY).toISOString(),
+          )
+          .limit(5000)
+      : Promise.resolve({ data: [] as { user_id: string }[] }),
   ]);
 
   const matches: MatchToNotify[] = (matchRows ?? []).flatMap((m) => {
@@ -103,16 +170,56 @@ async function handle(request: NextRequest) {
       },
     ];
   });
+  const digestJobCounts = countBy(
+    (digestJobs.data ?? []).map((r) => r.user_id),
+  );
+  const digestReminderCounts = countBy(
+    (digestApps.data ?? []).map((r) => r.user_id),
+  );
 
-  const userIds = [...new Set([...matches, ...reminders].map((x) => x.userId))];
+  // A pass renewed before its end is not "ending": a later subscription wins.
+  const passUsers = [...new Set((passRows ?? []).map((p) => p.user_id))];
+  const { data: laterPasses } = passUsers.length
+    ? await db
+        .from("subscriptions")
+        .select("user_id, ends_at")
+        .in("user_id", passUsers)
+        .neq("plan", "free")
+        .gt(
+          "ends_at",
+          new Date(now.getTime() + PASS_WARNING_DAYS * DAY).toISOString(),
+        )
+    : { data: [] as { user_id: string; ends_at: string | null }[] };
+  const renewed = new Set((laterPasses ?? []).map((p) => p.user_id));
+  const passes = (passRows ?? []).filter(
+    (p) => p.ends_at && !renewed.has(p.user_id),
+  );
+
+  const userIds = [
+    ...new Set([
+      ...matches.map((x) => x.userId),
+      ...reminders.map((x) => x.userId),
+      ...passes.map((x) => x.user_id),
+      ...digestJobCounts.keys(),
+      ...digestReminderCounts.keys(),
+    ]),
+  ];
   const stats = {
     users: userIds.length,
+    inbox: 0,
     push: 0,
     gone: 0,
     failed: 0,
     emails: 0,
     emailErrors: 0,
   };
+
+  // Old notices go, whatever happens next.
+  await db
+    .from("notifications")
+    .delete()
+    .lt("created_at", new Date(now.getTime() - KEEP_DAYS * DAY).toISOString());
+
   if (!userIds.length) return NextResponse.json({ ok: true, ...stats });
 
   const [{ data: profiles }, { data: devices }] = await Promise.all([
@@ -139,41 +246,105 @@ async function handle(request: NextRequest) {
     ]),
   );
 
-  for (const notice of planNotices(matches, reminders, prefs)) {
-    if (push) {
+  const notices = planNotices(matches, reminders, prefs);
+  const outgoing: Outgoing[] = notices.flatMap((n) =>
+    n.push.map((message) => ({
+      userId: n.userId,
+      message,
+      dedupeKey: `${message.tag}:${stamp}`,
+      push: true,
+    })),
+  );
+  for (const p of passes) {
+    const pref = prefs.get(p.user_id);
+    if (!pref) continue;
+    outgoing.push({
+      userId: p.user_id,
+      message: passExpiryMessage(p.ends_at!, now),
+      dedupeKey: `pass_expiry:${p.id}`,
+      push: pref.reminders,
+    });
+  }
+  if (monday) {
+    const week = weekKey(now);
+    for (const userId of userIds) {
+      const pref = prefs.get(userId);
+      const message = digestMessage(
+        digestJobCounts.get(userId) ?? 0,
+        digestReminderCounts.get(userId) ?? 0,
+      );
+      if (!pref || !message) continue;
+      outgoing.push({
+        userId,
+        message,
+        dedupeKey: `weekly_digest:${week}`,
+        push: pref.newJobs || pref.reminders,
+      });
+    }
+  }
+
+  // The centre first: only what was really new there is pushed, so the pass warning and
+  // the digest never repeat even though the cron runs every hour.
+  const { data: inserted, error: inboxError } = outgoing.length
+    ? await db
+        .from("notifications")
+        .upsert(
+          outgoing.map((o) => inboxRow(o.userId, o.message, o.dedupeKey)),
+          { onConflict: "user_id,dedupe_key", ignoreDuplicates: true },
+        )
+        .select("user_id, dedupe_key")
+    : { data: [], error: null };
+  if (inboxError)
+    console.warn(
+      `[cron/notifications] inbox failed code=${inboxError.code ?? "unknown"}`,
+    );
+  const isNew = new Set(
+    (inserted ?? []).map((r) => `${r.user_id}|${r.dedupe_key}`),
+  );
+  stats.inbox = isNew.size;
+  // If the centre could not be written, offers and reminders are still pushed (they
+  // are marked below); the pass warning and digest wait for the next run.
+  const toPush = outgoing.filter(
+    (o) =>
+      o.push &&
+      (inboxError
+        ? o.message.tag === "new-jobs" || o.message.tag === "reminders"
+        : isNew.has(`${o.userId}|${o.dedupeKey}`)),
+  );
+
+  if (push) {
+    for (const o of toPush) {
       for (const device of (devices ?? []).filter(
-        (d) => d.user_id === notice.userId,
+        (d) => d.user_id === o.userId,
       )) {
-        for (const message of notice.push) {
-          const outcome = await sendPush(push, device, message);
-          if (outcome === "sent") stats.push++;
-          else if (outcome === "gone") {
-            stats.gone++;
-            await db.from("push_subscriptions").delete().eq("id", device.id);
-            break;
-          } else stats.failed++;
-        }
+        const outcome = await sendPush(push, device, o.message);
+        if (outcome === "sent") stats.push++;
+        else if (outcome === "gone") {
+          stats.gone++;
+          await db.from("push_subscriptions").delete().eq("id", device.id);
+        } else stats.failed++;
       }
     }
-    if (notice.email && mailer) {
-      // A failed lookup or send only counts as failed: the other users still get theirs.
-      try {
-        const { data } = await db.auth.admin.getUserById(notice.userId);
-        const to = data.user?.email;
-        if (to) {
-          if ((await mailer.send({ to, ...notice.email })) === "sent")
-            stats.emails++;
-          else stats.emailErrors++;
-        }
-      } catch {
-        stats.emailErrors++;
+  }
+
+  for (const notice of notices) {
+    if (!notice.email || !mailer) continue;
+    // A failed lookup or send only counts as failed: the other users still get theirs.
+    try {
+      const { data } = await db.auth.admin.getUserById(notice.userId);
+      const to = data.user?.email;
+      if (to) {
+        if ((await mailer.send({ to, ...notice.email })) === "sent")
+          stats.emails++;
+        else stats.emailErrors++;
       }
+    } catch {
+      stats.emailErrors++;
     }
   }
 
   // Everything considered is marked, even when the user turned a kind off: turning it
   // back on later must not bring a flood of old news.
-  const stamp = now.toISOString();
   for (const userId of new Set(matches.map((m) => m.userId))) {
     await db
       .from("job_matches")
@@ -191,6 +362,15 @@ async function handle(request: NextRequest) {
       .in(
         "id",
         reminders.map((r) => r.applicationId),
+      );
+  }
+  if (!inboxError && passes.length) {
+    await db
+      .from("subscriptions")
+      .update({ expiry_notified_at: stamp })
+      .in(
+        "id",
+        passes.map((p) => p.id),
       );
   }
 
