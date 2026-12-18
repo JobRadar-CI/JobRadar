@@ -33,7 +33,11 @@ export type AdminSection =
   | "payments"
   | "plans"
   | "templates"
-  | "system";
+  | "system"
+  | "waitlist"
+  | "compliance"
+  | "notifications"
+  | "announcements";
 
 /** Roles allowed in each section, besides admin (who opens everything). */
 const ACCESS: Record<AdminSection, readonly StaffRole[]> = {
@@ -50,6 +54,10 @@ const ACCESS: Record<AdminSection, readonly StaffRole[]> = {
   plans: [],
   templates: [],
   system: [],
+  waitlist: [],
+  compliance: [],
+  notifications: [],
+  announcements: [],
 };
 
 export function isStaffRole(role: unknown): role is StaffRole {
@@ -77,6 +85,18 @@ export const ADMIN_NAV: {
   { href: "/admin/paiements", label: "Paiements", section: "payments" },
   { href: "/admin/formules", label: "Formules", section: "plans" },
   { href: "/admin/modeles-cv", label: "Modèles de CV", section: "templates" },
+  {
+    href: "/admin/liste-attente",
+    label: "Liste d’attente",
+    section: "waitlist",
+  },
+  { href: "/admin/annonces", label: "Annonces", section: "announcements" },
+  {
+    href: "/admin/notifications",
+    label: "Notifications",
+    section: "notifications",
+  },
+  { href: "/admin/conformite", label: "Conformité", section: "compliance" },
   { href: "/admin/journal", label: "Journal", section: "journal" },
   { href: "/admin/systeme", label: "Système", section: "system" },
   { href: "/admin/equipe", label: "Équipe", section: "team" },

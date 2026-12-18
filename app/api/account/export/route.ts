@@ -24,6 +24,12 @@ export async function GET() {
     );
   }
   const { db, userId } = s;
+  // Anonymous line for the compliance page (M10); never blocks the download.
+  const { error: logError } = await db.rpc("record_data_export");
+  if (logError)
+    console.warn(
+      `[account] export log failed code=${logError.code ?? "unknown"}`,
+    );
 
   const { data: profile } = await db
     .from("profiles")

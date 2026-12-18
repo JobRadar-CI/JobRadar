@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -14,6 +14,46 @@ export type Database = {
   };
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ends_at: string;
+          id: string;
+          link_href: string | null;
+          link_label: string | null;
+          message: string;
+          starts_at: string;
+          tone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at: string;
+          id?: string;
+          link_href?: string | null;
+          link_label?: string | null;
+          message: string;
+          starts_at?: string;
+          tone?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string;
+          id?: string;
+          link_href?: string | null;
+          link_label?: string | null;
+          message?: string;
+          starts_at?: string;
+          tone?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       app_settings: {
         Row: {
           key: string;
@@ -1523,6 +1563,7 @@ export type Database = {
         Args: { p_check: Json; p_provider_ref: string };
         Returns: string;
       };
+      admin_compliance: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_payments: {
         Args: { p_limit?: number; p_status?: string };
@@ -1602,6 +1643,16 @@ export type Database = {
           user_id: string;
         }[];
       };
+      admin_waitlist: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          city: string;
+          created_at: string;
+          full_name: string;
+          operator: string;
+          plan: string;
+        }[];
+      };
       apply_via_jobradar: {
         Args: { p_answers?: string[]; p_job_id: string };
         Returns: string;
@@ -1635,6 +1686,10 @@ export type Database = {
           job_id: string;
           similarity: number;
         }[];
+      };
+      record_data_export: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       record_job_view: { Args: { p_job_id: string }; Returns: undefined };
       recruiter_job_action: {

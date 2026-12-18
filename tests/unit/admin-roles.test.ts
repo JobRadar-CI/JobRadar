@@ -30,6 +30,8 @@ describe("back-office roles (M10)", () => {
     expect(canOpen("support", "team")).toBe(false);
     expect(canOpen("support", "testimonials")).toBe(false);
     expect(canOpen("support", "payments")).toBe(false);
+    expect(canOpen("support", "waitlist")).toBe(false);
+    expect(canOpen("support", "compliance")).toBe(false);
   });
 
   it("a viewer only reads", () => {
