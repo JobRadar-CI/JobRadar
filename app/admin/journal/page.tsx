@@ -24,6 +24,14 @@ const LABELS: Record<string, string> = {
   "testimonial.published": "Témoignage publié",
   "testimonial.unpublished": "Témoignage retiré",
   "testimonial.deleted": "Témoignage supprimé",
+  "plan.updated": "Formule modifiée",
+  "template.updated": "Modèle de CV modifié",
+  "payments.exported": "Paiements exportés",
+  "users.exported": "Utilisateurs exportés",
+  "company.verified": "Entreprise vérifiée",
+  "company.rejected": "Entreprise refusée",
+  "job.published": "Offre publiée",
+  "job.rejected": "Offre refusée",
 };
 
 /** Audit log (CLAUDE.md §17): admin actions, payments and account deletions. */

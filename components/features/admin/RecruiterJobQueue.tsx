@@ -5,12 +5,18 @@ import {
   setAutoPublishAction,
   setRecruiterJobStatusAction,
 } from "@/lib/admin/actions";
-import type { requireAdmin } from "@/lib/admin/guard";
+import type { requireStaff } from "@/lib/admin/guard";
 
-type Db = Awaited<ReturnType<typeof requireAdmin>>["db"];
+type Db = Awaited<ReturnType<typeof requireStaff>>["db"];
 
 /** M5 · Recruiter offers waiting for an admin, and the direct-publication switch. */
-export async function RecruiterJobQueue({ db }: { db: Db }) {
+export async function RecruiterJobQueue({
+  db,
+  canSwitch,
+}: {
+  db: Db;
+  canSwitch: boolean;
+}) {
   const [{ data }, { data: setting }] = await Promise.all([
     db
       .from("jobs")
@@ -41,12 +47,14 @@ export async function RecruiterJobQueue({ db }: { db: Db }) {
             : <strong>{auto ? "activée" : "désactivée"}</strong>.
           </p>
         </div>
-        <form action={setAutoPublishAction}>
-          <input type="hidden" name="on" value={auto ? "false" : "true"} />
-          <SubmitButton pendingLabel="…" variant="secondary">
-            {auto ? "Tout faire valider" : "Activer la publication directe"}
-          </SubmitButton>
-        </form>
+        {canSwitch ? (
+          <form action={setAutoPublishAction}>
+            <input type="hidden" name="on" value={auto ? "false" : "true"} />
+            <SubmitButton pendingLabel="…" variant="secondary">
+              {auto ? "Tout faire valider" : "Activer la publication directe"}
+            </SubmitButton>
+          </form>
+        ) : null}
       </div>
       {!jobs.length ? (
         <p className="text-muted">Rien à valider pour le moment.</p>

@@ -10,7 +10,7 @@ import { fingerprint } from "@/lib/jobs/normalize";
 import { embeddingText } from "@/lib/jobs/pipeline";
 import { manualSource } from "@/lib/jobs/sources/manual";
 import type { Json } from "@/lib/supabase/database.types";
-import { requireAdmin } from "./guard";
+import { requireAdmin, requireStaff } from "./guard";
 
 const id = z.uuid();
 
@@ -33,7 +33,7 @@ async function audit(
 export async function markJobSafeAction(formData: FormData) {
   const jobId = id.safeParse(formData.get("jobId"));
   if (!jobId.success) redirect("/admin/offres?erreur=1");
-  const s = await requireAdmin();
+  const s = await requireStaff("jobs");
   const { error } = await s.db
     .from("jobs")
     .update({ is_suspicious: false, trust_score: 80 })
@@ -47,7 +47,7 @@ export async function markJobSafeAction(formData: FormData) {
 export async function hideJobAction(formData: FormData) {
   const jobId = id.safeParse(formData.get("jobId"));
   if (!jobId.success) redirect("/admin/offres?erreur=1");
-  const s = await requireAdmin();
+  const s = await requireStaff("jobs");
   const { error } = await s.db
     .from("jobs")
     .update({ expires_at: new Date().toISOString() })
@@ -192,7 +192,7 @@ export async function setCompanyStatusAction(formData: FormData) {
     (parsed.data.reason ?? "").length < 3
   )
     redirect("/admin/entreprises?ok=motif");
-  const s = await requireAdmin();
+  const s = await requireStaff("companies");
   const { error } = await s.db.rpc("admin_set_company_status", {
     p_company_id: parsed.data.companyId,
     p_status: parsed.data.status,
@@ -221,7 +221,7 @@ export async function setRecruiterJobStatusAction(formData: FormData) {
     (parsed.data.reason ?? "").length < 3
   )
     redirect("/admin/offres?ok=motif");
-  const s = await requireAdmin();
+  const s = await requireStaff("jobs");
   const { error } = await s.db.rpc("admin_set_job_status", {
     p_job_id: parsed.data.jobId,
     p_status: parsed.data.status,

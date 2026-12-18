@@ -14,7 +14,8 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
 
 export const ROLE_HINTS: Record<StaffRole, string> = {
   admin: "Tout, dont l’équipe, les paramètres et les paiements.",
-  moderator: "Offres et entreprises à vérifier.",
+  moderator:
+    "Offres et entreprises à vérifier, tableau de bord sans les montants.",
   support: "Messages de contact, liste des utilisateurs en lecture.",
   viewer: "Lecture seule : utilisateurs et journal.",
 };
@@ -28,19 +29,27 @@ export type AdminSection =
   | "testimonials"
   | "journal"
   | "team"
-  | "settings";
+  | "settings"
+  | "payments"
+  | "plans"
+  | "templates"
+  | "system";
 
 /** Roles allowed in each section, besides admin (who opens everything). */
 const ACCESS: Record<AdminSection, readonly StaffRole[]> = {
   dashboard: ["moderator", "support", "viewer"],
   users: ["support", "viewer"],
-  jobs: [],
-  companies: [],
+  jobs: ["moderator"],
+  companies: ["moderator"],
   messages: ["support"],
   testimonials: [],
   journal: ["viewer"],
   team: [],
   settings: [],
+  payments: [],
+  plans: [],
+  templates: [],
+  system: [],
 };
 
 export function isStaffRole(role: unknown): role is StaffRole {
@@ -65,7 +74,11 @@ export const ADMIN_NAV: {
   { href: "/admin/entreprises", label: "Entreprises", section: "companies" },
   { href: "/admin/messages", label: "Messages", section: "messages" },
   { href: "/admin/temoignages", label: "Témoignages", section: "testimonials" },
+  { href: "/admin/paiements", label: "Paiements", section: "payments" },
+  { href: "/admin/formules", label: "Formules", section: "plans" },
+  { href: "/admin/modeles-cv", label: "Modèles de CV", section: "templates" },
   { href: "/admin/journal", label: "Journal", section: "journal" },
+  { href: "/admin/systeme", label: "Système", section: "system" },
   { href: "/admin/equipe", label: "Équipe", section: "team" },
   { href: "/admin/parametres", label: "Paramètres", section: "settings" },
 ];

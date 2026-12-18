@@ -29,9 +29,19 @@ export default async function AdminUsers({
 
   return (
     <>
-      <h1 className="font-display text-3xl font-extrabold text-navy">
-        Utilisateurs
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-extrabold text-navy">
+          Utilisateurs
+        </h1>
+        {isAdmin ? (
+          <a
+            href="/admin/utilisateurs/export"
+            className="inline-flex min-h-11 items-center rounded-full border border-navy px-5 font-semibold text-navy hover:bg-white"
+          >
+            Exporter (CSV)
+          </a>
+        ) : null}
+      </div>
       <form role="search" className="flex flex-wrap gap-2">
         <label htmlFor="admin-q" className="sr-only">
           Chercher par nom

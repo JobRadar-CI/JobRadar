@@ -4,7 +4,7 @@ import { ManualJobForm } from "@/components/features/admin/ManualJobForm";
 import { RecruiterJobQueue } from "@/components/features/admin/RecruiterJobQueue";
 import { Card } from "@/components/ui/Card";
 import { hideJobAction, markJobSafeAction } from "@/lib/admin/actions";
-import { requireAdmin } from "@/lib/admin/guard";
+import { requireStaff } from "@/lib/admin/guard";
 
 export const metadata: Metadata = { title: "Offres" };
 
@@ -32,7 +32,8 @@ export default async function AdminOffers({
 }: {
   searchParams: Promise<{ ok?: string }>;
 }) {
-  const s = await requireAdmin();
+  const s = await requireStaff("jobs");
+  const isAdmin = s.role === "admin";
   const { ok } = await searchParams;
   const { data: flagged } = await s.db
     .from("jobs")
@@ -54,7 +55,7 @@ export default async function AdminOffers({
         </p>
       ) : null}
 
-      <RecruiterJobQueue db={s.db} />
+      <RecruiterJobQueue db={s.db} canSwitch={isAdmin} />
 
       <Card>
         <h2 className="mb-1 font-display text-xl font-bold text-navy">
@@ -117,12 +118,14 @@ export default async function AdminOffers({
         )}
       </Card>
 
-      <Card>
-        <h2 className="mb-3 font-display text-xl font-bold text-navy">
-          Publier une offre
-        </h2>
-        <ManualJobForm />
-      </Card>
+      {isAdmin ? (
+        <Card>
+          <h2 className="mb-3 font-display text-xl font-bold text-navy">
+            Publier une offre
+          </h2>
+          <ManualJobForm />
+        </Card>
+      ) : null}
     </>
   );
 }

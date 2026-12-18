@@ -1524,6 +1524,22 @@ export type Database = {
         Returns: string;
       };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_payments: {
+        Args: { p_limit?: number; p_status?: string };
+        Returns: {
+          amount_fcfa: number;
+          created_at: string;
+          full_name: string;
+          id: string;
+          operator: string;
+          paid_at: string;
+          plan: string;
+          provider: string;
+          provider_ref: string;
+          receipt_number: number;
+          status: string;
+        }[];
+      };
       admin_set_company_status: {
         Args: { p_company_id: string; p_reason?: string; p_status: string };
         Returns: undefined;
@@ -1544,6 +1560,7 @@ export type Database = {
         Args: { p_suspend: boolean; p_user_id: string };
         Returns: undefined;
       };
+      admin_system: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_team: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1555,6 +1572,21 @@ export type Database = {
           suspended_at: string;
           user_id: string;
         }[];
+      };
+      admin_update_plan: {
+        Args: {
+          p_active: boolean;
+          p_amount_fcfa: number;
+          p_code: string;
+          p_duration_days: number;
+          p_features: Json;
+          p_highlight: boolean;
+          p_limits: Json;
+          p_name: string;
+          p_position: number;
+          p_tagline: string;
+        };
+        Returns: undefined;
       };
       admin_users: {
         Args: { p_limit?: number; p_search?: string };
