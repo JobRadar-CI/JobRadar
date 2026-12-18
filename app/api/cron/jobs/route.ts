@@ -8,7 +8,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /**
  * Jobs pipeline, called every 6 hours by Supabase Cron (CRON_SECRET bearer).
