@@ -2,7 +2,7 @@
 
 ## Ce qu'ANSELME doit fournir (mis à jour le 18/12/2026)
 
-Production : https://jobradar-iota-five.vercel.app. Chaque service ci-dessous est déjà branché dans le code et s'active seul dès que ses variables sont posées dans Vercel (Production, et Preview pour essayer d'abord). Sans elles, l'application affiche un message clair et n'invente rien.
+Production : https://jobradar-ci.app (depuis le 18/12/2026 ; l'ancienne adresse https://jobradar-iota-five.vercel.app reste active). Back-office : https://admin.jobradar-ci.app. Chaque service ci-dessous est déjà branché dans le code et s'active seul dès que ses variables sont posées dans Vercel (Production, et Preview pour essayer d'abord). Sans elles, l'application affiche un message clair et n'invente rien.
 
 | Service | À quoi il sert | Où le créer | Variables Vercel | Ce qui s'active | Coût à valider |
 | --- | --- | --- | --- | --- | --- |
@@ -14,13 +14,12 @@ Production : https://jobradar-iota-five.vercel.app. Chaque service ci-dessous es
 | Sentry | Suivi des erreurs en production | https://sentry.io (projet Next.js) | `SENTRY_DSN` | Remontée des erreurs serveur et navigateur | Formule gratuite suffisante au lancement |
 | Premier admin | Accès au back-office | — | une adresse e-mail à me donner | `pnpm admin:create --email <adresse>` | — |
 | Éditeur et ARTCI | Pages légales complètes (`lib/legal.ts`) | Déclaration ARTCI (loi n° 2013-450) | raison sociale, adresse, e-mail de contact, numéro de déclaration ARTCI | Mentions légales et confidentialité sans « à compléter » | Frais de déclaration ARTCI |
-| Domaine | URL publique, `admin.<domaine>`, e-mails | Déjà acheté : `jobradar-ci.app` (Vercel, e-mails Resend vérifiés) | ton accord pour le rattacher au projet Vercel (puis URL Supabase et `NEXT_PUBLIC_APP_URL`) | `https://jobradar-ci.app` et `admin.jobradar-ci.app` | Aucun (déjà payé jusqu'au 17/12/2027) |
 
 Actions de ton côté en attente :
 - Supprimer `DEMO_ACCOUNT_PASSWORD` des variables Vercel (Production et Preview) : la démo n'existe plus.
 - Envoyer `RESTE_A_CONSTRUIRE.md` et les maquettes manquantes (`m06-*`, modules R) pour terminer les points R.
 
-Déjà actif : Supabase (dev et production), Resend (e-mails de connexion et notifications), Web Push (clés VAPID), tâches planifiées (`CRON_SECRET`).
+Déjà actif : domaine `jobradar-ci.app` (rattaché le 18/12/2026, connexion par e-mail vérifiée), Supabase (dev et production), Resend (e-mails de connexion et notifications), Web Push (clés VAPID), tâches planifiées (`CRON_SECRET`).
 ## 12 décembre 2026 · Lot 0
 
 - **Branche de travail locale** `codex/lot-0-coordination`. Le contenu de départ correspond à `main` sur GitHub (`457fe18`, arbre `13a46ba1`).
