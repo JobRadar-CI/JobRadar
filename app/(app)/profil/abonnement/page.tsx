@@ -20,6 +20,8 @@ export const metadata: Metadata = { title: "Les pass JobRadar" };
 
 const ERRORS: Record<string, string> = {
   choix: "Choisis un pass et un opérateur.",
+  numero:
+    "Indique ton numéro Mobile Money ivoirien (10 chiffres, par exemple 07 08 12 34 56).",
   indisponible: "Le paiement n’est pas encore ouvert. Réessaie bientôt.",
   paiement: "Le paiement n’a pas pu démarrer. Réessaie.",
   trop: "Trop de tentatives de paiement. Attends une heure avant de réessayer.",
@@ -69,6 +71,14 @@ export default async function SubscriptionPage({
   const billing = await getBilling(s.db, s.userId);
   const back = returnPath(params.depuis, "");
   const mode = paymentProvider() ? "pay" : "waitlist";
+  const { data: profile } =
+    mode === "pay"
+      ? await s.db
+          .from("profiles")
+          .select("phone")
+          .eq("user_id", s.userId)
+          .maybeSingle()
+      : { data: null };
   const offers = billing.offers;
   const free = offers.find((o) => o.amountFcfa === 0);
   const initial =
@@ -205,6 +215,7 @@ export default async function SubscriptionPage({
         initialPlan={initial?.code ?? null}
         mode={mode}
         depuis={back}
+        defaultPhone={profile?.phone?.replace(/^\+225/, "") ?? ""}
       />
 
       {rows.length && offers.length > 1 ? (

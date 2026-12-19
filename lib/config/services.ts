@@ -10,6 +10,7 @@ export type ServiceId =
   | "anthropic"
   | "techmap"
   | "cinetpay"
+  | "moneyfusion"
   | "resend"
   | "sms"
   | "embeddings"
@@ -33,6 +34,11 @@ export const SERVICES: Record<ServiceId, ServiceSpec> = {
   },
   cinetpay: {
     required: ["CINETPAY_API_KEY", "CINETPAY_SITE_ID", "CINETPAY_SECRET"],
+    inactiveMessage:
+      "Paiement bientôt disponible, inscris-toi sur la liste d'attente.",
+  },
+  moneyfusion: {
+    required: ["PAYMENT_PROVIDER", "MONEYFUSION_API_URL"],
     inactiveMessage:
       "Paiement bientôt disponible, inscris-toi sur la liste d'attente.",
   },

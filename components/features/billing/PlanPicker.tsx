@@ -34,11 +34,14 @@ export function PlanPicker({
   initialPlan,
   mode,
   depuis,
+  defaultPhone = "",
 }: {
   offers: PlanOffer[];
   initialPlan: string | null;
   mode: PickerMode;
   depuis: string;
+  /** Mobile Money number to charge, prefilled from the profile (local format). */
+  defaultPhone?: string;
 }) {
   const paid = offers.filter((o) => o.amountFcfa > 0);
   const [plan, setPlan] = useState(
@@ -186,6 +189,31 @@ export function PlanPicker({
           })}
         </div>
       </fieldset>
+
+      {mode === "pay" ? (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="pay-phone" className="font-bold text-navy">
+            Ton numéro Mobile Money
+          </label>
+          <input
+            id="pay-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            required
+            defaultValue={defaultPhone}
+            placeholder="07 08 12 34 56"
+            pattern="[0-9 +]{10,17}"
+            aria-describedby="pay-phone-help"
+            className="min-h-11 rounded-[14px] border border-line bg-white px-4 text-base text-navy placeholder:text-muted focus:border-navy focus:outline-none focus-visible:ring-2 focus-visible:ring-blue"
+          />
+          <p id="pay-phone-help" className="text-sm text-muted">
+            Le numéro qui va payer. Tu confirmes ensuite sur la page de paiement
+            sécurisée.
+          </p>
+        </div>
+      ) : null}
 
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-line bg-bg/95 px-4 pt-3 pb-3 backdrop-blur lg:bottom-0">
         <SubmitButton

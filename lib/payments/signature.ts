@@ -25,3 +25,19 @@ export function verifySignature(
     expected.length === received.length && timingSafeEqual(expected, received)
   );
 }
+
+/**
+ * The notification URL handed to the provider carries `?cle=<PAYMENT_WEBHOOK_SECRET>`.
+ * When the secret is set, a notification without the right key is refused.
+ */
+export function webhookKeyMatches(
+  key: string | null,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const secret = webhookSecret(env);
+  if (!secret) return true;
+  if (!key) return false;
+  const a = Buffer.from(sign(key, secret), "hex");
+  const b = Buffer.from(sign(secret, secret), "hex");
+  return timingSafeEqual(a, b);
+}

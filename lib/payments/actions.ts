@@ -4,8 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { userSession } from "@/lib/applications/queries";
+import { normalizeIvorianPhone } from "@/lib/validation/auth";
 import { returnPath } from "./billing";
 import { paymentProvider } from "./index";
+import { webhookSecret } from "./signature";
 import { isOperator } from "./types";
 
 const PAGE = "/profil/abonnement";
@@ -41,6 +43,10 @@ export async function startCheckoutAction(formData: FormData) {
   const depuis = depuisQuery(formData);
   if (!plan.success || !isOperator(operator))
     redirect(`${PAGE}?erreur=choix${depuis}`);
+  const rawPhone = formData.get("phone");
+  const phone =
+    typeof rawPhone === "string" ? normalizeIvorianPhone(rawPhone) : null;
+  if (!phone) redirect(`${PAGE}?erreur=numero${depuis}#choisir`);
   const provider = paymentProvider();
   if (!provider) redirect(`${PAGE}?erreur=indisponible${depuis}`);
   const s = await userSession();
@@ -58,19 +64,33 @@ export async function startCheckoutAction(formData: FormData) {
     );
   }
   const base = await baseUrl();
-  const { data: offer } = await s.db
-    .from("plans")
-    .select("name")
-    .eq("code", plan.data)
-    .maybeSingle();
-  const { redirectUrl } = await provider.createCheckout({
-    providerRef: payment.provider_ref,
-    amountFcfa: payment.amount_fcfa,
-    planName: offer?.name ?? plan.data,
-    operator,
-    returnUrl: `${base}${await resultUrl(payment.provider_ref, depuis)}`,
-    notifyUrl: `${base}/api/payments/webhook`,
-  });
+  const [{ data: offer }, { data: profile }] = await Promise.all([
+    s.db.from("plans").select("name").eq("code", plan.data).maybeSingle(),
+    s.db
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", s.userId)
+      .maybeSingle(),
+  ]);
+  const secret = webhookSecret();
+  let redirectUrl: string;
+  try {
+    ({ redirectUrl } = await provider.createCheckout({
+      providerRef: payment.provider_ref,
+      amountFcfa: payment.amount_fcfa,
+      planName: `JobRadar ${offer?.name ?? plan.data}`,
+      operator,
+      customerPhone: phone,
+      customerName: profile?.full_name?.trim() || "Client JobRadar",
+      returnUrl: `${base}${await resultUrl(payment.provider_ref, depuis)}`,
+      notifyUrl: `${base}/api/payments/webhook${secret ? `?cle=${encodeURIComponent(secret)}` : ""}`,
+    }));
+  } catch (error) {
+    console.warn(
+      `[payments] checkout failed provider=${provider.name}: ${error instanceof Error ? error.message.slice(0, 120) : "unknown"}`,
+    );
+    redirect(`${PAGE}?erreur=paiement${depuis}`);
+  }
   redirect(redirectUrl);
 }
 

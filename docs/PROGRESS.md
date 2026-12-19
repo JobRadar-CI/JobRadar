@@ -1,6 +1,6 @@
 # JobRadar · Coordination Codex et Claude Code
 
-## Ce qu'ANSELME doit fournir (mis à jour le 18/12/2026)
+## Ce qu'ANSELME doit fournir (mis à jour le 19/12/2026)
 
 Production : https://jobradar-ci.app (depuis le 18/12/2026 ; l'ancienne adresse https://jobradar-iota-five.vercel.app reste active). Back-office : https://admin.jobradar-ci.app. Chaque service ci-dessous est déjà branché dans le code et s'active seul dès que ses variables sont posées dans Vercel (Production, et Preview pour essayer d'abord). Sans elles, l'application affiche un message clair et n'invente rien.
 
@@ -8,7 +8,7 @@ Production : https://jobradar-ci.app (depuis le 18/12/2026 ; l'ancienne adresse 
 | --- | --- | --- | --- | --- | --- |
 | Anthropic | Radar (chat), lecture des CV (texte et photo), enrichissement des offres | https://platform.claude.com (Console, clé API) | `ANTHROPIC_API_KEY` ; facultatif `AI_MODEL_MAIN`, `AI_MODEL_FAST` | Radar sur `/radar`, lecture des CV photo, secteurs et signaux d'arnaque des offres | Opus 5.5 : 4 $ / 20 $ par million de jetons ; Haiku 5.5 : 0,10 $ / 0,50 $. Fixer un budget mensuel dans la Console |
 | Techmap (RapidAPI) | Collecte automatique des offres de Côte d'Ivoire | https://rapidapi.com (abonnement à l'API Techmap) | `TECHMAP_API_KEY`, `TECHMAP_API_HOST`, `JOBRADAR_CATALOG_SOURCE` | Collecte toutes les 6 h, puis `pnpm jobs:probe` pour mesurer le volume | Formule RapidAPI selon le volume ; l'adaptateur sera écrit dès l'accès ouvert (documentation lue sur le compte) |
-| CinetPay | Vente des pass en Mobile Money (Wave, Orange, MTN, Moov) | https://cinetpay.com (compte marchand, clés de test puis de production) | `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `CINETPAY_SECRET`, `PAYMENT_PROVIDER=cinetpay` | Paiement sur `/profil/abonnement` (aujourd'hui : liste d'attente) | Commission par transaction ; l'adaptateur est écrit avec les clés de test |
+| MoneyFusion | Vente des pass en Mobile Money (Wave, Orange, MTN, Moov, carte) | https://moneyfusion.net (compte marchand, application « API de paiement » validée, IP du serveur autorisée) | `PAYMENT_PROVIDER=moneyfusion`, `MONEYFUSION_API_URL` (le « lien API » de l'application, secret), `PAYMENT_WEBHOOK_SECRET` (32 caractères ou plus, généré) | Paiement sur `/profil/abonnement` (sinon : liste d'attente) | Frais MoneyFusion par transaction (grille sur moneyfusion.net/fees) |
 | SMS / WhatsApp | Connexion par code reçu sur le téléphone | Fournisseur pris en charge par Supabase Auth (Twilio, MessageBird, Vonage, Textlocal) | `SMS_PROVIDER`, `SMS_API_KEY`, `NEXT_PUBLIC_AUTH_PHONE_ENABLED=true` ; réglage du fournisseur dans Supabase Auth | Onglet « Téléphone » à l'inscription | Prix par SMS vers la Côte d'Ivoire |
 | Embeddings | Matching sémantique profil / offre | Fournisseur à choisir (par exemple Voyage AI) | `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_API_KEY` | Similarité vectorielle (aujourd'hui : calcul local sans service) | Faible (quelques dollars par mois au volume prévu) |
 | Sentry | Suivi des erreurs en production | https://sentry.io (projet Next.js) | `SENTRY_DSN` | Remontée des erreurs serveur et navigateur | Formule gratuite suffisante au lancement |
@@ -1248,3 +1248,18 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Maquettes `m12-*` absentes du dépôt : réalisé d'après la spécification et la charte.
 - Captures des écrans connectés à 1440 px : demandent une session (compte de test) ; à faire avec la recette M13 sur la production.
 - Test axe des écrans connectés : couvert par M13.
+
+## 19 décembre 2026 · Paiement MoneyFusion (branche `feat/lot-8-moneyfusion`)
+
+Fait :
+- Adaptateur `lib/payments/moneyfusion.ts`, écrit depuis la documentation officielle (https://docs.moneyfusion.net/fr/webapi, lue le 19/12/2026), derrière l'interface `PaymentProvider`. Actif seulement avec `PAYMENT_PROVIDER=moneyfusion` et `MONEYFUSION_API_URL` ; sinon la page des pass garde la liste d'attente.
+- Parcours : « Payer » crée le paiement en attente (`start_payment`, prix lu en base), envoie à MoneyFusion le montant, le numéro Mobile Money saisi (prérempli depuis le profil), le nom, notre référence (`personal_Info`), la page de retour `/profil/abonnement/resultat?ref=…` et l'URL de notification `/api/payments/webhook?cle=<PAYMENT_WEBHOOK_SECRET>`, puis redirige vers la page sécurisée MoneyFusion.
+- Notification : MoneyFusion ne signe pas ses webhooks. La notification ne sert donc qu'à connaître le jeton (`tokenPay`) ; le statut est redemandé à MoneyFusion (`GET https://pay.moneyfusion.net/paiementNotif/{token}`). Le pass ne s'active que si : statut `paid`, notre référence présente, page de retour sur notre domaine pour cette référence (un autre marchand ne peut pas réutiliser une référence), paiement enregistré chez `moneyfusion`, montant (`Montant` + `frais`) au moins égal au prix du pass. Activation idempotente (`activate_payment`, inchangée). `no paid` reste « en attente » sauf si MoneyFusion annonce la session annulée.
+- CSP : `form-action` autorise `https://*.moneyfusion.net` (redirection vers la page de paiement).
+- Tests unitaires : champs envoyés, statuts, origine, montant, clé de notification.
+
+Reste à faire / points ouverts :
+- **IP autorisées** : la documentation MoneyFusion indique que seules les adresses IP enregistrées peuvent appeler l'API. Les fonctions Vercel (formule Hobby) n'ont pas d'IP fixe (IP statiques : formules Pro/Enterprise, option payante). À confirmer avec MoneyFusion : obligation pour l'API de paiement, ou autorisation par domaine.
+- Pas de mode test documenté : premier essai réel avec un petit montant après validation.
+- La documentation ne précise ni la devise, ni si `Montant` est net ou brut des frais : à vérifier sur le premier paiement (journal `[payments] outcome=…` dans Vercel).
+- Les liens de paiement du tableau de bord MoneyFusion ne sont pas utilisés : ils ne disent pas à JobRadar quel utilisateur a payé, l'API le fait.
