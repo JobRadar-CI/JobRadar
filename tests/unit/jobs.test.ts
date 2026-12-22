@@ -301,8 +301,8 @@ describe("configuration", () => {
       }).unknown,
     ).toEqual(["demo"]);
     expect(
-      configuredSources({ JOBRADAR_CATALOG_SOURCE: "techmap" }).unknown,
-    ).toEqual(["techmap"]);
+      configuredSources({ JOBRADAR_CATALOG_SOURCE: "jooble" }).unknown,
+    ).toEqual(["jooble"]);
   });
 
   it("protects the cron route with the shared secret", () => {

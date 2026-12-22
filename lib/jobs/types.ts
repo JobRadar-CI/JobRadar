@@ -39,7 +39,13 @@ export const normalizedJobSchema = z.object({
 });
 export type NormalizedJob = z.infer<typeof normalizedJobSchema>;
 
-export type FetchParams = { country: string; since: Date; page?: number };
+export type FetchParams = {
+  country: string;
+  since: Date;
+  /** End of the window, for sources that query a date range. */
+  until?: Date;
+  page?: number;
+};
 
 /**
  * A source of offers (CLAUDE.md §10). `fetchJobs` returns the provider's raw records;
@@ -50,6 +56,14 @@ export interface JobSourceAdapter<Raw = unknown> {
   kind: "api" | "manual" | "user_shared";
   /** Pages to read per run; the pipeline stops earlier on an empty page. */
   maxPages: number;
+  /** Full page size: a shorter page is the last one (saves a request). */
+  pageSize?: number;
+  /** How far back a run looks; the pipeline's default when absent. */
+  lookbackDays?: number;
+  /** Runs closer together than this are skipped (metered APIs). */
+  minIntervalHours?: number;
+  /** Number of offers matching a window, when the provider gives it. */
+  total?(params: FetchParams): Promise<number>;
   fetchJobs(params: FetchParams): Promise<Raw[]>;
   normalize(raw: Raw, now: Date): NormalizedJob | null;
 }

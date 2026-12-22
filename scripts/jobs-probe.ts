@@ -1,7 +1,8 @@
 /**
- * `pnpm jobs:probe --source <name> [--days 7]` (sources: lib/jobs/sources)
- * Measures how many Ivorian offers a source provides, per day and per city, without
- * writing anything (CLAUDE.md §10, first deliverable of Lot 5).
+ * `pnpm jobs:probe [--source techmap] [--days 7] [--details] [--pages 3]`
+ * Measures how many Ivorian offers a source provides, without writing anything
+ * (CLAUDE.md §10). A source that gives a total is asked once (1 request). `--details`
+ * reads the offers to count them per day and per city (1 request per page of 10).
  */
 import { formatProbe, probeSource } from "@/lib/jobs/probe";
 import { sourceByName } from "@/lib/jobs/sources";
@@ -19,7 +20,24 @@ async function main() {
     console.error(`Source inconnue ou non configurée : ${name}.`);
     process.exit(1);
   }
-  console.log(formatProbe(await probeSource(source, days)));
+  const details = process.argv.includes("--details");
+  if (source.total && !details) {
+    const now = new Date();
+    const since = new Date(now.getTime() - days * 86_400_000);
+    const total = await source.total({ country: "CI", since, until: now });
+    console.log(
+      `Source : ${source.name} · ${days} derniers jours\nOffres trouvées en Côte d’Ivoire : ${total} (1 requête)`,
+    );
+    return;
+  }
+  const pages = Math.min(
+    20,
+    Math.max(1, Number(arg("pages", String(source.maxPages))) || 1),
+  );
+  const report = await probeSource({ ...source, maxPages: pages }, days);
+  console.log(formatProbe(report));
+  if (source.pageSize && report.fetched === pages * source.pageSize)
+    console.log(`\nRésultat partiel : limité à ${pages} requêtes (--pages).`);
 }
 
 main().catch((error: unknown) => {

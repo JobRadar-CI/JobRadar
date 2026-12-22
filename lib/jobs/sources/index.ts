@@ -1,14 +1,14 @@
 import type { JobSourceAdapter } from "../types";
+import { techmapSource } from "./techmap";
 
 /**
  * Sources collected by the pipeline, from JOBRADAR_CATALOG_SOURCE (comma list).
  * Nothing is collected until a real source is configured: no fictional offer is ever
  * collected, in any environment (demo mode abandoned on 17/12/2026).
- *
- * Techmap is not wired yet: its adapter will be written from the official
- * documentation once the access (RapidAPI key and plan) is approved (docs/PROGRESS.md).
  */
-const ADAPTERS: Record<string, JobSourceAdapter> = {};
+const ADAPTERS: Record<string, JobSourceAdapter> = {
+  techmap: techmapSource,
+};
 
 export function configuredSources(
   env: Record<string, string | undefined> = process.env,

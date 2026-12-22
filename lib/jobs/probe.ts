@@ -22,9 +22,14 @@ export async function probeSource(
   const since = new Date(now.getTime() - days * DAY);
   const raws: unknown[] = [];
   for (let page = 1; page <= Math.max(1, source.maxPages); page++) {
-    const batch = await source.fetchJobs({ country: "CI", since, page });
+    const batch = await source.fetchJobs({
+      country: "CI",
+      since,
+      until: now,
+      page,
+    });
     raws.push(...batch);
-    if (!batch.length) break;
+    if (batch.length < (source.pageSize ?? 1)) break;
   }
   const usable = raws
     .map((raw) => source.normalize(raw, now))
