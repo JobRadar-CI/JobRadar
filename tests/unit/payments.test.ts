@@ -82,21 +82,29 @@ describe("payment provider choice", () => {
     expect(paymentProvider({ PAYMENT_PROVIDER: "cinetpay" })).toBeNull();
   });
 
-  it("offers MoneyFusion only once its API URL is set, production included", () => {
-    expect(paymentProvider({ PAYMENT_PROVIDER: "moneyfusion" })).toBeNull();
+  it("offers MoneyFusion only once its API URL and the secret are set", () => {
+    const base = {
+      VERCEL_ENV: "production",
+      PAYMENT_PROVIDER: "moneyfusion",
+      MONEYFUSION_API_URL: "https://www.pay.moneyfusion.net/app/abc/pay/",
+      PAYMENT_WEBHOOK_SECRET: "a-test-secret-of-32-characters!!",
+    };
+    expect(paymentProvider(base)?.name).toBe("moneyfusion");
+    expect(
+      paymentProvider({ ...base, MONEYFUSION_API_URL: undefined }),
+    ).toBeNull();
     expect(
       paymentProvider({
-        PAYMENT_PROVIDER: "moneyfusion",
+        ...base,
         MONEYFUSION_API_URL: "http://not-https.example",
       }),
     ).toBeNull();
     expect(
-      paymentProvider({
-        VERCEL_ENV: "production",
-        PAYMENT_PROVIDER: "moneyfusion",
-        MONEYFUSION_API_URL: "https://www.pay.moneyfusion.net/app/abc/pay/",
-      })?.name,
-    ).toBe("moneyfusion");
+      paymentProvider({ ...base, PAYMENT_WEBHOOK_SECRET: undefined }),
+    ).toBeNull();
+    expect(
+      paymentProvider({ ...base, PAYMENT_WEBHOOK_SECRET: "short" }),
+    ).toBeNull();
   });
 });
 
@@ -113,8 +121,9 @@ describe("webhook key", () => {
     expect(webhookKeyMatches("wrong", env)).toBe(false);
   });
 
-  it("lets the provider check decide when no secret is set", () => {
-    expect(webhookKeyMatches(null, {})).toBe(true);
+  it("refuses everything when no secret is set", () => {
+    expect(webhookKeyMatches(null, {})).toBe(false);
+    expect(webhookKeyMatches(secret, {})).toBe(false);
   });
 });
 

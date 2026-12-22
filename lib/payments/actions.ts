@@ -72,7 +72,6 @@ export async function startCheckoutAction(formData: FormData) {
       .eq("user_id", s.userId)
       .maybeSingle(),
   ]);
-  const secret = webhookSecret();
   let redirectUrl: string;
   try {
     ({ redirectUrl } = await provider.createCheckout({
@@ -83,7 +82,7 @@ export async function startCheckoutAction(formData: FormData) {
       customerPhone: phone,
       customerName: profile?.full_name?.trim() || "Client JobRadar",
       returnUrl: `${base}${await resultUrl(payment.provider_ref, depuis)}`,
-      notifyUrl: `${base}/api/payments/webhook${secret ? `?cle=${encodeURIComponent(secret)}` : ""}`,
+      notifyUrl: `${base}/api/payments/webhook?cle=${encodeURIComponent(webhookSecret() ?? "")}`,
     }));
   } catch (error) {
     console.warn(

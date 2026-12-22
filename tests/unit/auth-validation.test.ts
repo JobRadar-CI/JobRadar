@@ -1,3 +1,4 @@
+import { phoneOtpChannel } from "@/lib/supabase/env";
 import { describe, expect, it } from "vitest";
 import {
   normalizeIvorianPhone,
@@ -83,5 +84,15 @@ describe("authErrorMessage", () => {
   });
   it("explains rate limits", () => {
     expect(authErrorMessage({ status: 429 })).toMatch(/Patiente/);
+  });
+});
+
+describe("phoneOtpChannel", () => {
+  it("sends by SMS unless WhatsApp is asked for", () => {
+    expect(phoneOtpChannel({})).toBe("sms");
+    expect(phoneOtpChannel({ AUTH_PHONE_CHANNEL: "other" })).toBe("sms");
+    expect(phoneOtpChannel({ AUTH_PHONE_CHANNEL: "whatsapp" })).toBe(
+      "whatsapp",
+    );
   });
 });

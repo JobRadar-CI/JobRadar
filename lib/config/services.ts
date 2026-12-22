@@ -38,7 +38,11 @@ export const SERVICES: Record<ServiceId, ServiceSpec> = {
       "Paiement bientôt disponible, inscris-toi sur la liste d'attente.",
   },
   moneyfusion: {
-    required: ["PAYMENT_PROVIDER", "MONEYFUSION_API_URL"],
+    required: [
+      "PAYMENT_PROVIDER",
+      "MONEYFUSION_API_URL",
+      "PAYMENT_WEBHOOK_SECRET",
+    ],
     inactiveMessage:
       "Paiement bientôt disponible, inscris-toi sur la liste d'attente.",
   },

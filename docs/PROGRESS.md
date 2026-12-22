@@ -1263,3 +1263,17 @@ Reste à faire / points ouverts :
 - Pas de mode test documenté : premier essai réel avec un petit montant après validation.
 - La documentation ne précise ni la devise, ni si `Montant` est net ou brut des frais : à vérifier sur le premier paiement (journal `[payments] outcome=…` dans Vercel).
 - Les liens de paiement du tableau de bord MoneyFusion ne sont pas utilisés : ils ne disent pas à JobRadar quel utilisateur a payé, l'API le fait.
+
+## 22 décembre 2026 · Phase 2 · Paiement et comptes (branche `feat/phase-2-paiement-comptes`)
+
+### Fait
+- PR 59 (MoneyFusion) relue et reprise dans cette branche. `PAYMENT_WEBHOOK_SECRET` est désormais obligatoire : sans lui, rien n’est vendu et toute notification est refusée.
+- Migration `20270109000000_security_hardening.sql`, appliquée sur **jobradar-dev** seulement : contrôles de rôle renforcés, droits d’exécution réduits (dont `rls_auto_enable` s’il existe), une règle d’écriture par action sur `jobs`, 2 index manquants.
+- Connexion par téléphone : canal SMS ou WhatsApp réglable (`AUTH_PHONE_CHANNEL`), mode d’emploi `docs/branchements/telephone.md`.
+- Paiement : mode d’emploi et variables dans `docs/branchements/moneyfusion.md`.
+- Radar : adaptateur Anthropic déjà en place ; **aucune clé**, testé avec des réponses simulées uniquement.
+
+### Reste
+- Migration à appliquer en production avant la mise en ligne (accord du responsable).
+- Radar : la réponse n’est pas diffusée en direct depuis le modèle, et un échec consomme quand même un message du quota.
+- Aucun essai réel : MoneyFusion, SMS, Anthropic.
