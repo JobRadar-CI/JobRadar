@@ -1291,3 +1291,16 @@ Reste à faire / points ouverts :
 - **Écrans connectés non vérifiés à l’œil** (pas de session de test) : à parcourir sur téléphone avant fusion.
 - Liens placés dans une phrase (consentement, « Écris-nous ») laissés à la hauteur du texte.
 - Mesure Lighthouse mobile non faite dans cette phase.
+
+## 22 décembre 2026 · Phase 4 · Préparation du lancement (branche `feat/phase-4-lancement`)
+
+### Fait
+- Pages légales : confidentialité mise à jour avec les prestataires de paiement, d’e-mails et de SMS. En-têtes de sécurité : déjà en place.
+- Limites pour les visiteurs : envoi de code, connexion par mot de passe, contact (en mémoire, par instance).
+- Erreurs du navigateur écrites dans les journaux du serveur, sans données personnelles ni service payant (`/api/errors`).
+- README réécrit ; liste de ce qui reste à fournir dans `docs/A_FOURNIR.md`.
+- Tests : limites, rapport d’erreur, parcours public à 360 px.
+
+### Reste
+- **Parcours connectés non testés de bout en bout** : il faut une base de test (Supabase local en CI ou compte de test sur un aperçu).
+- Mesure Lighthouse mobile ; découpage des fichiers de plus de 800 lignes ; mise à jour de `CLAUDE.md` (demandée dans le plan initial, à valider).

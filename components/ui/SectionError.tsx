@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+import { reportClientError } from "@/lib/observability/client";
 
 /** Error inside a signed-in area: the navigation stays, the screen offers a retry. */
 export function SectionError({
+  error,
   reset,
   home,
 }: {
+  error: Error & { digest?: string };
   reset: () => void;
   home: string;
 }) {
+  useEffect(() => reportClientError(error), [error]);
   return (
     <div
       role="alert"

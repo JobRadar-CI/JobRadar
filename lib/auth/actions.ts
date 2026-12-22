@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SIGNUPS_CLOSED, isFlagOn } from "@/lib/flags";
+import { callerIp, withinWindow } from "@/lib/security/ip-limit";
 import { createClient } from "@/lib/supabase/server";
 import { isPhoneAuthEnabled, phoneOtpChannel } from "@/lib/supabase/env";
 import {
@@ -23,6 +24,19 @@ export type AuthState =
       destination: string;
       sentAt: number;
     };
+
+const TOO_MANY: AuthState = {
+  status: "error",
+  message: "Trop de demandes. Réessaie dans quelques minutes.",
+};
+
+/** Each send costs money or reputation: limited per caller and per destination. */
+async function maySend(destination: string): Promise<boolean> {
+  return (
+    withinWindow(`code-ip:${await callerIp()}`, 30, 600) &&
+    withinWindow(`code-to:${destination}`, 5, 600)
+  );
+}
 
 const UNAVAILABLE: AuthState = {
   status: "error",
@@ -93,6 +107,7 @@ export async function requestCode(
     }
     const supabase = await createClient();
     if (!supabase) return UNAVAILABLE;
+    if (!(await maySend(phone))) return TOO_MANY;
     const { error } = await supabase.auth.signInWithOtp({
       phone,
       options: {
@@ -120,6 +135,7 @@ export async function requestCode(
   }
   const supabase = await createClient();
   if (!supabase) return UNAVAILABLE;
+  if (!(await maySend(email.data))) return TOO_MANY;
   const origin = await siteOrigin();
   const { error } = await supabase.auth.signInWithOtp({
     email: email.data,

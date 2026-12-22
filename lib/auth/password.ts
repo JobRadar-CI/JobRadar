@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { callerIp, withinWindow } from "@/lib/security/ip-limit";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema, safeNextPath } from "@/lib/validation/auth";
 import { authErrorMessage } from "./errors";
@@ -35,6 +36,8 @@ export async function signInWithPasswordAction(
     return {
       error: "La connexion n’est pas encore ouverte. Reviens très bientôt.",
     };
+  if (!withinWindow(`password:${await callerIp()}`, 10, 600))
+    return { error: "Trop d’essais. Réessaie dans quelques minutes." };
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     if (error.code === "invalid_credentials")
