@@ -136,7 +136,7 @@ export function OfflineView() {
                           </span>
                         </summary>
                         {job.description ? (
-                          <p className="mt-3 text-[15px] whitespace-pre-line text-navy">
+                          <p className="mt-3 text-base whitespace-pre-line text-navy">
                             {job.description}
                           </p>
                         ) : null}
@@ -206,7 +206,7 @@ export function OfflineView() {
                               .join(" · ")}
                           </p>
                           {xp.bullets.length ? (
-                            <ul className="mt-1 list-disc pl-5 text-[15px]">
+                            <ul className="mt-1 list-disc pl-5 text-base">
                               {xp.bullets.map((b, j) => (
                                 <li key={j}>{b}</li>
                               ))}

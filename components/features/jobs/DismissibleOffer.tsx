@@ -92,7 +92,7 @@ export function DismissibleOffer({
                 key={value}
                 type="button"
                 onClick={() => dismiss(value)}
-                className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-[15px] font-semibold text-navy hover:border-navy"
+                className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-base font-semibold text-navy hover:border-navy"
               >
                 {label}
               </button>
@@ -100,7 +100,7 @@ export function DismissibleOffer({
             <button
               type="button"
               onClick={() => setState("shown")}
-              className="inline-flex min-h-11 items-center px-3 text-[15px] font-semibold text-muted"
+              className="inline-flex min-h-11 items-center px-3 text-base font-semibold text-muted"
             >
               Garder
             </button>

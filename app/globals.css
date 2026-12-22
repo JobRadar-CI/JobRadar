@@ -23,6 +23,13 @@
   --font-display:
     var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
 
+  /* Nothing below 16 px: the small steps of the scale are raised to body size.
+     Only the tab bar labels keep 14 px (four or five of them share a phone width). */
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+
   --radius-card: 18px;
   --radius-field: 14px;
 

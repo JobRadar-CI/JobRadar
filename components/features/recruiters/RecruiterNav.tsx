@@ -69,7 +69,7 @@ export function RecruiterNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-150 min-[400px]:text-xs",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors duration-150 min-[400px]:text-[14px] lg:text-base",
                   "lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-full lg:px-4 lg:text-base",
                   active
                     ? "text-navy lg:bg-navy lg:text-white"

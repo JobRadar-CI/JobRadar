@@ -11,7 +11,7 @@ export function SiteFooter() {
           <Link
             href="/"
             aria-label="JobRadar, accueil"
-            className="inline-flex rounded-full"
+            className="inline-flex min-h-11 items-center rounded-full"
           >
             <Wordmark size={30} onDark textClassName="text-[20px]" />
           </Link>
@@ -28,7 +28,7 @@ export function SiteFooter() {
                 <li key={l.label}>
                   <Link
                     href={l.href}
-                    className="inline-flex min-h-11 items-center text-base text-white/80 underline-offset-4 hover:text-white hover:underline"
+                    className="inline-flex min-h-11 min-w-11 items-center text-base text-white/80 underline-offset-4 hover:text-white hover:underline"
                   >
                     {l.label}
                   </Link>

@@ -67,7 +67,7 @@ export function FilterSheet({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         className={cn(
-          "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold",
+          "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-base font-semibold",
           activeCount
             ? "border-navy bg-navy text-white"
             : "border-line bg-white text-navy hover:border-navy",
@@ -241,7 +241,7 @@ export function FilterSheet({
                     {Object.entries(SORTS).map(([v, l]) => (
                       <label
                         key={v}
-                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-[15px] font-semibold text-navy has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-white"
+                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-4 text-base font-semibold text-navy has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-white"
                       >
                         <input
                           type="radio"

@@ -43,7 +43,7 @@ export function AccountLinks() {
     return (
       <Link
         href="/accueil"
-        className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 text-[13px] font-extrabold text-white uppercase transition-transform duration-150 ease-soft active:scale-[0.97] sm:text-sm sm:tracking-wide"
+        className="inline-flex min-h-11 items-center rounded-full bg-navy px-3 text-base font-extrabold text-white sm:px-4 sm:uppercase transition-transform duration-150 ease-soft active:scale-[0.97] sm:tracking-wide"
       >
         Mon espace
       </Link>
@@ -52,13 +52,13 @@ export function AccountLinks() {
     <>
       <Link
         href="/connexion"
-        className="inline-flex min-h-11 items-center rounded-full px-2.5 text-[13px] font-extrabold text-blue uppercase hover:bg-blue-50 sm:px-3 sm:text-sm sm:tracking-wide"
+        className="inline-flex min-h-11 items-center rounded-full px-1.5 text-base font-extrabold text-blue sm:uppercase hover:bg-blue-50 sm:px-3 sm:tracking-wide"
       >
         Connexion
       </Link>
       <Link
         href="/inscription"
-        className="inline-flex min-h-11 items-center rounded-full bg-navy px-3.5 text-[13px] font-extrabold text-white uppercase transition-transform duration-150 ease-soft active:scale-[0.97] sm:px-4 sm:text-sm sm:tracking-wide"
+        className="inline-flex min-h-11 items-center rounded-full bg-navy px-3 text-base font-extrabold text-white sm:uppercase transition-transform duration-150 ease-soft active:scale-[0.97] sm:px-4 sm:tracking-wide"
       >
         S’inscrire
       </Link>

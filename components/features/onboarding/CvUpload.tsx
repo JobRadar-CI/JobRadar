@@ -146,7 +146,7 @@ export function CvUpload({ needsConsent }: { needsConsent: boolean }) {
           type="button"
           onClick={() => pick(photoInput)}
           disabled={busy}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-navy bg-white px-2 text-[15px] font-bold whitespace-nowrap text-navy active:scale-[0.97] disabled:opacity-60"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-navy bg-white px-2 text-base font-bold whitespace-nowrap text-navy active:scale-[0.97] disabled:opacity-60"
         >
           <Camera aria-hidden="true" size={17} /> Photo du CV
         </button>
@@ -154,7 +154,7 @@ export function CvUpload({ needsConsent }: { needsConsent: boolean }) {
           type="button"
           onClick={() => pick(anyInput)}
           disabled={busy}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-navy bg-white px-2 text-[15px] font-bold whitespace-nowrap text-navy active:scale-[0.97] disabled:opacity-60"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-navy bg-white px-2 text-base font-bold whitespace-nowrap text-navy active:scale-[0.97] disabled:opacity-60"
         >
           <Paperclip aria-hidden="true" size={17} /> Depuis WhatsApp
         </button>

@@ -140,7 +140,7 @@ export function TrustStrip() {
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mint-100 text-mint-700">
                 <Icon aria-hidden="true" size={20} />
               </span>
-              <span className="text-[15px] leading-snug font-semibold text-navy">
+              <span className="text-base leading-snug font-semibold text-navy">
                 {t.title}
               </span>
             </>

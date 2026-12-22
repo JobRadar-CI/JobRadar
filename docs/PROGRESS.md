@@ -1277,3 +1277,17 @@ Reste à faire / points ouverts :
 - Migration à appliquer en production avant la mise en ligne (accord du responsable).
 - Radar : la réponse n’est pas diffusée en direct depuis le modèle, et un échec consomme quand même un message du quota.
 - Aucun essai réel : MoneyFusion, SMS, Anthropic.
+
+## 22 décembre 2026 · Phase 3 · Design et fluidité (branche `feat/phase-3-design`)
+
+### Fait
+- Textes : les petites tailles de l’échelle passent à 16 px (libellés de la barre d’onglets : 14 px, faute de place). L’aperçu du CV, qui imite la page imprimée, est inchangé.
+- Zones tactiles : logo et liens du pied de page portés à 44 px.
+- En-tête public ajusté à 360 px (casse normale pour « Connexion » et « S’inscrire »).
+- Écrans de chargement et d’erreur (avec « Réessayer ») pour l’espace candidat, l’onboarding et le back-office ; le recruteur les avait déjà. États vides : déjà en place.
+- Vérifié sur les pages publiques à 360 et 1440 px (tailles, cibles, débordement) ; aucune nouvelle dépendance.
+
+### Reste
+- **Écrans connectés non vérifiés à l’œil** (pas de session de test) : à parcourir sur téléphone avant fusion.
+- Liens placés dans une phrase (consentement, « Écris-nous ») laissés à la hauteur du texte.
+- Mesure Lighthouse mobile non faite dans cette phase.

@@ -16,9 +16,9 @@ export function PublicHeader() {
         <Link
           href="/"
           aria-label="JobRadar, accueil"
-          className="shrink-0 rounded-full"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full"
         >
-          <Wordmark size={30} textClassName="text-[20px] sm:text-[22px]" />
+          <Wordmark size={30} textClassName="text-[19px] sm:text-[22px]" />
         </Link>
         <nav
           aria-label="Sections de la page"
@@ -28,7 +28,7 @@ export function PublicHeader() {
             <Link
               key={l.href}
               href={l.href}
-              className="inline-flex min-h-11 items-center rounded-full px-3 text-[15px] font-semibold text-navy hover:bg-navy/5"
+              className="inline-flex min-h-11 items-center rounded-full px-3 text-base font-semibold text-navy hover:bg-navy/5"
             >
               {l.label}
             </Link>
