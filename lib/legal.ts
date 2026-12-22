@@ -7,7 +7,7 @@ export const LEGAL = {
   address: null as string | null,
   contactEmail: null as string | null,
   artciDeclaration: null as string | null, // ARTCI declaration reference
-  updatedAt: "13 décembre 2026",
+  updatedAt: "22 décembre 2026",
 };
 
 export const PENDING = "communiqué avant l’ouverture au public";

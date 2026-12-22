@@ -89,8 +89,12 @@ export default function PrivacyPage() {
           notifications ;
         </li>
         <li>
-          l’agrégateur de paiement Mobile Money et le service d’e-mails, dès
-          leur activation.
+          MoneyFusion (paiement Mobile Money), qui reçoit ton nom, ton numéro
+          Mobile Money et le montant, dès l’ouverture des paiements ;
+        </li>
+        <li>
+          Resend (envoi des e-mails) et, dès la connexion par téléphone, le
+          fournisseur de SMS ou de WhatsApp.
         </li>
       </ul>
 

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { RadarMark } from "@/components/ui/Logo";
+import { reportClientError } from "@/lib/observability/client";
 
 /** Friendly error screen (CLAUDE.md §20): a simple sentence and "Réessayer". */
 export default function ErrorPage({
@@ -11,6 +13,7 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => reportClientError(error), [error]);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
       <RadarMark size={56} />

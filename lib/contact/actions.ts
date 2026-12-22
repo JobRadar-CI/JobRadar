@@ -1,5 +1,6 @@
 "use server";
 
+import { callerIp, withinWindow } from "@/lib/security/ip-limit";
 import { createClient } from "@/lib/supabase/server";
 import { contactSchema } from "./schema";
 
@@ -37,6 +38,11 @@ export async function sendContactMessage(
     return {
       status: "error",
       message: "Le formulaire n’est pas encore ouvert. Réessaie plus tard.",
+    };
+  if (!withinWindow(`contact:${await callerIp()}`, 5, 600))
+    return {
+      status: "error",
+      message: "Trop de messages. Réessaie dans quelques minutes.",
     };
   const {
     data: { user },
