@@ -332,7 +332,7 @@ function FilterChip({
       scroll={false}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150",
+        "inline-flex min-h-11 items-center rounded-full border px-4 text-base font-semibold transition-colors duration-150",
         active
           ? "border-navy bg-navy text-white"
           : "border-line bg-white text-navy hover:border-navy",

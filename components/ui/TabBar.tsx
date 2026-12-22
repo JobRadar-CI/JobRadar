@@ -36,7 +36,7 @@ export function TabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors duration-150",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[14px] font-semibold transition-colors duration-150",
                   "lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-full lg:px-4 lg:text-base",
                   active
                     ? "text-navy lg:bg-navy lg:text-white"

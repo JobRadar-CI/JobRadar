@@ -39,7 +39,7 @@ export function SavedFilters({
                   scroll={false}
                   aria-current={active?.id === f.id ? "true" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-semibold",
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-base font-semibold",
                     active?.id === f.id
                       ? "border-mint-600 bg-mint-100 text-navy"
                       : "border-mint-200 bg-white text-navy",
@@ -57,7 +57,7 @@ export function SavedFilters({
             <li>
               <Link
                 href="/offres/filtres"
-                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-[15px] font-semibold text-blue"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-base font-semibold text-blue"
               >
                 <Settings2 aria-hidden="true" size={16} />
                 Gérer

@@ -59,7 +59,7 @@ export default async function AlertsPage({
                   <p className="text-sm text-muted">{filterLabel(f.filters)}</p>
                   <Link
                     href={filtersHref(f.filters)}
-                    className="inline-flex min-h-11 items-center text-[15px] font-semibold text-blue"
+                    className="inline-flex min-h-11 items-center text-base font-semibold text-blue"
                   >
                     Voir les offres
                   </Link>

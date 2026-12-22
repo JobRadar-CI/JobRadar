@@ -18,7 +18,7 @@ export function OffersTabs({ current }: { current: "catalogue" | "externes" }) {
           href={tab.href}
           aria-current={current === tab.key ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center justify-center rounded-full px-3 text-center text-[15px] leading-tight font-semibold transition-colors duration-150",
+            "flex min-h-11 items-center justify-center rounded-full px-3 text-center text-base leading-tight font-semibold transition-colors duration-150",
             current === tab.key
               ? "bg-navy text-white"
               : "text-navy hover:bg-bg",

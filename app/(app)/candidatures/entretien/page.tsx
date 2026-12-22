@@ -86,7 +86,7 @@ export default async function InterviewPage({
                     scroll={false}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] font-semibold",
+                      "inline-flex min-h-11 items-center rounded-full border px-4 text-base font-semibold",
                       active
                         ? "border-navy bg-navy text-white"
                         : "border-line bg-white text-navy",

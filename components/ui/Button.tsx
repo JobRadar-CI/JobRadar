@@ -13,7 +13,7 @@ const base =
 
 const sizes: Record<ButtonSize, string> = {
   md: "px-6 text-base",
-  compact: "px-4 text-[15px] sm:px-6 sm:text-base",
+  compact: "px-4 text-base sm:px-6 sm:text-base",
 };
 
 const variants: Record<ButtonVariant, string> = {
