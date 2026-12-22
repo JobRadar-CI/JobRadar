@@ -18,7 +18,7 @@ export function PublicHeader() {
           aria-label="JobRadar, accueil"
           className="inline-flex min-h-11 shrink-0 items-center rounded-full"
         >
-          <Wordmark size={30} textClassName="text-[18px] sm:text-[22px]" />
+          <Wordmark size={30} textClassName="text-[19px] sm:text-[22px]" />
         </Link>
         <nav
           aria-label="Sections de la page"
