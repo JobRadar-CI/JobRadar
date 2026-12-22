@@ -23,6 +23,7 @@ export type PipelineStats = {
 };
 
 const DAY = 86_400_000;
+const HOUR = 3_600_000;
 /** Each run looks back 7 days (CLAUDE.md §10); duplicates are skipped. */
 export const LOOKBACK_DAYS = 7;
 const CHUNK = 100;
@@ -83,7 +84,7 @@ export async function runJobsPipeline({
   const { data: sourceRow, error: sourceError } = await db
     .from("job_sources")
     .upsert({ name: source.name, kind: source.kind }, { onConflict: "name" })
-    .select("id, status")
+    .select("id, status, last_run_at")
     .single();
   if (sourceError || !sourceRow) {
     return {
@@ -92,18 +93,25 @@ export async function runJobsPipeline({
       stats: { ...stats, durationMs: Date.now() - started },
     };
   }
-  if (sourceRow.status === "paused") {
+  // A metered source is not asked again too soon, whatever calls the route.
+  const tooSoon =
+    source.minIntervalHours !== undefined &&
+    sourceRow.last_run_at !== null &&
+    now.getTime() - Date.parse(sourceRow.last_run_at) <
+      source.minIntervalHours * HOUR;
+  if (sourceRow.status === "paused" || tooSoon) {
     return { ok: true, stats: { ...stats, durationMs: Date.now() - started } };
   }
 
   try {
     // 1. Collect, page by page.
-    const since = new Date(now.getTime() - LOOKBACK_DAYS * DAY);
+    const lookback = source.lookbackDays ?? LOOKBACK_DAYS;
+    const since = new Date(now.getTime() - lookback * DAY);
     const raws: unknown[] = [];
     for (let page = 1; page <= source.maxPages; page++) {
       const batch = await source.fetchJobs({ country: "CI", since, page });
       raws.push(...batch);
-      if (!batch.length) break;
+      if (batch.length < (source.pageSize ?? 1)) break;
     }
     stats.fetched = raws.length;
 

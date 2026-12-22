@@ -7,7 +7,7 @@ Production : https://jobradar-ci.app (depuis le 18/12/2026 ; l'ancienne adresse 
 | Service | À quoi il sert | Où le créer | Variables Vercel | Ce qui s'active | Coût à valider |
 | --- | --- | --- | --- | --- | --- |
 | Anthropic | Radar (chat), lecture des CV (texte et photo), enrichissement des offres | https://platform.claude.com (Console, clé API) | `ANTHROPIC_API_KEY` ; facultatif `AI_MODEL_MAIN`, `AI_MODEL_FAST` | Radar sur `/radar`, lecture des CV photo, secteurs et signaux d'arnaque des offres | Opus 5.5 : 4 $ / 20 $ par million de jetons ; Haiku 5.5 : 0,10 $ / 0,50 $. Fixer un budget mensuel dans la Console |
-| Techmap (RapidAPI) | Collecte automatique des offres de Côte d'Ivoire | https://rapidapi.com (abonnement à l'API Techmap) | `TECHMAP_API_KEY`, `TECHMAP_API_HOST`, `JOBRADAR_CATALOG_SOURCE` | Collecte toutes les 6 h, puis `pnpm jobs:probe` pour mesurer le volume | Formule RapidAPI selon le volume ; l'adaptateur sera écrit dès l'accès ouvert (documentation lue sur le compte) |
+| Techmap (RapidAPI) | Collecte automatique des offres de Côte d'Ivoire | https://rapidapi.com (abonnement à l'API Techmap) | `TECHMAP_API_KEY`, `TECHMAP_API_HOST`, `JOBRADAR_CATALOG_SOURCE` | Collecte une fois par jour (`JOBRADAR_CATALOG_SOURCE=techmap`) ; `pnpm jobs:probe` mesure le volume | Basic gratuit : 100 requêtes par mois, **facturé au-delà** |
 | CinetPay | Vente des pass en Mobile Money (Wave, Orange, MTN, Moov) | https://cinetpay.com (compte marchand, clés de test puis de production) | `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `CINETPAY_SECRET`, `PAYMENT_PROVIDER=cinetpay` | Paiement sur `/profil/abonnement` (aujourd'hui : liste d'attente) | Commission par transaction ; l'adaptateur est écrit avec les clés de test |
 | SMS / WhatsApp | Connexion par code reçu sur le téléphone | Fournisseur pris en charge par Supabase Auth (Twilio, MessageBird, Vonage, Textlocal) | `SMS_PROVIDER`, `SMS_API_KEY`, `NEXT_PUBLIC_AUTH_PHONE_ENABLED=true` ; réglage du fournisseur dans Supabase Auth | Onglet « Téléphone » à l'inscription | Prix par SMS vers la Côte d'Ivoire |
 | Embeddings | Matching sémantique profil / offre | Fournisseur à choisir (par exemple Voyage AI) | `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_API_KEY` | Similarité vectorielle (aujourd'hui : calcul local sans service) | Faible (quelques dollars par mois au volume prévu) |
@@ -1248,3 +1248,29 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - Maquettes `m12-*` absentes du dépôt : réalisé d'après la spécification et la charte.
 - Captures des écrans connectés à 1440 px : demandent une session (compte de test) ; à faire avec la recette M13 sur la production.
 - Test axe des écrans connectés : couvert par M13.
+
+## 22 décembre 2026 · Phase 1 · Connecteur Techmap (branche `feat/lot-5-techmap`)
+
+### Fait
+- `lib/jobs/sources/techmap.ts`, branché au pipeline : `GET /api/v2/jobs/search` avec `countryCode=ci`, `dateCreated` (J-2), `isDuplicate=false`, `isActive=true`, `page`.
+- Plafond de l'offre gratuite : un passage par jour au plus (20 h entre deux, la tâche planifiée reste toutes les 6 h), 3 pages de 10 offres au plus, soit 93 requêtes pour un mois de 31 jours. Une page incomplète arrête la lecture. 1,1 s entre deux requêtes, une reprise après un 429.
+- Rien n'est inventé : salaire affiché seulement s'il est mensuel et en FCFA ; « temps plein » ne devient pas « CDI » ; offre sans lien de candidature ignorée.
+- Quota lu dans les en-têtes RapidAPI (`x-ratelimit-requests-remaining`) : à 0, plus aucune requête tant que le processus vit (la valeur n'est pas enregistrée en base). Limites vérifiées sur https://api.techmap.io/pagination-and-limits : 1 requête par seconde, dépassement facturé 0,06 $ la requête.
+- `pnpm jobs:probe` : total sur 7 jours en 1 requête ; `--details` (et `--pages`) pour le détail par jour et par ville.
+- Tests avec réponses simulées (aucun appel réel).
+- Aucune migration, aucune nouvelle dépendance.
+
+### Décisions
+- Techmap retenu plutôt que Jooble : API Jooble par domaine pays et `ci.jooble.org` répond 404 ; Techmap annonce 632 offres en Côte d'Ivoire en novembre 2026 (chiffre du fournisseur). Conditions : stockage et affichage autorisés, revente des offres brutes interdite (https://jobdatafeeds.com/faq).
+
+### Reste
+- **Aucune requête réelle faite** : pas de clé. Le format des réponses vient de la documentation et doit être confirmé par la première collecte.
+- Mise en service (après fusion, avec accord) : `TECHMAP_API_KEY`, `TECHMAP_API_HOST=daily-international-job-postings.p.rapidapi.com`, `JOBRADAR_CATALOG_SOURCE=techmap` dans Vercel (Production).
+- Lire les conditions de RapidAPI à l'abonnement (page non lisible automatiquement).
+- Travail non enregistré sur l'ordinateur du responsable : non vérifié (dossiers non accessibles depuis la session cloud).
+
+### Limites connues
+- Au-delà de 30 offres publiées un même jour, le reste n'est pas lu.
+- Un passage en échec n'est retenté que 20 h plus tard, sur le jour suivant : les offres du jour manqué sont perdues.
+- La sonde consomme le même quota que la collecte : 7 requêtes de marge par mois.
+- La même clé ne doit pas servir à plusieurs environnements qui collectent.
