@@ -33,7 +33,8 @@ export function contentSecurityPolicy({
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    // MoneyFusion: the pass form ends on its secure payment page (redirect).
+    "form-action": ["'self'", "https://*.moneyfusion.net"],
     "frame-ancestors": ["'none'"],
   };
   const policy = Object.entries(directives)

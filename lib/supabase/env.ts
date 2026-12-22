@@ -14,3 +14,10 @@ export function getSupabaseEnv(): { url: string; key: string } | null {
 export function isPhoneAuthEnabled() {
   return process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true";
 }
+
+/** How the 6-digit code is sent. WhatsApp needs a provider that supports it. */
+export function phoneOtpChannel(
+  env: Record<string, string | undefined> = process.env,
+): "sms" | "whatsapp" {
+  return env.AUTH_PHONE_CHANNEL === "whatsapp" ? "whatsapp" : "sms";
+}

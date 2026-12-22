@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SIGNUPS_CLOSED, isFlagOn } from "@/lib/flags";
 import { createClient } from "@/lib/supabase/server";
-import { isPhoneAuthEnabled } from "@/lib/supabase/env";
+import { isPhoneAuthEnabled, phoneOtpChannel } from "@/lib/supabase/env";
 import {
   emailSchema,
   normalizeIvorianPhone,
@@ -95,7 +95,11 @@ export async function requestCode(
     if (!supabase) return UNAVAILABLE;
     const { error } = await supabase.auth.signInWithOtp({
       phone,
-      options: { shouldCreateUser, data: metadata, channel: "sms" },
+      options: {
+        shouldCreateUser,
+        data: metadata,
+        channel: phoneOtpChannel(),
+      },
     });
     if (error) return { status: "error", message: authErrorMessage(error) };
     return {

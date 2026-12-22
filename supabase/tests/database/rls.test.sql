@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(216);
+select plan(222);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -54,7 +54,7 @@ insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values
 
 -- ── As Koffi ──
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 
 select is((select count(*)::int from public.profiles), 1, 'Koffi only sees his own profile');
 select is_empty($$ select 1 from public.applications $$, 'Koffi cannot see Aya''s applications');
@@ -190,7 +190,7 @@ select throws_ok(
   '42501', null, 'nobody can put someone else on the waiting list');
 
 -- ── As Aya ──
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select is((select notes from public.applications limit 1), null, 'Aya''s application was not modified by Koffi');
 select is_empty($$ select 1 from public.payment_waitlist $$, 'Aya cannot see Koffi''s waiting list entry');
 select is_empty(
@@ -212,7 +212,7 @@ select ok(
 -- ── External offers: private to their author ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$
   insert into public.jobs (id, source_id, external_id, title, owner_id, contact, expires_at, embedding)
   values ('77777777-7777-4777-8777-777777777777',
@@ -236,7 +236,7 @@ select is(
 select is(((public.use_quota('external_offers', true)) ->> 'limit')::int, 10, 'the free plan allows 10 external offers a month');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select is_empty($$ select 1 from public.jobs where id = '77777777-7777-4777-8777-777777777777' $$, 'nobody else can read an external offer');
 update public.jobs set title = 'Piraté' where id = '77777777-7777-4777-8777-777777777777';
 delete from public.jobs where id = '77777777-7777-4777-8777-777777777777';
@@ -251,7 +251,7 @@ select is(
 -- ── Applicant counts ("Candidat précoce"): numbers only ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select is(
   (select applicants from public.job_applicant_counts(array['44444444-4444-4444-8444-444444444444']::uuid[])),
   1, 'a user sees how many people applied to an offer (a number, not who)');
@@ -263,7 +263,7 @@ select throws_ok($$ select * from public.job_applicant_counts(array['44444444-44
 -- ── Saved filters: private, capped by plan ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$
   insert into public.saved_filters (name, filters) values
     ('Comptable Abidjan', '{"q":"comptable","ville":"Abidjan"}'),
@@ -277,7 +277,7 @@ select throws_ok($$ insert into public.saved_filters (user_id, name, filters)
   '42501', null, 'nobody can save a filter for someone else');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select is_empty($$ select 1 from public.saved_filters $$, 'Koffi cannot see Aya''s filters');
 update public.saved_filters set name = 'Piraté';
 delete from public.saved_filters;
@@ -287,7 +287,7 @@ select is((select count(*)::int from public.saved_filters where user_id = '11111
 insert into public.subscriptions (user_id, plan, starts_at, ends_at)
   values ('11111111-1111-4111-8111-111111111111', 'week', now() - interval '1 hour', now() + interval '6 days');
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ insert into public.saved_filters (name, filters) values ('Sixième', '{}') $$,
   'a pass allows more filters');
 reset role;
@@ -303,11 +303,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
 update public.profiles set role = 'admin' where user_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ select public.register_company('Ma boîte', null, null, null, null, null, null, null, null) $$,
   'P0001', 'candidate_account', 'a candidate with a CV cannot become a recruiter');
 
-select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated","aal":"aal2"}', true);
 select is(public.register_company('Ébène Distribution', 'Commerce', '11-50', 'Abidjan', 'https://ebene.example', null, 'Bintou Traoré', '+2250708123456', 'DRH'),
   'ebene-distribution', 'a new account registers its company');
 select is((select status from public.companies where slug = 'ebene-distribution'), 'pending',
@@ -322,7 +322,7 @@ select lives_ok($$ insert into public.company_invitations (company_id, email, in
   values ((select id from public.companies where slug = 'ebene-distribution'), 'awa@test.local', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') $$,
   'the owner can invite a colleague');
 
-select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","role":"authenticated","aal":"aal2"}', true);
 select is(public.register_company('Ebene distribution', null, null, null, null, null, null, null, null),
   'ebene-distribution-2', 'two companies never share a slug');
 select is_empty($$ select 1 from public.companies where slug = 'ebene-distribution' $$,
@@ -341,7 +341,7 @@ select is_empty($$ select 1 from public.companies where slug in ('ebene-distribu
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select public.admin_set_company_status((select id from public.companies where slug = 'ebene-distribution'), 'verified') $$,
   'an admin verifies a company');
 select throws_ok($$ select public.admin_set_company_status((select id from public.companies where slug = 'ebene-distribution-2'), 'rejected', '') $$,
@@ -355,21 +355,21 @@ select is((select count(*)::int from public.companies where slug in ('ebene-dist
 reset role;
 select set_config('test.invite', (select token from public.company_invitations where email = 'awa@test.local'), true);
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ select public.accept_company_invitation(current_setting('test.invite')) $$,
   'P0001', 'invalid_invitation', 'an invitation only works for its e-mail address');
-select set_config('request.jwt.claims', '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated","aal":"aal2"}', true);
 select is(public.accept_company_invitation(current_setting('test.invite')),
   (select id from public.companies where slug = 'ebene-distribution'), 'the invited colleague joins the company');
 select is((select count(*)::int from public.company_members), 2, 'members see their team');
 
-select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated","aal":"aal2"}', true);
 update public.companies set name = 'Ébène Distribution SA' where slug = 'ebene-distribution';
 select is((select status from public.companies where slug = 'ebene-distribution'), 'pending',
   'renaming a verified company sends it back to verification');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated","aal":"aal2"}', true);
 delete from public.company_members where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 reset role;
 select is((select count(*)::int from public.company_members where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 1,
@@ -398,7 +398,7 @@ insert into public.company_members (company_id, user_id, role) values
   ('f0000000-0000-4000-8000-000000000001', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'owner');
 
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ insert into public.jobs (id, source_id, external_id, title, company_id, description, status, trust_score)
   values ('e1000000-0000-4000-8000-000000000001',
           (select id from public.job_sources where kind = 'recruiter'), 'x', 'Magasinier',
@@ -417,7 +417,7 @@ update public.jobs set description = 'Poste de magasinier à Yopougon : récepti
 select is(public.submit_job('e1000000-0000-4000-8000-000000000001'), 'published',
   'a verified company publishes directly');
 
-select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ insert into public.jobs (id, source_id, external_id, title, company_id, description)
   values ('f1000000-0000-4000-8000-000000000001',
           (select id from public.job_sources where kind = 'recruiter'), 'x', 'Comptable',
@@ -432,13 +432,13 @@ update public.jobs set title = 'Piraté' where id = 'e1000000-0000-4000-8000-000
 select throws_ok($$ select public.admin_set_job_status('f1000000-0000-4000-8000-000000000001', 'published') $$,
   '42501', null, 'a recruiter cannot moderate offers');
 
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated","aal":"aal2"}', true);
 select is((select title from public.jobs where id = 'e1000000-0000-4000-8000-000000000001'), 'Magasinier',
   'another recruiter cannot edit the offer');
 select is_empty($$ select 1 from public.jobs where id = 'f1000000-0000-4000-8000-000000000001' $$,
   'a recruiter cannot see another company''s unpublished offer');
 
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select isnt_empty($$ select 1 from public.jobs where id = 'e1000000-0000-4000-8000-000000000001' $$,
   'candidates see a published company offer');
 select is_empty($$ select 1 from public.jobs where id = 'f1000000-0000-4000-8000-000000000001' $$,
@@ -454,19 +454,19 @@ select is((select count(*)::int from public.jobs where company_id in
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ select public.admin_set_job_status('f1000000-0000-4000-8000-000000000001', 'published') $$,
   'P0001', 'company_not_verified', 'an offer of an unverified company cannot be published');
 select lives_ok($$ select public.admin_set_job_status('f1000000-0000-4000-8000-000000000001', 'rejected', 'Entreprise à vérifier') $$,
   'an admin rejects an offer with a reason');
 
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated","aal":"aal2"}', true);
 select is((select views_count from public.jobs where id = 'e1000000-0000-4000-8000-000000000001'), 1,
   'the recruiter sees the views of her offer');
 select lives_ok($$ select public.recruiter_job_action('e1000000-0000-4000-8000-000000000001', 'close') $$,
   'a recruiter closes her offer');
 delete from public.jobs where id = 'e1000000-0000-4000-8000-000000000001';
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select is_empty($$ select 1 from public.jobs where id = 'e1000000-0000-4000-8000-000000000001' $$,
   'a closed offer leaves the catalogue');
 reset role;
@@ -478,7 +478,7 @@ select is((select rejection_reason from public.jobs where id = 'f1000000-0000-40
 -- ── M5 · Applying through JobRadar: the recruiter sees only what was shared ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated","aal":"aal2"}', true);
 insert into public.jobs (id, source_id, external_id, title, company_id, description, apply_mode, questions)
 values ('e2000000-0000-4000-8000-000000000001', (select id from public.job_sources where kind = 'recruiter'), 'x',
         'Caissière', 'e0000000-0000-4000-8000-000000000001',
@@ -488,7 +488,7 @@ select is(public.submit_job('e2000000-0000-4000-8000-000000000001'), 'published'
 select throws_ok($$ select public.apply_via_jobradar('e2000000-0000-4000-8000-000000000001', array['Lundi']) $$,
   '42501', null, 'a recruiter cannot apply');
 
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ select public.apply_via_jobradar('e2000000-0000-4000-8000-000000000001', '{}') $$,
   'P0001', 'answers_invalid', 'every question of the offer needs an answer');
 select throws_ok($$ select public.apply_via_jobradar('f1000000-0000-4000-8000-000000000001', '{}') $$,
@@ -503,10 +503,10 @@ select throws_ok($$ update public.applications set recruiter_stage = 'hired' whe
   '42501', null, 'a candidate cannot change the recruiter''s stage');
 select is_empty($$ select 1 from public.inbound_applications $$, 'a candidate cannot read the recruiter''s side');
 
-select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated","aal":"aal2"}', true);
 select is_empty($$ select 1 from public.inbound_applications $$, 'another company cannot see the application');
 
-select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated","aal":"aal2"}', true);
 select is((select answers -> 0 ->> 'answer' from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001'),
   'Dès lundi', 'the recruiter reads the answers to her questions');
 select ok((select cv is not null from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001'),
@@ -523,12 +523,12 @@ select lives_ok($$ insert into public.recruiter_messages (inbound_id, sender_id,
   from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001' $$,
   'the recruiter sends a message');
 
-select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"ffffffff-ffff-4fff-8fff-ffffffffffff","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(format($$ insert into public.recruiter_messages (inbound_id, sender_id, body) values (%L, %L, 'Spam') $$,
   (select id from public.inbound_applications where job_id = 'e2000000-0000-4000-8000-000000000001'),
   'ffffffff-ffff-4fff-8fff-ffffffffffff'), '42501', null, 'another company cannot write on this application');
 
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select is((select status || '/' || recruiter_stage || '/' || interview_place from public.applications
   where job_id = 'e2000000-0000-4000-8000-000000000001'), 'interview/interview/Cocody, Riviera 2',
   'the candidate sees "Entretien proposé" with the place');
@@ -537,7 +537,7 @@ select is((select count(*)::int from public.recruiter_messages m join public.app
 select lives_ok($$ update public.recruiter_messages set read_at = now() $$, 'the candidate marks it read');
 select throws_ok($$ update public.recruiter_messages set body = 'Changé' $$, '42501', null, 'the candidate cannot change a message');
 
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select is_empty($$ select 1 from public.recruiter_messages $$, 'other candidates never see the message');
 
 -- ── Anonymous ──
@@ -569,14 +569,14 @@ select throws_ok($$ insert into public.contact_messages (user_id, name, contact,
   '42501', null, 'a visitor cannot send a message in someone else''s name');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from public.contact_messages), 0, 'a user cannot read contact messages');
 
 -- ── M10 · Back-office roles, suspension, flags, testimonials ──
 reset role;
 update public.profiles set role = 'support' where user_id = '22222222-2222-4222-8222-222222222222';
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select * from public.admin_users() $$, 'support can list users');
 select is((select count(*)::int from public.contact_messages), 1, 'support reads contact messages');
 select throws_ok($$ select public.admin_set_role('11111111-1111-4111-8111-111111111111', 'admin') $$,
@@ -591,7 +591,7 @@ select is((select enabled from public.feature_flags where key = 'signups_open'),
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select public.admin_set_role('22222222-2222-4222-8222-222222222222', 'viewer') $$,
   'an admin gives a back-office role');
 select is((select role from public.admin_team() where user_id = '22222222-2222-4222-8222-222222222222'), 'viewer',
@@ -607,7 +607,7 @@ select lives_ok($$ insert into public.testimonials (full_name, quote, consent_at
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select ok((select count(*) from public.audit_log) > 0, 'a viewer reads the journal');
 select throws_ok($$ select public.log_admin_action('job.hidden', 'x') $$, '42501', null, 'a viewer cannot write in the journal');
 
@@ -619,13 +619,13 @@ select ok((select count(*) from public.feature_flags) >= 2, 'visitors read the f
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ update public.profiles set suspended_at = null $$, '42501', null, 'a user cannot lift her own suspension');
 
 -- ── Test account flag: set by the service role only ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ update public.profiles set is_test = true where user_id = '11111111-1111-4111-8111-111111111111' $$,
   '42501', null, 'a user cannot mark her account as a test account');
 
@@ -633,7 +633,7 @@ select throws_ok($$ update public.profiles set is_test = true where user_id = '1
 reset role;
 update public.profiles set role = 'moderator' where user_id = '22222222-2222-4222-8222-222222222222';
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select public.admin_overview() $$, 'a moderator sees the dashboard');
 select is((select public.admin_overview()->>'revenue_30d_fcfa'), null, '... without the money');
 select throws_ok($$ select * from public.admin_payments() $$, '42501', null, 'a moderator cannot read payments');
@@ -644,7 +644,7 @@ select ok((select count(*) from public.companies) >= 1, 'a moderator reads the c
 
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select * from public.admin_payments() $$, 'an admin reads payments');
 select throws_ok($$ select public.admin_update_plan('free', 'Gratuit', 500, null, null, '{}', '[]', true, false, 0) $$,
   '22023', null, 'the free plan stays free');
@@ -659,7 +659,7 @@ select lives_ok($$ select public.admin_system() $$, 'an admin reads the system s
 -- ── M10 part 3 · Waiting list, compliance and announcements ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$ select * from public.admin_waitlist() $$, '42501', null, 'a candidate cannot read the waiting list');
 select throws_ok($$ select public.admin_compliance() $$, '42501', null, 'a candidate cannot read the compliance figures');
 select lives_ok($$ select public.record_data_export() $$, 'a data export is recorded');
@@ -675,7 +675,7 @@ insert into public.announcements (message, starts_at, ends_at)
   values ('Annonce terminée', now() - interval '2 days', now() - interval '1 day');
 
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select * from public.admin_waitlist() $$, 'an admin reads the waiting list');
 select is((select (public.admin_compliance()->>'exported_30d')::int), 1, 'an admin counts the data exports');
 select lives_ok($$ insert into public.announcements (message, tone, ends_at)
@@ -699,7 +699,7 @@ select throws_ok($$ insert into public.notifications (user_id, kind, title, url)
   values ('11111111-1111-4111-8111-111111111111', 'alert', 'Lien externe', '//exemple.com') $$,
   '23514', null, 'a notification links only inside the app');
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from public.notifications where user_id <> '11111111-1111-4111-8111-111111111111'), 0,
   'a user only sees her own notifications');
 select is((select count(*)::int from public.notifications where dedupe_key = 'test:aya'), 1, '... including the new one');
@@ -717,21 +717,21 @@ select is((select count(*)::int from public.notifications
 -- ── M6 part 2 · Saved-search alerts stay private ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 -- Aya already has the 5 filters of the free plan (earlier tests): one becomes an alert.
 reset role;
 create temp table m6_alert as
   select id from public.saved_filters where user_id = '11111111-1111-4111-8111-111111111111' limit 1;
 grant select on m6_alert to authenticated;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ update public.saved_filters set alert_frequency = 'daily' where id = (select id from m6_alert) $$,
   'a user turns a saved search into an alert');
 select throws_ok($$ update public.saved_filters set alert_frequency = 'hourly' where id = (select id from m6_alert) $$,
   '23514', null, 'an unknown alert frequency is refused');
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated","aal":"aal2"}', true);
 update public.saved_filters set alert_frequency = 'off' where id = (select id from m6_alert);
 reset role;
 select is((select alert_frequency from public.saved_filters where id = (select id from m6_alert)), 'daily',
@@ -739,7 +739,7 @@ select is((select alert_frequency from public.saved_filters where id = (select i
 -- ── Account deletion: Aya deletes her account, everything cascades, Koffi is untouched ──
 reset role;
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$ select public.delete_my_account() $$, 'a user can delete her own account');
 reset role;
 select is(
@@ -750,6 +750,22 @@ select is(
 select is(
   (select count(*)::int from auth.users where id = '22222222-2222-4222-8222-222222222222'),
   1, 'other accounts are untouched');
+
+-- ── Two-step level: staff rights need it in the database, not only in the pages ──
+reset role;
+insert into auth.users (id, email) values ('99999999-9999-4999-8999-999999999999', 'two-step@test.local');
+update public.profiles set role = 'admin' where user_id = '99999999-9999-4999-8999-999999999999';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated","aal":"aal1"}', true);
+select is((select private.is_admin()), false, 'an admin without the second step has no admin rights');
+select throws_ok($$ select public.admin_team() $$, '42501', 'admins only', 'admin functions refuse aal1');
+select throws_ok($$ select public.log_admin_action('test.action', null, '{}') $$, '42501', 'staff only', 'staff functions refuse aal1');
+select set_config('request.jwt.claims', '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated","aal":"aal2"}', true);
+select is((select private.is_admin()), true, 'the same admin has rights after the second step');
+reset role;
+select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'jobs'
+  and cmd in ('INSERT', 'UPDATE', 'DELETE')), 3, 'one write policy per action on jobs');
+select has_index('public', 'feature_flags', 'feature_flags_updated_by_idx', 'foreign key is indexed');
 
 select * from finish();
 rollback;
