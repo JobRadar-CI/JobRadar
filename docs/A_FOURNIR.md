@@ -7,7 +7,7 @@ Remplace la liste en tête de `PROGRESS.md`. Aucune dépense ni mise en producti
 - [ ] **Source des offres** (bloquant : sans elle le site reste sans offres collectées). Techmap (PR #60) demande un moyen de paiement accepté ; TheirStack interdit l’affichage avec l’offre gratuite.
 - [ ] Prix des pass : 1 000 / 3 000 FCFA (en base) ou une autre grille.
 - [ ] Budget mensuel pour Anthropic et pour les SMS.
-- [ ] Ordre de fusion et mise en production des pull requests.
+- [x] Phases 2 à 4 fusionnées et déployées (22/12/2026).
 
 ## Comptes et clés (à saisir dans Vercel ou Supabase, jamais dans le dépôt ni dans une conversation)
 
@@ -40,7 +40,7 @@ Déjà en place : domaine, Supabase, Resend, notifications, tâches planifiées.
 
 ## Réglages et vérifications
 
-- [ ] Appliquer la migration de la phase 2 en production.
+- [x] Migration de la phase 2 appliquée en production (22/12/2026).
 - [ ] Supabase : activer la protection contre les mots de passe divulgués (selon la formule) et un CAPTCHA.
 - [ ] GitHub : protéger `main` (CI obligatoire).
 - [ ] Parcourir les écrans connectés sur un téléphone réel : inscription, CV, offres, candidature, paiement.

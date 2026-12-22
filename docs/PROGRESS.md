@@ -1304,3 +1304,10 @@ Reste à faire / points ouverts :
 ### Reste
 - **Parcours connectés non testés de bout en bout** : il faut une base de test (Supabase local en CI ou compte de test sur un aperçu).
 - Mesure Lighthouse mobile ; découpage des fichiers de plus de 800 lignes ; mise à jour de `CLAUDE.md` (demandée dans le plan initial, à valider).
+
+## 22 décembre 2026 · Mise en production des phases 2 à 4
+
+- Accord du responsable : « fusion publie et deploi ».
+- Migration `20270109000000_security_hardening.sql` appliquée en **production** ; fusion des PR #61, #62 et #63 (la #59 est incluse dans la #61). La PR #60 (Techmap) reste ouverte.
+- Le compte administrateur doit configurer la double vérification à sa prochaine visite du back-office.
+- Les réserves des phases 2 à 4 restent valables : écrans connectés et services externes non essayés en réel.
