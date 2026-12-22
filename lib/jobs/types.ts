@@ -64,6 +64,8 @@ export interface JobSourceAdapter<Raw = unknown> {
   minIntervalHours?: number;
   /** Number of offers matching a window, when the provider gives it. */
   total?(params: FetchParams): Promise<number>;
+  /** Free requests left, when the provider has said so. */
+  remainingRequests?(): number | null;
   fetchJobs(params: FetchParams): Promise<Raw[]>;
   normalize(raw: Raw, now: Date): NormalizedJob | null;
 }

@@ -1255,6 +1255,7 @@ Restent interdits sans nouvel accord : toute dépense, la suppression ou la remi
 - `lib/jobs/sources/techmap.ts`, branché au pipeline : `GET /api/v2/jobs/search` avec `countryCode=ci`, `dateCreated` (J-2), `isDuplicate=false`, `isActive=true`, `page`.
 - Plafond de l'offre gratuite : un passage par jour au plus (20 h entre deux, la tâche planifiée reste toutes les 6 h), 3 pages de 10 offres au plus, soit 93 requêtes pour un mois de 31 jours. Une page incomplète arrête la lecture. 1,1 s entre deux requêtes, une reprise après un 429.
 - Rien n'est inventé : salaire affiché seulement s'il est mensuel et en FCFA ; « temps plein » ne devient pas « CDI » ; offre sans lien de candidature ignorée.
+- Quota lu dans les en-têtes RapidAPI (`x-ratelimit-requests-remaining`) : à 0, plus aucune requête tant que le processus vit (la valeur n'est pas enregistrée en base). Limites vérifiées sur https://api.techmap.io/pagination-and-limits : 1 requête par seconde, dépassement facturé 0,06 $ la requête.
 - `pnpm jobs:probe` : total sur 7 jours en 1 requête ; `--details` (et `--pages`) pour le détail par jour et par ville.
 - Tests avec réponses simulées (aucun appel réel).
 - Aucune migration, aucune nouvelle dépendance.

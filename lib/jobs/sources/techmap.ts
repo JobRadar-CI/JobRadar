@@ -180,6 +180,19 @@ export function createTechmapSource({
   sleep?: (ms: number) => Promise<void>;
 } = {}): JobSourceAdapter {
   let requests = 0;
+  // Told by RapidAPI on every answer. At 0 the next request is billed, not refused.
+  let quota: { remaining: number; resetAt: number } | null = null;
+  const remaining = () =>
+    quota && Date.now() < quota.resetAt ? quota.remaining : null;
+  const readQuota = (headers: Headers) => {
+    const left = headers.get("x-ratelimit-requests-remaining");
+    const reset = Number(headers.get("x-ratelimit-requests-reset"));
+    if (left === null || !Number.isFinite(Number(left))) return;
+    quota = {
+      remaining: Number(left),
+      resetAt: Date.now() + (reset > 0 ? reset : 3600) * 1000,
+    };
+  };
 
   async function search({ country, since, until, page = 1 }: FetchParams) {
     const key = env.TECHMAP_API_KEY?.trim();
@@ -207,13 +220,18 @@ export function createTechmapSource({
     url.searchParams.set("page", String(page));
 
     const call = async () => {
+      const left = remaining();
+      if (left !== null && left <= 0)
+        throw new Error("Techmap: quota gratuit du mois épuisé");
       if (requests++ > 0) await sleep(PAUSE_MS);
-      return fetcher(url, {
+      const response = await fetcher(url, {
         headers: { "X-RapidAPI-Key": key, "X-RapidAPI-Host": host },
         signal: AbortSignal.timeout(TIMEOUT_MS),
         redirect: "error",
         cache: "no-store",
       });
+      readQuota(response.headers);
+      return response;
     };
     let response = await call();
     if (response.status === 429) {
@@ -250,6 +268,7 @@ export function createTechmapSource({
     async total(params) {
       return (await search(params)).totalCount;
     },
+    remainingRequests: remaining,
     normalize: normalizeTechmap,
   };
 }

@@ -98,6 +98,19 @@ describe("techmap requests", () => {
     expect(sleep.mock.calls).toEqual([[2000], [1100]]);
   });
 
+  it("stops before the first request that would be billed", async () => {
+    const last = page(1, 10, 30);
+    last.headers.set("x-ratelimit-requests-remaining", "0");
+    last.headers.set("x-ratelimit-requests-reset", "86400");
+    const { adapter, fetcher } = source(last);
+    await adapter.fetchJobs({ country: "CI", since });
+    expect(adapter.remainingRequests!()).toBe(0);
+    await expect(adapter.total!({ country: "CI", since })).rejects.toThrow(
+      "quota",
+    );
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("fails on page 1 but keeps what was read when a later page fails", async () => {
     const bad = () => new Response("", { status: 500 });
     await expect(

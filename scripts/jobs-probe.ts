@@ -28,6 +28,9 @@ async function main() {
     console.log(
       `Source : ${source.name} · ${days} derniers jours\nOffres trouvées en Côte d’Ivoire : ${total} (1 requête)`,
     );
+    const left = source.remainingRequests?.();
+    if (left !== null && left !== undefined)
+      console.log(`Requêtes gratuites restantes ce mois-ci : ${left}`);
     return;
   }
   const pages = Math.min(
