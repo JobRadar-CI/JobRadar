@@ -1316,4 +1316,5 @@ Reste à faire / points ouverts :
 
 - Cause : le lien `{{ .ConfirmationURL }}` (PKCE) ne fonctionne que dans le navigateur qui a fait la demande ; une application mail en ouvre souvent un autre.
 - Fait : le modèle `supabase/templates/link.html` envoie un lien `token_hash` vers `/auth/callback`, déjà géré par le code.
-- Reste à faire : coller le modèle dans Supabase (dev et production), Authentication > Emails, « Confirm signup » et « Magic Link », puis tester sur un téléphone.
+- Fait : modèles « Confirm signup » et « Magic Link » mis à jour et relus en production.
+- Reste à faire : appliquer le même modèle au projet de développement (accès refusé au jeton utilisé), puis tester un nouveau lien sur un téléphone.
