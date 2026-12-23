@@ -1,5 +1,10 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## Simplicité et page d’accueil (23 décembre 2026)
+
+- **Fait** : « Ma recherche » en trois étapes avec métiers à toucher ; départ du CV avec trois choix clairs ; créateur de CV numéroté avec « Étape suivante » ; page d’accueil refaite avec de vraies captures (données d’exemple, signalées comme telles) dans `public/screens/`.
+- **À savoir** : les captures sont à refaire quand ces écrans changent. La page d’accueil parle de sources d’offres alors qu’aucune API d’offres n’est branchée.
+
 ## Administration, partie 1, et mots de passe (23 décembre 2026)
 
 - **Fait** : menu latéral (tiroir animé sur téléphone), thème sombre, installation comme application, tableau de bord par période (migration `20270110000000_admin_dashboard`), page `/admin-connexion`, mot de passe choisi dans le profil, apparence claire, sombre ou automatique pour tout le site.

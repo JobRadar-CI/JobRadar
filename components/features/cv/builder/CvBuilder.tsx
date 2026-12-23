@@ -287,6 +287,9 @@ export function CvBuilder({
                 tab === id ? "bg-navy text-white" : "text-navy hover:bg-white",
               )}
             >
+              <span aria-hidden="true" className="mr-1 text-mint-600">
+                {BUILDER_TABS.indexOf(id) + 1}
+              </span>
               {TAB_LABELS[id]}
             </button>
           ))}
@@ -376,6 +379,19 @@ export function CvBuilder({
             </div>
           ) : null}
         </section>
+        {BUILDER_TABS[BUILDER_TABS.indexOf(tab) + 1] ? (
+          <button
+            type="button"
+            onClick={() => {
+              goTo(BUILDER_TABS[BUILDER_TABS.indexOf(tab) + 1]!);
+              window.scrollTo({ top: 0 });
+            }}
+            className={buttonClasses("primary", "md", "w-full")}
+          >
+            Étape suivante :{" "}
+            {TAB_LABELS[BUILDER_TABS[BUILDER_TABS.indexOf(tab) + 1]!]}
+          </button>
+        ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row">
           {/* Sends what is shown (content and look): the PDF matches the preview even

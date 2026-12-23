@@ -1,4 +1,5 @@
 import type { PublicTestimonial } from "@/lib/landing/testimonials";
+import Image from "next/image";
 import Link from "next/link";
 import {
   BellRing,
@@ -26,6 +27,7 @@ import {
   PRICING,
   RECRUITERS,
   SLOGAN,
+  SHOTS_NOTE,
   STEPS,
   TESTIMONIALS,
   TRUST,
@@ -75,38 +77,103 @@ function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+/** A real screen of the app, framed like a phone. */
+function Phone({
+  shot,
+  alt,
+  priority,
+  className = "",
+}: {
+  shot: string;
+  alt: string;
+  priority?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`w-[248px] shrink-0 rounded-[2.4rem] border border-white/15 bg-[#0b1220] p-2 shadow-[0_30px_70px_-25px_rgba(8,29,53,0.65)] sm:w-[280px] ${className}`}
+    >
+      <Image
+        src={`/screens/${shot}.webp`}
+        alt={alt}
+        width={585}
+        height={1266}
+        sizes="280px"
+        priority={priority}
+        className="h-auto w-full rounded-[1.9rem]"
+      />
+    </div>
+  );
+}
+
 /* 4.3 Hero. The title is the LCP element: no entrance animation on it. */
 export function Hero() {
   return (
     <section
       id="accueil"
       aria-labelledby="hero-title"
-      className="mx-auto max-w-3xl scroll-mt-20 px-4 pt-8 pb-10 lg:pt-16 lg:pb-20"
+      className="relative scroll-mt-20 overflow-hidden bg-[#081d35] text-[#ffffff]"
     >
-      <div className="text-center">
-        <Eyebrow>{SLOGAN}</Eyebrow>
-        <h1
-          id="hero-title"
-          className="mt-3 font-display text-[30px] leading-[1.08] font-extrabold tracking-tight text-balance text-navy min-[400px]:text-[32px] sm:text-5xl lg:text-6xl"
-        >
-          {HERO.titleStart}{" "}
-          <span className="block">
-            <span className="text-mint-600">{HERO.titleBrand}</span>{" "}
-            {HERO.titleEnd}
-          </span>
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base text-navy/80 sm:text-lg">
-          {HERO.text}
-        </p>
-        <div className="mt-6 flex justify-center">
-          <StartLink
-            signedInLabel={HERO.ctaSignedIn}
-            className={buttonClasses("accent", "md")}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50rem_30rem_at_85%_10%,rgba(39,217,160,0.22),transparent),radial-gradient(40rem_30rem_at_0%_100%,rgba(37,99,235,0.3),transparent)]"
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
+        <div className="text-center lg:text-left">
+          <Eyebrow light>{SLOGAN}</Eyebrow>
+          <h1
+            id="hero-title"
+            className="mt-3 font-display text-[32px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl"
           >
-            {HERO.cta}
-          </StartLink>
+            {HERO.titleStart}{" "}
+            <span className="block">
+              <span className="text-[#27d9a0]">{HERO.titleBrand}</span>{" "}
+              {HERO.titleEnd}
+            </span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-base text-[#c9d6ea] sm:text-lg lg:mx-0">
+            {HERO.text}
+          </p>
+          <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
+            <StartLink
+              signedInLabel={HERO.ctaSignedIn}
+              className={buttonClasses("accent", "md")}
+            >
+              {HERO.cta}
+            </StartLink>
+            <Link
+              href="/#comment-ca-marche"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#ffffff]/30 px-6 font-bold hover:bg-[#ffffff]/10"
+            >
+              {HERO.secondary}
+            </Link>
+          </div>
+          <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-[#c9d6ea] lg:justify-start">
+            {HERO.reassurance.map((r) => (
+              <li key={r} className="flex items-center gap-1.5">
+                <Check
+                  aria-hidden="true"
+                  size={18}
+                  className="text-[#27d9a0]"
+                />
+                {r}
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className="mt-3 text-sm text-muted">{HERO.reassurance}</p>
+        <figure className="hero-phones relative mx-auto w-fit sm:pr-32">
+          <Phone
+            shot="offres"
+            priority
+            alt="Écran des offres de JobRadar : chaque offre indique pourquoi elle correspond"
+          />
+          <Phone
+            shot="cv-refait"
+            alt="Écran du CV refait, avec la note avant et après"
+            className="hero-back absolute top-10 right-0 hidden sm:block"
+          />
+          <figcaption className="sr-only">{SHOTS_NOTE}</figcaption>
+        </figure>
       </div>
     </section>
   );
@@ -152,32 +219,66 @@ export function TrustStrip() {
   );
 }
 
-/* 4.5 How it works */
+/* 4.5 How it works: one real screen per step. */
 export function Steps() {
   return (
     <section
       id="comment-ca-marche"
       aria-labelledby="steps-title"
-      className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 lg:py-20"
+      className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 lg:py-24"
     >
-      <SectionTitle id="steps-title">{STEPS.title}</SectionTitle>
-      <Reveal as="ol" className="reveal-group mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="text-center">
+        <Eyebrow>{STEPS.eyebrow}</Eyebrow>
+        <div className="mt-2">
+          <SectionTitle id="steps-title">{STEPS.title}</SectionTitle>
+        </div>
+      </div>
+      <ol className="mt-10 flex flex-col gap-16 lg:gap-24">
         {STEPS.items.map((s, i) => (
           <li
             key={s.title}
-            className="reveal-item rounded-card border border-line bg-white p-5"
-            style={{ ["--reveal-delay" as string]: `${i * 40}ms` }}
+            className="flex flex-col items-center gap-8 lg:flex-row lg:justify-center lg:gap-20"
           >
-            <span className="grid size-10 place-items-center rounded-full bg-navy font-display text-lg font-extrabold text-mint">
-              {i + 1}
-            </span>
-            <h3 className="mt-3 font-display text-lg font-bold text-navy">
-              {s.title}
-            </h3>
-            <p className="mt-1 text-base text-muted">{s.text}</p>
+            <Reveal
+              className={`reveal-group max-w-md ${i % 2 ? "lg:order-2" : ""}`}
+            >
+              <div className="reveal-item">
+                <span className="grid size-12 place-items-center rounded-2xl bg-[#081d35] font-display text-xl font-extrabold text-[#27d9a0]">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 font-display text-2xl font-extrabold text-balance text-navy lg:text-3xl">
+                  {s.title}
+                </h3>
+                <p className="mt-2 text-base text-muted">{s.text}</p>
+                <ul className="mt-4 flex flex-col gap-2">
+                  {s.points.map((point) => (
+                    <li key={point} className="flex gap-2 text-navy">
+                      <Check
+                        aria-hidden="true"
+                        size={20}
+                        className="mt-0.5 shrink-0 text-mint-600"
+                      />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
+            <div className="relative flex justify-center rounded-[2.5rem] bg-mint-100 px-8 py-8">
+              <Phone shot={s.shot} alt={s.alt} />
+            </div>
           </li>
         ))}
-      </Reveal>
+      </ol>
+      <p className="mt-6 text-center text-sm text-muted">{SHOTS_NOTE}</p>
+      <div className="mt-8 flex justify-center">
+        <StartLink
+          signedInLabel={HERO.ctaSignedIn}
+          className={buttonClasses("primary", "md")}
+        >
+          {STEPS.cta}
+        </StartLink>
+      </div>
     </section>
   );
 }

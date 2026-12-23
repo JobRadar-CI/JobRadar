@@ -23,10 +23,6 @@ export default async function SearchPrefsPage() {
     <>
       <ScreenHeader title="Ma recherche" backHref="/profil" />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-5 pb-8">
-        <p className="text-muted">
-          Dis à Radar ce que tu cherches : tes offres et leurs scores s’adaptent
-          à tes réponses.
-        </p>
         <SearchPrefsForm
           initial={{
             targetRoles: p?.target_roles?.length
