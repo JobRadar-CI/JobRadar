@@ -1,5 +1,12 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## CV : refonte des 20 modèles (23 décembre 2026)
+
+- **Fait** : moteur de mise en page réécrit (`lib/cv/templates/layout.tsx`). Les 20 modèles gardent leurs noms et leur offre (gratuit ou Pass), mais ont chacun leur structure (une colonne, colonne latérale gauche ou droite, deux colonnes, titres en marge), leur en-tête, leurs titres, leur présentation des postes et des compétences, leurs couleurs et leurs décors. Photo cadrée, pictogrammes, jauges de langues (seulement si le niveau est écrit dans le CV), chiffres clés calculés depuis le CV (Horizon).
+- **Vérifié** : un CV d'exemple avec photo tient sur une page dans les 20 modèles ; les tests de relecture par les logiciels de recrutement passent.
+- **Reste à faire** : avis du responsable sur les designs ; créer un CV par formulaire, sans fichier ; réécriture par IA avec validation (la clé Anthropic n'est pas vérifiée).
+- **Non fait** : essai sur l'écran connecté avec une vraie photo ; rien n'est en production.
+
 ## Ce qu'ANSELME doit fournir (mis à jour le 19/12/2026)
 
 Production : https://jobradar-ci.app (depuis le 18/12/2026 ; l'ancienne adresse https://jobradar-iota-five.vercel.app reste active). Back-office : https://admin.jobradar-ci.app. Chaque service ci-dessous est déjà branché dans le code et s'active seul dès que ses variables sont posées dans Vercel (Production, et Preview pour essayer d'abord). Sans elles, l'application affiche un message clair et n'invente rien.

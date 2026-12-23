@@ -95,7 +95,7 @@ export function CvPreview({
     LOOK[
       def.slug === "premier-emploi"
         ? "premier"
-        : def.layout === "dense"
+        : def.design.summaryBox
           ? "compact"
           : def.design.header === "band"
             ? "moderne"

@@ -5,8 +5,10 @@ import {
   Image,
   Link,
   Page,
+  Path,
   renderToBuffer,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
@@ -80,6 +82,17 @@ const PDF: Prims = {
   ),
   // eslint-disable-next-line jsx-a11y/alt-text -- PDF images take no alt text
   Image: ({ src, style }) => <Image src={src} style={ps(style)} />,
+  Icon: ({ d, size, color }) => (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d={d}
+        stroke={color}
+        strokeWidth={2}
+        fill="none"
+        strokeLinecap="round"
+      />
+    </Svg>
+  ),
 };
 
 export function CvPdfDocument({ input }: { input: LayoutInput }) {
