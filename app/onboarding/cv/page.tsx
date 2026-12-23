@@ -3,7 +3,7 @@ import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { CvUpload } from "@/components/features/onboarding/CvUpload";
 import { Stepper } from "@/components/ui/Stepper";
-import { startWithoutCv } from "@/lib/cv/actions";
+import { startFromForm, startWithoutCv } from "@/lib/cv/actions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Mon CV" };
@@ -64,6 +64,13 @@ export default async function CvUploadPage({
             className="mt-2 inline-flex min-h-11 items-center font-bold text-blue underline-offset-4 hover:underline"
           >
             Créer mon CV avec Radar →
+          </button>
+          <button
+            type="submit"
+            formAction={startFromForm}
+            className="mt-2 ml-0 inline-flex min-h-11 items-center font-bold text-blue underline-offset-4 hover:underline sm:ml-5"
+          >
+            Remplir moi-même →
           </button>
         </form>
       </div>

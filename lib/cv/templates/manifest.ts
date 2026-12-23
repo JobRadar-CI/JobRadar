@@ -8,28 +8,53 @@ import type { CvStyle } from "./style";
  * activation are read from the `cv_templates` table, never from here.
  */
 
-export type Layout =
-  | "classic"
-  | "band"
-  | "sidebar"
-  | "margin"
-  | "centered"
-  | "timeline"
-  | "minimal"
-  | "dense"
-  | "shapes";
-
 export type Design = {
-  /** Header look: bottom rule, coloured band, centred, plain, split (name | contact). */
-  header: "rule" | "band" | "center" | "plain" | "split";
-  /** Section titles: coloured caps, side bar, full rule, short underline, centred, small, pill. */
-  titles: "color" | "bar" | "rule" | "underline" | "center" | "small" | "pill";
-  /** Side column tone (sidebar layouts). */
-  sidebar?: "accent" | "dark" | "tint";
-  /** Decorative shapes (shapes layout). */
-  shapes?: "circle" | "corner";
-  /** Experiences laid out on a time line. */
-  timeline?: boolean;
+  /** single column, coloured side column, two columns under the header, titles in the margin. */
+  structure: "single" | "sidebar" | "columns" | "label";
+  /** Side of the side column (sidebar and columns). */
+  side?: "left" | "right";
+  sideTone?: "dark" | "accent" | "tint";
+  header:
+    | "left"
+    | "split"
+    | "center"
+    | "band"
+    | "tintband"
+    | "giant"
+    | "boxed"
+    | "bar";
+  /** Section titles. */
+  titles:
+    | "rule"
+    | "bar"
+    | "underline"
+    | "center"
+    | "pill"
+    | "icon"
+    | "serif"
+    | "block"
+    | "dot"
+    | "heavy";
+  jobs: "plain" | "timeline" | "border" | "card" | "dates";
+  skills: "list" | "inline" | "chips" | "outline" | "filled" | "grid";
+  /** Language gauge, drawn only for the levels written in the CV. */
+  gauge?: "dots" | "bar";
+  /** Pictograms before the contact details. */
+  icons?: boolean;
+  decor?: readonly (
+    "topstripe" | "leftbar" | "frame" | "blob" | "corner" | "rings"
+  )[];
+  /** Paper colour. */
+  paper?: string;
+  /** Second colour on dark backgrounds; by default a light tint of the chosen colour. */
+  highlight?: string;
+  /** Darkens the chosen colour in a coloured header. */
+  shade?: number;
+  nameScale?: number;
+  /** A strip of figures taken from the CV under the header. */
+  facts?: boolean;
+  /** Profile and skills gathered in a tinted box. */
+  summaryBox?: boolean;
   /** Section order of the template (education first for a first job). */
   order?: readonly CvSection[];
 };
@@ -37,7 +62,6 @@ export type Design = {
 export type TemplateDef = {
   slug: string;
   name: string;
-  layout: Layout;
   ats: "++" | "+";
   photo: boolean;
   hint: string;
@@ -65,161 +89,275 @@ export const TEMPLATES = [
   {
     slug: "clair",
     name: "Clair",
-    layout: "classic",
     ats: "++",
-    photo: false,
-    hint: "Une colonne sobre et aérée : convient à tous les postes.",
+    photo: true,
+    hint: "Une colonne aérée, titres filetés : convient à tous les postes.",
     tags: ["sobre"],
     defaultStyle: { color: "#2563EB", font: "marque" },
-    design: { header: "rule", titles: "color" },
+    design: {
+      structure: "single",
+      header: "left",
+      titles: "rule",
+      jobs: "plain",
+      skills: "chips",
+      icons: true,
+    },
   },
   {
     slug: "moderne",
     name: "Moderne",
-    layout: "band",
     ats: "+",
-    photo: false,
-    hint: "Bandeau de couleur en tête, pour sortir du lot.",
+    photo: true,
+    hint: "Grand bandeau de couleur et postes soulignés d’un trait.",
     tags: [],
-    defaultStyle: { color: "#081D35", font: "marque" },
-    design: { header: "band", titles: "bar" },
+    defaultStyle: { color: "#1E2A5A", font: "marque" },
+    design: {
+      structure: "single",
+      header: "band",
+      titles: "bar",
+      jobs: "border",
+      skills: "filled",
+      gauge: "bar",
+      icons: true,
+    },
   },
   {
     slug: "abidjan",
     name: "Abidjan",
-    layout: "sidebar",
     ats: "+",
     photo: true,
-    hint: "Colonne de couleur pour le contact et les compétences.",
+    hint: "Colonne de couleur à gauche, frise des postes.",
     tags: [],
     defaultStyle: { color: "#0E6B5C", font: "geometrique" },
-    design: { header: "plain", titles: "color", sidebar: "accent" },
+    design: {
+      structure: "sidebar",
+      side: "left",
+      sideTone: "accent",
+      header: "left",
+      titles: "underline",
+      jobs: "timeline",
+      skills: "list",
+      gauge: "dots",
+      icons: true,
+      nameScale: 1.1,
+    },
   },
   {
     slug: "lagune",
     name: "Lagune",
-    layout: "margin",
     ats: "++",
-    photo: false,
+    photo: true,
     hint: "Titres dans la marge : lecture rapide, très lisible par les logiciels.",
     tags: ["sobre"],
-    defaultStyle: { color: "#0E7490", font: "sobre" },
-    design: { header: "rule", titles: "small" },
+    defaultStyle: { color: "#0E7490", font: "sobre", spacing: "serre" },
+    design: {
+      structure: "label",
+      header: "split",
+      titles: "serif",
+      jobs: "plain",
+      skills: "inline",
+    },
   },
   {
     slug: "plateau",
     name: "Plateau",
-    layout: "centered",
     ats: "++",
-    photo: false,
+    photo: true,
     hint: "Centré et élégant, pour les postes de bureau et de direction.",
     tags: ["sobre"],
     defaultStyle: { color: "#1E3A8A", font: "elegante" },
-    design: { header: "center", titles: "center" },
+    design: {
+      structure: "single",
+      header: "center",
+      titles: "center",
+      jobs: "plain",
+      skills: "inline",
+      nameScale: 1.2,
+    },
   },
   {
     slug: "ebene",
     name: "Ébène",
-    layout: "sidebar",
     ats: "+",
     photo: true,
-    hint: "Colonne sombre et photo : un CV qui a du caractère.",
+    hint: "Colonne nuit et or, frise : un CV de prestige.",
     tags: [],
-    defaultStyle: { color: "#1F2937", font: "marque" },
-    design: { header: "plain", titles: "rule", sidebar: "dark" },
+    defaultStyle: { color: "#24344F", font: "geometrique" },
+    design: {
+      structure: "sidebar",
+      side: "left",
+      sideTone: "dark",
+      header: "left",
+      titles: "rule",
+      jobs: "timeline",
+      skills: "list",
+      gauge: "dots",
+      icons: true,
+      highlight: "#D4AF5A",
+      nameScale: 1.25,
+    },
   },
   {
     slug: "savane",
     name: "Savane",
-    layout: "timeline",
     ats: "+",
-    photo: false,
-    hint: "Ton parcours sur une frise : idéal pour montrer ta progression.",
+    photo: true,
+    hint: "En-tête doux et frise chronologique, tons chauds.",
     tags: [],
-    defaultStyle: { color: "#B45309", font: "geometrique" },
-    design: { header: "rule", titles: "underline", timeline: true },
+    defaultStyle: { color: "#9A4A0B", font: "geometrique", spacing: "serre" },
+    design: {
+      structure: "single",
+      header: "tintband",
+      titles: "icon",
+      jobs: "timeline",
+      skills: "outline",
+      gauge: "dots",
+      icons: true,
+    },
   },
   {
     slug: "atlantique",
     name: "Atlantique",
-    layout: "band",
     ats: "+",
     photo: true,
-    hint: "Bandeau bleu et photo, pour les métiers en contact client.",
+    hint: "Colonne nuit à droite et postes en cartes.",
     tags: [],
     defaultStyle: { color: "#1D4ED8", font: "sobre" },
-    design: { header: "band", titles: "rule" },
+    design: {
+      structure: "sidebar",
+      side: "right",
+      sideTone: "dark",
+      header: "left",
+      titles: "dot",
+      jobs: "card",
+      skills: "chips",
+      gauge: "bar",
+      icons: true,
+      nameScale: 1.15,
+    },
   },
   {
     slug: "baobab",
     name: "Baobab",
-    layout: "classic",
-    ats: "++",
-    photo: false,
-    hint: "Classique et solide, titres soulignés.",
+    ats: "+",
+    photo: true,
+    hint: "Colonne claire à droite, solide et classique.",
     tags: ["sobre"],
     defaultStyle: { color: "#3F6212", font: "robuste" },
-    design: { header: "split", titles: "rule" },
+    design: {
+      structure: "sidebar",
+      side: "right",
+      sideTone: "tint",
+      header: "bar",
+      titles: "underline",
+      jobs: "plain",
+      skills: "list",
+      gauge: "bar",
+      icons: true,
+    },
   },
   {
     slug: "ivoire",
     name: "Ivoire",
-    layout: "minimal",
     ats: "++",
-    photo: false,
-    hint: "Minimaliste et aéré : le contenu avant tout.",
+    photo: true,
+    hint: "Style magazine : grand nom, papier ivoire, titres en marge.",
     tags: ["sobre"],
-    defaultStyle: { color: "#081D35", font: "sobre", spacing: "aere" },
-    design: { header: "plain", titles: "small" },
+    defaultStyle: { color: "#A4492A", font: "elegante", spacing: "serre" },
+    design: {
+      structure: "label",
+      header: "left",
+      titles: "serif",
+      jobs: "plain",
+      skills: "outline",
+      gauge: "dots",
+      icons: true,
+      decor: ["topstripe"],
+      paper: "#FCFAF6",
+      nameScale: 1.65,
+    },
   },
   {
     slug: "cacao",
     name: "Cacao",
-    layout: "sidebar",
     ats: "+",
     photo: true,
-    hint: "Colonne claire aux tons chauds, avec photo.",
+    hint: "Colonne crème à gauche, avec photo, tons cacao.",
     tags: [],
     defaultStyle: { color: "#7C2D12", font: "classique" },
-    design: { header: "plain", titles: "color", sidebar: "tint" },
+    design: {
+      structure: "sidebar",
+      side: "left",
+      sideTone: "tint",
+      header: "left",
+      titles: "block",
+      jobs: "plain",
+      skills: "list",
+      gauge: "dots",
+      icons: true,
+    },
   },
   {
     slug: "horizon",
     name: "Horizon",
-    layout: "margin",
     ats: "+",
-    photo: false,
-    hint: "Titres en marge avec une touche de couleur.",
+    photo: true,
+    hint: "Bandeau profond, chiffres clés et deux colonnes.",
     tags: [],
-    defaultStyle: { color: "#6D28D9", font: "geometrique" },
-    design: { header: "split", titles: "pill" },
+    defaultStyle: { color: "#0E5A50", font: "marque" },
+    design: {
+      structure: "columns",
+      side: "right",
+      header: "band",
+      titles: "icon",
+      jobs: "border",
+      skills: "chips",
+      gauge: "bar",
+      icons: true,
+      decor: ["rings"],
+      shade: 0.25,
+      highlight: "#4BE3B5",
+      facts: true,
+    },
   },
   {
     slug: "prestige",
     name: "Prestige",
-    layout: "centered",
     ats: "++",
-    photo: false,
-    hint: "Typographie classique, pour la finance, le droit, la direction.",
+    photo: true,
+    hint: "Cadre fin et typographie classique : finance, droit, direction.",
     tags: ["sobre"],
-    defaultStyle: { color: "#111827", font: "classique" },
-    design: { header: "center", titles: "rule" },
+    defaultStyle: { color: "#5C4A1E", font: "classique" },
+    design: {
+      structure: "single",
+      header: "center",
+      titles: "center",
+      jobs: "plain",
+      skills: "inline",
+      decor: ["frame"],
+      paper: "#FFFEFA",
+    },
   },
   {
     slug: "chronologie",
     name: "Chronologie",
-    layout: "timeline",
     ats: "+",
-    photo: false,
-    hint: "Frise verte et titres marqués : un parcours facile à suivre.",
+    photo: true,
+    hint: "Les périodes en grands repères : un parcours qui saute aux yeux.",
     tags: [],
-    defaultStyle: { color: "#0B7F5D", font: "marque" },
-    design: { header: "band", titles: "bar", timeline: true },
+    defaultStyle: { color: "#0B7F5D", font: "marque", spacing: "serre" },
+    design: {
+      structure: "single",
+      header: "boxed",
+      titles: "heavy",
+      jobs: "dates",
+      skills: "chips",
+      icons: true,
+    },
   },
   {
     slug: "compact",
     name: "Compact",
-    layout: "dense",
     ats: "++",
     photo: false,
     hint: "Tout tient sur une page dense : pour les parcours riches.",
@@ -230,42 +368,72 @@ export const TEMPLATES = [
       size: "s",
       spacing: "serre",
     },
-    design: { header: "split", titles: "rule" },
+    design: {
+      structure: "single",
+      header: "split",
+      titles: "block",
+      jobs: "plain",
+      skills: "grid",
+      summaryBox: true,
+    },
   },
   {
     slug: "creatif",
     name: "Créatif",
-    layout: "shapes",
     ats: "+",
     photo: true,
-    hint: "Formes et couleurs, pour la communication et le design.",
+    hint: "Grandes formes rondes et étiquettes : communication, design.",
     tags: ["creatif"],
     defaultStyle: { color: "#BE185D", font: "geometrique" },
-    design: { header: "plain", titles: "pill", shapes: "circle" },
+    design: {
+      structure: "columns",
+      side: "left",
+      header: "left",
+      titles: "pill",
+      jobs: "card",
+      skills: "filled",
+      gauge: "dots",
+      icons: true,
+      decor: ["blob"],
+      nameScale: 1.45,
+    },
   },
   {
     slug: "manguier",
     name: "Manguier",
-    layout: "shapes",
     ats: "+",
     photo: true,
-    hint: "Couleurs chaudes et coin graphique, plein d’énergie.",
+    hint: "Formes rondes aux couleurs chaudes, pleines d’énergie.",
     tags: ["creatif"],
     defaultStyle: { color: "#C2410C", font: "marque" },
-    design: { header: "plain", titles: "bar", shapes: "corner" },
+    design: {
+      structure: "columns",
+      side: "right",
+      header: "giant",
+      titles: "bar",
+      jobs: "timeline",
+      skills: "outline",
+      gauge: "bar",
+      icons: true,
+      decor: ["corner"],
+      nameScale: 1.3,
+    },
   },
   {
     slug: "tech",
     name: "Tech",
-    layout: "dense",
     ats: "++",
     photo: false,
-    hint: "Compétences en tête, dense et net : métiers techniques et informatique.",
+    hint: "Compétences en tête, barre latérale : informatique et technique.",
     tags: ["sobre"],
-    defaultStyle: { color: "#2563EB", font: "robuste", size: "s" },
+    defaultStyle: { color: "#1D4ED8", font: "robuste", size: "s" },
     design: {
-      header: "rule",
-      titles: "color",
+      structure: "single",
+      header: "left",
+      titles: "block",
+      jobs: "border",
+      skills: "filled",
+      decor: ["leftbar"],
       order: [
         "profil",
         "competences",
@@ -285,24 +453,39 @@ export const TEMPLATES = [
   {
     slug: "academique",
     name: "Académique",
-    layout: "minimal",
     ats: "++",
     photo: false,
     hint: "Sobre et lisible, formation mise en avant : recherche, enseignement.",
     tags: ["sobre"],
     defaultStyle: { color: "#334155", font: "elegante" },
-    design: { header: "center", titles: "small", order: FIRST_JOB },
+    design: {
+      structure: "label",
+      header: "center",
+      titles: "serif",
+      jobs: "plain",
+      skills: "grid",
+      order: FIRST_JOB,
+    },
   },
   {
     slug: "premier-emploi",
     name: "Premier emploi",
-    layout: "band",
     ats: "++",
-    photo: false,
+    photo: true,
     hint: "Formation en tête : idéal pour un premier emploi ou un stage.",
     tags: [],
     defaultStyle: { color: "#0B7F5D", font: "marque" },
-    design: { header: "band", titles: "color", order: FIRST_JOB },
+    design: {
+      structure: "single",
+      header: "bar",
+      titles: "dot",
+      jobs: "plain",
+      skills: "chips",
+      gauge: "dots",
+      icons: true,
+      nameScale: 1.2,
+      order: FIRST_JOB,
+    },
   },
 ] as const satisfies readonly TemplateDef[];
 
@@ -333,8 +516,7 @@ export const FILTERS = {
   },
   creatif: {
     label: "Créatifs",
-    test: (t: TemplateDef) =>
-      t.layout === "shapes" || t.tags.includes("creatif"),
+    test: (t: TemplateDef) => t.tags.includes("creatif"),
   },
 } as const;
 export type FilterId = keyof typeof FILTERS;

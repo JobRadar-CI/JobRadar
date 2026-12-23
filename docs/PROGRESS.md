@@ -1,5 +1,13 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## CV : refonte des 20 modèles (23 décembre 2026)
+
+- **Fait** : moteur de mise en page réécrit (`lib/cv/templates/layout.tsx`). Les 20 modèles gardent leurs noms et leur offre (gratuit ou Pass), mais ont chacun leur structure (une colonne, colonne latérale gauche ou droite, deux colonnes, titres en marge), leur en-tête, leurs titres, leur présentation des postes et des compétences, leurs couleurs et leurs décors. Photo cadrée, pictogrammes, jauges de langues (seulement si le niveau est écrit dans le CV), chiffres clés calculés depuis le CV (Horizon).
+- **Vérifié** : un CV d'exemple avec photo tient sur une page dans les 20 modèles ; les tests de relecture par les logiciels de recrutement passent.
+- **Ajouté ensuite** : « Remplir moi-même » (CV sans fichier, saisi dans l'éditeur) ; « Rédiger avec Radar » dans l'éditeur (modèle principal, propositions avant/après à cocher, aucun chiffre ni aucune tâche ajoutés, nom et contacts jamais envoyés, consentement IA et quota vérifiés).
+- **Reste à faire** : avis du responsable sur les designs ; essai réel de la rédaction par IA (la clé Anthropic n'est pas vérifiée).
+- **Non fait** : essai sur l'écran connecté avec une vraie photo ; rien n'est en production.
+
 ## Ce qu'ANSELME doit fournir (mis à jour le 19/12/2026)
 
 Production : https://jobradar-ci.app (depuis le 18/12/2026 ; l'ancienne adresse https://jobradar-iota-five.vercel.app reste active). Back-office : https://admin.jobradar-ci.app. Chaque service ci-dessous est déjà branché dans le code et s'active seul dès que ses variables sont posées dans Vercel (Production, et Preview pour essayer d'abord). Sans elles, l'application affiche un message clair et n'invente rien.
@@ -1311,3 +1319,23 @@ Reste à faire / points ouverts :
 - Migration `20270109000000_security_hardening.sql` appliquée en **production** ; fusion des PR #61, #62 et #63 (la #59 est incluse dans la #61). La PR #60 (Techmap) reste ouverte.
 - Le compte administrateur doit configurer la double vérification à sa prochaine visite du back-office.
 - Les réserves des phases 2 à 4 restent valables : écrans connectés et services externes non essayés en réel.
+
+## Correction · lien de connexion reçu par e-mail (23/12/2026)
+
+- Cause : le lien `{{ .ConfirmationURL }}` (PKCE) ne fonctionne que dans le navigateur qui a fait la demande ; une application mail en ouvre souvent un autre.
+- Fait : le modèle `supabase/templates/link.html` envoie un lien `token_hash` vers `/auth/callback`, déjà géré par le code.
+- Fait : modèles « Confirm signup » et « Magic Link » mis à jour et relus en production.
+- Reste à faire : appliquer le même modèle au projet de développement (accès refusé au jeton utilisé), puis tester un nouveau lien sur un téléphone.
+
+## CV · modèles conseillés (23/12/2026)
+
+- Fait : `lib/cv/templates/recommend.ts` propose 3 modèles selon le métier et l'expérience (règles, sans IA, au plus un modèle payant pour un compte gratuit), affichés sur `/onboarding/cv-refait` avec le CV de la personne.
+- Reste à faire : validation visuelle des 20 modèles par le responsable ; test sur un compte connecté ; création d'un CV sans fichier ; rédaction par l'IA.
+- Question : quels modèles garder, retoucher ou rendre plus distincts ?
+
+## CV · cadrage automatique de la photo (23/12/2026)
+
+- Fait : au choix d'une photo, le visage est détecté dans le navigateur et le carré est centré dessus (`lib/cv/face.ts`), réglable à la main. La photo n'est pas envoyée pour la détection.
+- Dépendance ajoutée : `tracking` 1.1.3 (BSD), environ 250 Ko non compressés, chargée seulement quand une photo est choisie. Bibliothèque ancienne, plus maintenue.
+- Reste à faire : essai sur un téléphone avec de vraies photos (visages à peau foncée et contre-jour en priorité).
+- En attente de validation : 4 maquettes haut de gamme (Signature, Éditorial, Horizon, Épure) avant de les intégrer au moteur de modèles.

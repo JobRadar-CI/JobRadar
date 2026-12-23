@@ -46,6 +46,7 @@ import { CvSheet, sheetWidthPx } from "../CvSheet";
 import { CV_FONT_CLASSES, CV_FONT_CSS } from "../cv-fonts";
 import { FitSheet } from "../FitSheet";
 import { ContentPanel, type Change } from "./ContentPanel";
+import { RewritePanel } from "./RewritePanel";
 import { PhotoCropper } from "./PhotoCropper";
 import { BUILDER_TABS, TAB_LABELS, type BuilderTab } from "./tabs";
 
@@ -336,6 +337,15 @@ export function CvBuilder({
                 pages={pages?.count ?? null}
               />
             </>
+          ) : null}
+          {tab === "contenu" ? (
+            <RewritePanel
+              profile={profile}
+              onApply={(next) => {
+                changeContent(next);
+                toast("CV mis à jour. « Annuler » revient en arrière.");
+              }}
+            />
           ) : null}
           {tab === "contenu" ? (
             <ContentPanel

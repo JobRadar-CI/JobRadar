@@ -9,6 +9,17 @@ import { toJson } from "./store";
 
 /** "Pas de CV ?": starts a CV from Radar's 8 questions. */
 export async function startWithoutCv() {
+  await createBlankCv();
+  redirect("/onboarding/questions");
+}
+
+/** Without a file: an empty CV, filled in field by field in the builder. */
+export async function startFromForm() {
+  await createBlankCv();
+  redirect("/cv/editer?onglet=contenu");
+}
+
+async function createBlankCv() {
   const supabase = await createClient();
   if (!supabase) redirect("/connexion");
   const { data: claims } = await supabase.auth.getClaims();
@@ -22,7 +33,6 @@ export async function startWithoutCv() {
     analyzed_at: new Date().toISOString(),
   });
   if (error) redirect("/onboarding/cv?erreur=1");
-  redirect("/onboarding/questions");
 }
 
 const answerInput = z.object({

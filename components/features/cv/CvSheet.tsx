@@ -99,6 +99,22 @@ function HtmlText({
 }
 
 const HTML: Prims = {
+  Icon: ({ d, size, color }) => (
+    <svg
+      width={`${size}pt`}
+      height={`${size}pt`}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        d={d}
+        stroke={color}
+        strokeWidth={2}
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
   Page: ({ size, style, children }) => {
     const { width, height } = PAGE_SIZE[size];
     return (

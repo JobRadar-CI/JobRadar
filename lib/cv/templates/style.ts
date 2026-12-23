@@ -145,6 +145,16 @@ export function readableColor(color: string): string {
   return current;
 }
 
+/** Same hue, darker: coloured headers and side columns. */
+export function shade(color: string, amount: number): string {
+  const n = parseInt(color.slice(1), 16);
+  const mix = (c: number) => Math.round(c * (1 - amount));
+  const r = mix((n >> 16) & 255);
+  const g = mix((n >> 8) & 255);
+  const b = mix(n & 255);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0").toUpperCase()}`;
+}
+
 /** Same hue, very light: backgrounds of tags and side panels. */
 export function tint(color: string, amount = 0.9): string {
   const n = parseInt(color.slice(1), 16);

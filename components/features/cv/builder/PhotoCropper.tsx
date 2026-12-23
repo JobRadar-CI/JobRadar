@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { saveAvatarAction } from "@/lib/profile/actions";
 import { cropBox, CROP_OUTPUT } from "@/lib/cv/crop";
+import { detectFace, frameFace } from "@/lib/cv/face";
 import { Sheet } from "./Sheet";
 
 const VIEW = 260; // on-screen crop square, CSS px
@@ -27,6 +28,7 @@ export function PhotoCropper({
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [framing, setFraming] = useState<"search" | "found" | "none">("none");
   const [pending, startTransition] = useTransition();
   const dragStart = useRef<{
     x: number;
@@ -35,6 +37,8 @@ export function PhotoCropper({
     oy: number;
   } | null>(null);
   const url = useRef<string | null>(null);
+  // Set as soon as the user moves or zooms: the detector must not undo that.
+  const touched = useRef(false);
 
   useEffect(
     () => () => {
@@ -57,6 +61,24 @@ export function PhotoCropper({
       setImage(img);
       setZoom(1);
       setOffset({ x: 0, y: 0 });
+      touched.current = false;
+      setFraming("search");
+      // Leave one frame for the picture to show before the detector works.
+      window.setTimeout(async () => {
+        const face = await detectFace(img);
+        // Another picture was picked in the meantime.
+        if (img.src !== url.current) return;
+        if (!face || touched.current) return setFraming("none");
+        const framed = frameFace(
+          img.naturalWidth,
+          img.naturalHeight,
+          face,
+          VIEW,
+        );
+        setZoom(framed.zoom);
+        setOffset(framed.offset);
+        setFraming("found");
+      }, 50);
     };
     img.onerror = () => setError("Cette photo ne peut pas être lue.");
     img.src = url.current;
@@ -145,10 +167,18 @@ export function PhotoCropper({
       </label>
       {image && box ? (
         <>
+          <p role="status" className="text-center text-muted">
+            {framing === "search"
+              ? "Recherche du visage…"
+              : framing === "found"
+                ? "Visage centré automatiquement. Tu peux ajuster."
+                : "Glisse et zoome pour cadrer ton visage."}
+          </p>
           <div
             className="relative mx-auto touch-none overflow-hidden rounded-[14px] bg-bg"
             style={{ width: VIEW, height: VIEW }}
             onPointerDown={(e) => {
+              touched.current = true;
               e.currentTarget.setPointerCapture(e.pointerId);
               dragStart.current = {
                 x: e.clientX,
@@ -198,7 +228,10 @@ export function PhotoCropper({
               max={3}
               step={0.05}
               value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
+              onChange={(e) => {
+                touched.current = true;
+                setZoom(Number(e.target.value));
+              }}
               className="h-11 flex-1 accent-[#081D35]"
             />
           </label>

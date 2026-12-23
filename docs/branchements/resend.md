@@ -25,6 +25,8 @@ Sans `RESEND_API_KEY`, aucun e-mail de l'application n'est envoyé, sans erreur 
    - modèles « Confirm signup », « Magic Link », « Reset password » : sujet « Ton lien de connexion JobRadar », contenu `supabase/templates/link.html` ;
    - production (depuis le 18/12/2026) : Site URL `https://jobradar-ci.app`, Redirect URLs `https://jobradar-ci.app/**`, `https://admin.jobradar-ci.app/**`, `https://jobradar-iota-five.vercel.app/**` et `https://*-zarclentrepreneur-2170.vercel.app/**`.
 
+Le bouton du modèle pointe vers `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email` : le lien marche même ouvert dans un autre navigateur que celui de l’inscription (`{{ .ConfirmationURL }}` exigeait le même). Après une modification du modèle, le recoller dans le tableau de bord Supabase des deux projets.
+
 Le modèle contient un **lien**, pas un code : l'application envoie un lien de connexion (`signInWithOtp` + `/auth/callback`). L'ancien modèle `code.html` n'affichait qu'un code, que l'application ne sait pas saisir pour l'e-mail.
 
 ## Domaine
