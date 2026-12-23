@@ -1311,3 +1311,9 @@ Reste à faire / points ouverts :
 - Migration `20270109000000_security_hardening.sql` appliquée en **production** ; fusion des PR #61, #62 et #63 (la #59 est incluse dans la #61). La PR #60 (Techmap) reste ouverte.
 - Le compte administrateur doit configurer la double vérification à sa prochaine visite du back-office.
 - Les réserves des phases 2 à 4 restent valables : écrans connectés et services externes non essayés en réel.
+
+## Correction · lien de connexion reçu par e-mail (23/12/2026)
+
+- Cause : le lien `{{ .ConfirmationURL }}` (PKCE) ne fonctionne que dans le navigateur qui a fait la demande ; une application mail en ouvre souvent un autre.
+- Fait : le modèle `supabase/templates/link.html` envoie un lien `token_hash` vers `/auth/callback`, déjà géré par le code.
+- Reste à faire : coller le modèle dans Supabase (dev et production), Authentication > Emails, « Confirm signup » et « Magic Link », puis tester sur un téléphone.
