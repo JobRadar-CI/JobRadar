@@ -4,7 +4,8 @@
 
 - **Fait** : moteur de mise en page réécrit (`lib/cv/templates/layout.tsx`). Les 20 modèles gardent leurs noms et leur offre (gratuit ou Pass), mais ont chacun leur structure (une colonne, colonne latérale gauche ou droite, deux colonnes, titres en marge), leur en-tête, leurs titres, leur présentation des postes et des compétences, leurs couleurs et leurs décors. Photo cadrée, pictogrammes, jauges de langues (seulement si le niveau est écrit dans le CV), chiffres clés calculés depuis le CV (Horizon).
 - **Vérifié** : un CV d'exemple avec photo tient sur une page dans les 20 modèles ; les tests de relecture par les logiciels de recrutement passent.
-- **Reste à faire** : avis du responsable sur les designs ; créer un CV par formulaire, sans fichier ; réécriture par IA avec validation (la clé Anthropic n'est pas vérifiée).
+- **Ajouté ensuite** : « Remplir moi-même » (CV sans fichier, saisi dans l'éditeur) ; « Rédiger avec Radar » dans l'éditeur (modèle principal, propositions avant/après à cocher, aucun chiffre ni aucune tâche ajoutés, nom et contacts jamais envoyés, consentement IA et quota vérifiés).
+- **Reste à faire** : avis du responsable sur les designs ; essai réel de la rédaction par IA (la clé Anthropic n'est pas vérifiée).
 - **Non fait** : essai sur l'écran connecté avec une vraie photo ; rien n'est en production.
 
 ## Ce qu'ANSELME doit fournir (mis à jour le 19/12/2026)

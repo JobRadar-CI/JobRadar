@@ -10,11 +10,15 @@ import {
 } from "@/components/features/cv/builder/tabs";
 import { buttonClasses } from "@/components/ui/Button";
 import { userSession } from "@/lib/applications/queries";
+import { startFromForm } from "@/lib/cv/actions";
 import { getImprovedCv } from "@/lib/cv/improved";
 import { canUseTemplate, getCatalog } from "@/lib/cv/templates/catalog";
 import { getBilling } from "@/lib/payments/billing";
 
 export const metadata: Metadata = { title: "Créer mon CV" };
+
+// « Rédiger avec Radar » waits for the model.
+export const maxDuration = 120;
 
 const ERRORS: Record<string, string> = {
   pdf: "Le PDF n’a pas pu être créé. Réessaie dans un instant.",
@@ -64,6 +68,14 @@ export default async function CvBuilderPage({
           >
             Déposer mon CV
           </Link>
+          <form action={startFromForm} className="w-full">
+            <button
+              type="submit"
+              className={buttonClasses("secondary", "md", "w-full")}
+            >
+              Remplir moi-même, sans fichier
+            </button>
+          </form>
         </div>
       </>
     );
