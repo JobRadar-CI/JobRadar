@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Briefcase, FileText, ListChecks } from "lucide-react";
@@ -12,6 +12,14 @@ import { userSession } from "@/lib/applications/queries";
 import { getSheetOffers } from "@/lib/payments/billing";
 
 export const metadata: Metadata = { title: "Radar" };
+// Android: the keyboard shrinks the page, so the writing field stays above it.
+export const viewport: Viewport = {
+  themeColor: "#081D35",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 const OPENERS: Record<NonNullable<ChatContext["sujet"]>, string> = {
   relance: "Aide-moi à relancer le recruteur",
@@ -38,8 +46,8 @@ export default async function RadarPage({
   ]);
 
   return (
-    <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
-      <header className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center gap-3 border-b border-line bg-white px-2 py-2">
+    <div className="fixed inset-0 z-40 flex flex-col bg-bg lg:left-60">
+      <header className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <Link
           href="/accueil"
           aria-label="Retour"

@@ -27,6 +27,8 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: MessageContent;
+  /** When it was sent (ISO), shown in the bubble. */
+  at?: string;
 };
 
 /** Where the chat was opened from: "Relancer avec Radar", "S’entraîner à l’entretien"… */

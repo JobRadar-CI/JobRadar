@@ -19,7 +19,6 @@ import {
 import type { ReactNode } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import {
-  BEFORE_AFTER,
   FAQ,
   FEATURES,
   FINAL_CTA,
@@ -32,7 +31,6 @@ import {
   TRUST,
 } from "@/lib/landing/content";
 import { formatFcfa, type PublicPlan } from "@/lib/landing/plans";
-import { RadarPreview } from "./RadarPreview";
 import { Reveal } from "./Reveal";
 import { StartLink } from "./StartLink";
 
@@ -77,23 +75,15 @@ function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-function ExampleChip() {
-  return (
-    <span className="inline-flex min-h-7 items-center rounded-full bg-warn-50 px-3 text-sm font-bold text-[#8a5300]">
-      {BEFORE_AFTER.exampleLabel}
-    </span>
-  );
-}
-
 /* 4.3 Hero. The title is the LCP element: no entrance animation on it. */
 export function Hero() {
   return (
     <section
       id="accueil"
       aria-labelledby="hero-title"
-      className="mx-auto grid max-w-6xl scroll-mt-20 items-center gap-8 px-4 pt-8 pb-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-16 lg:pb-20"
+      className="mx-auto max-w-3xl scroll-mt-20 px-4 pt-8 pb-10 lg:pt-16 lg:pb-20"
     >
-      <div className="text-center lg:text-left">
+      <div className="text-center">
         <Eyebrow>{SLOGAN}</Eyebrow>
         <h1
           id="hero-title"
@@ -105,10 +95,10 @@ export function Hero() {
             {HERO.titleEnd}
           </span>
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base text-navy/80 sm:text-lg lg:mx-0">
+        <p className="mx-auto mt-4 max-w-xl text-base text-navy/80 sm:text-lg">
           {HERO.text}
         </p>
-        <div className="mt-6 flex justify-center lg:justify-start">
+        <div className="mt-6 flex justify-center">
           <StartLink
             signedInLabel={HERO.ctaSignedIn}
             className={buttonClasses("accent", "md")}
@@ -117,9 +107,6 @@ export function Hero() {
           </StartLink>
         </div>
         <p className="mt-3 text-sm text-muted">{HERO.reassurance}</p>
-      </div>
-      <div className="mx-auto w-full max-w-md lg:max-w-none">
-        <RadarPreview />
       </div>
     </section>
   );
@@ -242,80 +229,6 @@ export function Features() {
   );
 }
 
-function MiniScore({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span
-        role="img"
-        aria-label={`Score ${value} sur 100`}
-        className="grid size-14 place-items-center rounded-full"
-        style={{
-          background: `conic-gradient(var(--color-mint) ${value * 3.6}deg, var(--color-line) 0)`,
-        }}
-      >
-        <span className="grid size-11 place-items-center rounded-full bg-white font-display text-lg font-black text-navy">
-          {value}
-        </span>
-      </span>
-      <span className="font-bold text-navy">{label}</span>
-    </div>
-  );
-}
-
-/* 4.7 Before / after (fictional example, labelled as such) */
-export function BeforeAfter() {
-  return (
-    <section
-      aria-labelledby="before-after-title"
-      className="mx-auto max-w-6xl px-4 py-12 lg:py-20"
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <SectionTitle id="before-after-title">
-          {BEFORE_AFTER.title}
-        </SectionTitle>
-        <ExampleChip />
-      </div>
-      <p className="mt-2 text-base text-muted">{BEFORE_AFTER.intro}</p>
-      <Reveal className="reveal-group mt-6 grid gap-4 lg:grid-cols-2">
-        <div className="reveal-item rounded-card border border-line bg-white p-5">
-          <MiniScore
-            value={BEFORE_AFTER.before.score}
-            label={BEFORE_AFTER.before.label}
-          />
-          <ul className="mt-4 flex flex-col gap-2 text-base text-navy/80">
-            {BEFORE_AFTER.before.lines.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        </div>
-        <div
-          className="reveal-item rounded-card border-2 border-mint bg-white p-5"
-          style={{ ["--reveal-delay" as string]: "40ms" }}
-        >
-          <MiniScore
-            value={BEFORE_AFTER.after.score}
-            label={BEFORE_AFTER.after.label}
-          />
-          <ul className="mt-4 flex flex-col gap-2 text-base text-navy">
-            {BEFORE_AFTER.after.lines.map((l) => (
-              <li key={l.text}>
-                {l.added ? (
-                  <mark className="rounded bg-mint-100 px-1 text-navy">
-                    {l.text}
-                  </mark>
-                ) : (
-                  l.text
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Reveal>
-      <p className="mt-3 text-sm text-muted">{BEFORE_AFTER.note}</p>
-    </section>
-  );
-}
-
 function planPeriod(p: PublicPlan) {
   if (!p.durationDays) return "pour toujours";
   if (p.durationDays === 7) return "pour 7 jours";
@@ -426,29 +339,15 @@ export function Pricing({ plans }: { plans: PublicPlan[] }) {
   );
 }
 
-/* 4.10 Testimonials: real ones (published with consent in the back-office) when there
-   are any; otherwise examples, outside production only and labelled "Exemple". */
-export function Testimonials({
-  real,
-  showExamples,
-}: {
-  real: PublicTestimonial[];
-  showExamples: boolean;
-}) {
-  if (!real.length && !showExamples) return null;
-  const items = real.length
-    ? real.map((t) => ({
-        key: t.id,
-        quote: t.quote,
-        who: t.fullName,
-        detail: [t.roleLabel, t.city].filter(Boolean).join(" · "),
-      }))
-    : TESTIMONIALS.examples.map((t) => ({
-        key: t.initials,
-        quote: t.quote,
-        who: t.initials,
-        detail: `${t.job} · ${t.city}`,
-      }));
+/* 4.10 Testimonials: only real ones, added in the back-office with consent. */
+export function Testimonials({ real }: { real: PublicTestimonial[] }) {
+  if (!real.length) return null;
+  const items = real.map((t) => ({
+    key: t.id,
+    quote: t.quote,
+    who: t.fullName,
+    detail: [t.roleLabel, t.city].filter(Boolean).join(" · "),
+  }));
   return (
     <section
       aria-labelledby="testimonials-title"
@@ -458,7 +357,6 @@ export function Testimonials({
         <SectionTitle id="testimonials-title">
           {TESTIMONIALS.title}
         </SectionTitle>
-        {real.length ? null : <ExampleChip />}
       </div>
       <ul className="mt-6 grid gap-4 lg:grid-cols-3">
         {items.map((t) => (

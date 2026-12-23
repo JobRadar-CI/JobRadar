@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import {
-  BeforeAfter,
   Faq,
   Features,
   FinalCta,
@@ -32,9 +31,6 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-/** Example testimonials outside production only; real ones (back-office, with consent) everywhere. */
-const showExampleTestimonials = process.env.VERCEL_ENV !== "production";
-
 export default async function HomePage() {
   const [plans, testimonials] = await Promise.all([
     getPublicPlans(),
@@ -62,12 +58,8 @@ export default async function HomePage() {
       <TrustStrip />
       <Steps />
       <Features />
-      <BeforeAfter />
       <Pricing plans={plans} />
-      <Testimonials
-        real={testimonials}
-        showExamples={showExampleTestimonials}
-      />
+      <Testimonials real={testimonials} />
       <RecruitersCta />
       <Faq />
       <FinalCta />

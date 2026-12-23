@@ -49,7 +49,7 @@ export async function loadHistory(
 ): Promise<ChatMessage[]> {
   const { data } = await db
     .from("messages")
-    .select("id, role, content")
+    .select("id, role, content, created_at")
     .eq("conversation_id", conversationId)
     .in("role", ["user", "assistant"])
     .order("created_at", { ascending: false })
@@ -57,7 +57,14 @@ export async function loadHistory(
   return (data ?? []).reverse().flatMap((m) => {
     const content = messageContentSchema.safeParse(m.content);
     return content.success && (m.role === "user" || m.role === "assistant")
-      ? [{ id: m.id, role: m.role, content: content.data }]
+      ? [
+          {
+            id: m.id,
+            role: m.role,
+            content: content.data,
+            at: m.created_at,
+          },
+        ]
       : [];
   });
 }

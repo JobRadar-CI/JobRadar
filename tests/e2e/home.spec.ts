@@ -20,7 +20,8 @@ test.describe("page d’accueil publique à 390 px (LANDING_PAGE)", () => {
     ).toHaveAttribute("href", "/inscription");
     await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();
     await expect(page.getByRole("link", { name: "S’inscrire" })).toBeVisible();
-    await expect(page.getByText("Environ 150, sur 3 entrepôts")).toBeVisible();
+    // No sample conversation or CV is shown (removed on 23/12/2026).
+    await expect(page.getByText("Environ 150, sur 3 entrepôts")).toHaveCount(0);
     await expect(page.getByText(/démo/i)).toHaveCount(0);
 
     const overflow = await page.evaluate(
@@ -94,9 +95,11 @@ test.describe("page d’accueil publique à 390 px (LANDING_PAGE)", () => {
     });
     const page = await context.newPage();
     await page.goto("/");
-    const duration = await page
-      .getByText("Environ 150, sur 3 entrepôts")
-      .evaluate((el) => getComputedStyle(el).animationDuration);
+    const duration = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement("div"));
+      probe.className = "animate-page-in";
+      return getComputedStyle(probe).animationDuration;
+    });
     expect(parseFloat(duration)).toBeLessThan(0.01);
     await context.close();
   });
