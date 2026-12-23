@@ -4,13 +4,18 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Download } from "lucide-react";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { CvPreview } from "@/components/features/cv/CvPreview";
+import { TemplateSuggestions } from "@/components/features/cv/TemplateSuggestions";
 import { UsefulAction } from "@/components/features/pwa/InstallInvite";
 import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { Stepper } from "@/components/ui/Stepper";
 import { getImprovedCv } from "@/lib/cv/improved";
+import { allowedTemplate, getCatalog } from "@/lib/cv/templates/catalog";
 import { getTemplate, isCvTemplate } from "@/lib/cv/templates/manifest";
+import { recommendTemplates } from "@/lib/cv/templates/recommend";
+import { getBilling } from "@/lib/payments/billing";
+import { createClient, getUserId } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Ton nouveau CV" };
 
@@ -29,8 +34,24 @@ export default async function RewrittenCvPage({
   const cv = await getImprovedCv();
   if (!cv) redirect("/onboarding/cv");
 
-  const template = isCvTemplate(params.modele) ? params.modele : cv.template;
-  const other = template === "clair" ? "moderne" : "clair";
+  const supabase = await createClient();
+  const userId = await getUserId();
+  if (!supabase || !userId) redirect("/connexion?next=/onboarding/cv-refait");
+  const [catalog, billing] = await Promise.all([
+    getCatalog(supabase),
+    getBilling(supabase, userId),
+  ]);
+  // A template the plan does not allow is never previewed here.
+  const template = allowedTemplate(
+    catalog,
+    isCvTemplate(params.modele) ? params.modele : cv.template,
+    billing.plan,
+  );
+  const suggestions = recommendTemplates(
+    cv.profile,
+    catalog,
+    billing.plan !== "free",
+  );
   const error = params.erreur ? ERRORS[params.erreur] : null;
 
   return (
@@ -50,15 +71,7 @@ export default async function RewrittenCvPage({
             ) : null}
             <Chip tone="dark">Après {cv.scoreAfter}/100</Chip>
           </p>
-          <Link
-            href={`/onboarding/cv-refait?modele=${other}`}
-            replace
-            scroll={false}
-            className="inline-flex min-h-11 items-center"
-            aria-label={`Modèle : ${getTemplate(template).name}. Passer au modèle ${getTemplate(other).name}`}
-          >
-            <Chip tone="mint">Modèle : {getTemplate(template).name}</Chip>
-          </Link>
+          <Chip tone="mint">Modèle : {getTemplate(template).name}</Chip>
         </div>
 
         {error ? (
@@ -69,6 +82,12 @@ export default async function RewrittenCvPage({
             {error}
           </p>
         ) : null}
+
+        <TemplateSuggestions
+          profile={cv.profile}
+          suggestions={suggestions}
+          current={template}
+        />
 
         <CvPreview
           profile={cv.profile}

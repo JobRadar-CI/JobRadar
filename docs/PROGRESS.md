@@ -1318,3 +1318,9 @@ Reste à faire / points ouverts :
 - Fait : le modèle `supabase/templates/link.html` envoie un lien `token_hash` vers `/auth/callback`, déjà géré par le code.
 - Fait : modèles « Confirm signup » et « Magic Link » mis à jour et relus en production.
 - Reste à faire : appliquer le même modèle au projet de développement (accès refusé au jeton utilisé), puis tester un nouveau lien sur un téléphone.
+
+## CV · modèles conseillés (23/12/2026)
+
+- Fait : `lib/cv/templates/recommend.ts` propose 3 modèles selon le métier et l'expérience (règles, sans IA, au plus un modèle payant pour un compte gratuit), affichés sur `/onboarding/cv-refait` avec le CV de la personne.
+- Reste à faire : validation visuelle des 20 modèles par le responsable ; test sur un compte connecté ; création d'un CV sans fichier ; rédaction par l'IA.
+- Question : quels modèles garder, retoucher ou rendre plus distincts ?
