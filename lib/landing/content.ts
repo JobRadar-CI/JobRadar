@@ -1,7 +1,7 @@
 /**
  * All texts of the public home page (docs/LANDING_PAGE.md). Edit here, not in the
- * components. Nothing fictional is presented as real: the CV before/after and the
- * testimonials are labelled as examples, and no user count or company logo is shown.
+ * components. Nothing fictional is shown: no sample CV or testimonial, no user count,
+ * no company logo.
  * Prices come from the `plans` table, not from this file.
  */
 
@@ -89,35 +89,6 @@ export const FEATURES = {
   ],
 } as const;
 
-export const BEFORE_AFTER = {
-  title: "Ton CV, avant et après Radar",
-  exampleLabel: "Exemple",
-  intro: "Exemple fictif : le CV d’Aya, responsable logistique à Abidjan.",
-  before: {
-    label: "Avant",
-    score: 58,
-    lines: [
-      "Responsable logistique, 2019 – 2024",
-      "Gestion des stocks et des livraisons",
-      "Travail en équipe",
-    ],
-  },
-  after: {
-    label: "Après",
-    score: 86,
-    lines: [
-      { text: "Responsable logistique, 2019 – 2024", added: false },
-      {
-        text: "150 commandes préparées par jour sur 3 entrepôts",
-        added: true,
-      },
-      { text: "Gestion des stocks et des livraisons", added: false },
-      { text: "Encadrement d’une équipe de 6 magasiniers", added: true },
-    ],
-  },
-  note: "Surligné : reformulé à partir des réponses d’Aya. Rien n’est ajouté sans toi.",
-} as const;
-
 export const PRICING = {
   title: "Gratuit pour commencer",
   text: "Paie seulement si tu veux aller plus vite. Pas de prélèvement automatique.",
@@ -131,30 +102,6 @@ export const PRICING = {
 
 export const TESTIMONIALS = {
   title: "Ils ont trouvé avec Radar",
-  exampleLabel: "Exemple",
-  /** Shown outside production only, always labelled as examples (LANDING_PAGE §4.10). */
-  examples: [
-    {
-      quote:
-        "Mon CV était trop long. Radar l’a rendu clair et j’ai eu deux entretiens la même semaine.",
-      initials: "K. A.",
-      job: "Comptable",
-      city: "Cocody",
-    },
-    {
-      quote:
-        "Le score m’aide à choisir les offres. Je ne perds plus mon temps.",
-      initials: "M. T.",
-      job: "Commercial terrain",
-      city: "Yopougon",
-    },
-    {
-      quote: "L’alerte arnaque m’a évité de payer des « frais de dossier ».",
-      initials: "S. K.",
-      job: "Assistante de direction",
-      city: "Bouaké",
-    },
-  ],
 } as const;
 
 export const RECRUITERS = {

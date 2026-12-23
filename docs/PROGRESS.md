@@ -1,5 +1,19 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## Lecture des CV en PDF (23 décembre 2026)
+
+- **Panne** : en production, tout PDF était annoncé « Texte illisible ». Le déploiement n’embarquait ni le worker PDF ni `@napi-rs/canvas` (`DOMMatrix is not defined`).
+- **Corrigé** : `pdf-parse/worker` fournit les deux ; un PDF sans texte (scan) est lu par le modèle, comme une photo.
+
+## Accueil, chat et données fictives (23 décembre 2026)
+
+- **Fait** : page « Merci, ton compte est confirmé » (`/bienvenue`) puis tableau de bord avec « Comment ça marche » ; chat Radar en plein écran façon messagerie (bulles, heures, champ qui grandit) ; exemples fictifs retirés de l’accueil et des formulaires ; 5 comptes de démonstration supprimés de la base de production à la demande du responsable.
+- **Reste** : comptes « Compte de test » et « Test Domaine » à supprimer si le responsable le confirme ; la base de développement garde ses données d’essai.
+
+## Mise à jour automatique du site (23 décembre 2026)
+
+- **Fait** : une page ouverte détecte la nouvelle version (`/api/version`, toutes les 2 minutes et au retour sur l'application) et se recharge seule si l'écran n'a pas été touché, sinon au changement d'écran. Les données sont relues au retour après une minute. Le bouton « Mettre à jour » est retiré.
+
 ## CV : refonte des 20 modèles (23 décembre 2026)
 
 - **Fait** : moteur de mise en page réécrit (`lib/cv/templates/layout.tsx`). Les 20 modèles gardent leurs noms et leur offre (gratuit ou Pass), mais ont chacun leur structure (une colonne, colonne latérale gauche ou droite, deux colonnes, titres en marge), leur en-tête, leurs titres, leur présentation des postes et des compétences, leurs couleurs et leurs décors. Photo cadrée, pictogrammes, jauges de langues (seulement si le niveau est écrit dans le CV), chiffres clés calculés depuis le CV (Horizon).

@@ -5,7 +5,7 @@ import {
   detectPlatform,
   shouldInvite,
 } from "@/lib/pwa/install";
-import { promptsForUpdate } from "@/lib/pwa/update";
+import { canReload, isNewVersion } from "@/lib/pwa/update";
 
 const UA = {
   android:
@@ -87,8 +87,11 @@ test("iPhone launch images target each screen in portrait", () => {
   });
 });
 
-test("the update button appears only when replacing a running version", () => {
-  expect(promptsForUpdate({}, {})).toBe(true);
-  expect(promptsForUpdate({}, null)).toBe(false); // first visit
-  expect(promptsForUpdate(null, {})).toBe(false);
+test("reloads for a new version, never under the user's hands", () => {
+  expect(isNewVersion("abc", "def")).toBe(true);
+  expect(isNewVersion("abc", "abc")).toBe(false);
+  expect(isNewVersion("abc", undefined)).toBe(false);
+  expect(canReload({ outdated: true, touched: false })).toBe(true);
+  expect(canReload({ outdated: true, touched: true })).toBe(false);
+  expect(canReload({ outdated: false, touched: false })).toBe(false);
 });

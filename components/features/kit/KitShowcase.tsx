@@ -102,7 +102,7 @@ export function KitShowcase() {
       <Section title="Champs">
         <Input
           label="Ton nom complet"
-          placeholder="Aya Koné"
+          placeholder="Prénom et nom"
           autoComplete="name"
         />
         <Input

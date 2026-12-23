@@ -88,7 +88,7 @@ export function RadarPanel() {
           <X aria-hidden="true" size={22} />
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col">
         {data === null ? (
           <div className="flex flex-col gap-3 p-4" aria-busy="true">
             <Skeleton className="h-16 w-3/4" />

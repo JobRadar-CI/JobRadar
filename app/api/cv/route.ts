@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { analysisWithoutCv, analyzeCv } from "@/lib/cv/analyze";
-import { getCvExtractor, isEmptyProfile } from "@/lib/cv/extractor";
+import {
+  getCvExtractor,
+  isEmptyProfile,
+  type CvImage,
+} from "@/lib/cv/extractor";
 import { cvToText } from "@/lib/cv/rewrite";
 import {
   CV_EXTENSION,
@@ -100,12 +104,12 @@ export async function POST(request: NextRequest) {
   let structured = emptyCvProfile();
   if (readable) {
     structured = await extractor.extract({ text });
-  } else if (isPhoto && extractor.readsImages) {
-    // A photo of a CV: read by the model's vision, never by rules.
+  } else if ((isPhoto || kind === "pdf") && extractor.readsImages) {
+    // A photo or a scanned PDF: read by the model's vision, never by rules.
     const fromPhoto = await extractor.extract({
       text: "",
       image: {
-        mediaType: kind === "png" ? "image/png" : "image/jpeg",
+        mediaType: CV_MIME[kind] as CvImage["mediaType"],
         data: Buffer.from(bytes).toString("base64"),
       },
     });

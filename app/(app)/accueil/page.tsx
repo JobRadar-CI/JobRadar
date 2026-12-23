@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lightbulb } from "lucide-react";
+import { HowItWorks } from "@/components/features/home/HowItWorks";
 import { JobRow } from "@/components/features/jobs/JobCard";
 import { NotificationBell } from "@/components/features/notifications/NotificationBell";
 import { CompletenessCard } from "@/components/features/profile/CompletenessCard";
@@ -84,6 +85,8 @@ export default async function DashboardPage() {
           }
         />
       ) : null}
+
+      {d.applications === 0 ? <HowItWorks /> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section

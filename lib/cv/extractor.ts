@@ -7,7 +7,11 @@ import {
 import { parseCvText } from "./parse-text";
 import { cvProfileSchema, type CvProfile } from "./schema";
 
-export type CvImage = { mediaType: "image/jpeg" | "image/png"; data: string };
+/** A CV the text layer cannot give: a photo, or a PDF that is only a picture (scan). */
+export type CvImage = {
+  mediaType: "image/jpeg" | "image/png" | "application/pdf";
+  data: string;
+};
 
 /**
  * Turns a CV into a structured profile (CLAUDE.md §11). The rules extractor reads the
@@ -133,17 +137,26 @@ export function aiExtractor(ask: StructuredAsk): CvExtractor {
     async extract({ text, image }) {
       const content = image
         ? [
-            {
-              type: "image" as const,
-              source: {
-                type: "base64" as const,
-                media_type: image.mediaType,
-                data: image.data,
-              },
-            },
+            image.mediaType === "application/pdf"
+              ? {
+                  type: "document" as const,
+                  source: {
+                    type: "base64" as const,
+                    media_type: image.mediaType,
+                    data: image.data,
+                  },
+                }
+              : {
+                  type: "image" as const,
+                  source: {
+                    type: "base64" as const,
+                    media_type: image.mediaType,
+                    data: image.data,
+                  },
+                },
             {
               type: "text" as const,
-              text: "Voici la photo d’un CV. Recopie son contenu dans la structure demandée.",
+              text: "Voici un CV en image. Recopie son contenu dans la structure demandée.",
             },
           ]
         : [

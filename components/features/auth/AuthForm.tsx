@@ -194,7 +194,7 @@ export function AuthForm({
               <Input
                 name="fullName"
                 label="Ton nom complet"
-                placeholder="Aya Koné"
+                placeholder="Prénom et nom"
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -220,7 +220,7 @@ export function AuthForm({
                 name="contact"
                 type="email"
                 label="Adresse e-mail"
-                placeholder="aya.kone@exemple.ci"
+                placeholder="ton adresse e-mail"
                 autoComplete="email"
                 inputMode="email"
                 value={contact}
