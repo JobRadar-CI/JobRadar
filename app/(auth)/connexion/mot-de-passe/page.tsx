@@ -24,13 +24,13 @@ export default async function PasswordSignInPage({
             Connexion avec mot de passe
           </h1>
           <p className="text-base text-muted">
-            Réservée aux comptes créés par l’équipe JobRadar. Pour ton compte,
-            utilise le{" "}
+            Choisis ton mot de passe dans ton profil. Tu n’en as pas encore ?
+            Connecte-toi avec le{" "}
             <Link
               href="/connexion"
               className="font-semibold text-blue underline"
             >
-              lien de connexion par e-mail
+              lien reçu par e-mail
             </Link>
             .
           </p>

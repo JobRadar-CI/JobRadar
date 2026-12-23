@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/ui/Logo";
 import { NAV_LINKS } from "@/lib/landing/content";
+import { ThemeButton } from "@/components/features/theme/ThemeSwitch";
 import { AccountLinks } from "./StartLink";
 import { StickyShadow } from "./StickyShadow";
 
@@ -35,6 +36,7 @@ export function PublicHeader() {
           ))}
         </nav>
         <nav aria-label="Compte" className="flex items-center gap-0.5">
+          <ThemeButton />
           <AccountLinks />
         </nav>
       </div>

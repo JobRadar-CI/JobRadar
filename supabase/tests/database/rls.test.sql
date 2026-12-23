@@ -2,7 +2,7 @@
 -- Run with `supabase test db` against a local stack (CI job "database").
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(222);
+select plan(227);
 
 -- Two users. Profiles are created by the on_auth_user_created trigger.
 insert into auth.users (id, email, raw_user_meta_data)
@@ -766,6 +766,23 @@ reset role;
 select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'jobs'
   and cmd in ('INSERT', 'UPDATE', 'DELETE')), 3, 'one write policy per action on jobs');
 select has_index('public', 'feature_flags', 'feature_flags_updated_by_idx', 'foreign key is indexed');
+
+
+-- ── Dashboard over a period ──
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated","aal":"aal2"}', true);
+select is(jsonb_array_length(public.admin_dashboard(current_date - 6, current_date)->'series'), 7,
+  'one point per day of the period');
+select ok((public.admin_dashboard(current_date, current_date)->'previous'->>'revenue') is not null,
+  'an admin sees the money of the previous period');
+select throws_ok($$ select public.admin_dashboard(current_date, current_date - 1) $$, '22023', null,
+  'a reversed period is refused');
+select throws_ok($$ select public.admin_dashboard(current_date - 400, current_date) $$, '22023', null,
+  'a period longer than a year is refused');
+select set_config('request.jwt.claims', '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated","aal":"aal1"}', true);
+select throws_ok($$ select public.admin_dashboard(current_date, current_date) $$, '42501', null,
+  'the dashboard needs the second step');
+reset role;
 
 select * from finish();
 rollback;

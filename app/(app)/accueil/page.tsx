@@ -1,3 +1,4 @@
+import { ThemeButton } from "@/components/features/theme/ThemeSwitch";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -62,7 +63,10 @@ export default async function DashboardPage() {
         <div className="lg:hidden">
           <Wordmark size={34} />
         </div>
-        <NotificationBell unread={unread} />
+        <div className="flex items-center gap-1">
+          <ThemeButton />
+          <NotificationBell unread={unread} />
+        </div>
       </header>
 
       <div>

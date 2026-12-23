@@ -61,6 +61,8 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
+  if (!signedIn && matches(path, ["/admin"]))
+    return redirect("/admin-connexion", path);
   if (!signedIn && matches(path, PROTECTED))
     return redirect("/connexion", path);
   if (signedIn && matches(path, AUTH_PAGES)) return redirect("/accueil");

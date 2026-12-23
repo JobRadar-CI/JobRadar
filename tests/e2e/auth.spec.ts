@@ -17,8 +17,6 @@ test.describe("Authentification", () => {
     "/profil",
     "/radar",
     "/candidatures/entretien",
-    "/admin",
-    "/admin/entreprises",
     "/recrutement",
     "/recrutement/entreprise",
     "/recrutement/offres",

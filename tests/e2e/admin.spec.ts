@@ -19,15 +19,25 @@ test.describe("Back-office (M10)", () => {
     "/admin/notifications",
     "/admin/conformite",
   ])
-    test(`${path} renvoie vers la connexion sans session`, async ({ page }) => {
+    test(`${path} renvoie vers la connexion administrateur sans session`, async ({
+      page,
+    }) => {
       await page.goto(path);
-      await expect(page).toHaveURL(/\/connexion/);
+      await expect(page).toHaveURL(/\/admin-connexion/);
       await expect(page.getByText("Back-office")).toHaveCount(0);
     });
 
   test("la double vérification répond 404 sans session", async ({ page }) => {
     const res = await page.goto("/admin-verification");
     expect(res?.status()).toBe(404);
+  });
+
+  test("la connexion administrateur demande e-mail et mot de passe", async ({
+    page,
+  }) => {
+    await page.goto("/admin-connexion");
+    await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
+    await expect(page.getByLabel("Mot de passe")).toBeVisible();
   });
 
   test("la page « compte suspendu » propose le contact", async ({ page }) => {

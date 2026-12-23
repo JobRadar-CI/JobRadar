@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
           "/api",
           "/recrutement",
           "/connexion/mot-de-passe",
+          "/admin-connexion",
         ],
       },
     ],
