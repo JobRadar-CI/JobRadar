@@ -1,7 +1,7 @@
 /**
  * All texts of the public home page (docs/LANDING_PAGE.md). Edit here, not in the
- * components. Nothing fictional is shown: no sample CV or testimonial, no user count,
- * no company logo.
+ * components. No invented testimonial, user count or company logo; the screens are real
+ * captures of the app and are labelled as using sample data.
  * Prices come from the `plans` table, not from this file.
  */
 
@@ -18,11 +18,19 @@ export const HERO = {
   titleStart: "Fini la recherche d’emploi en solo.",
   titleBrand: "Radar",
   titleEnd: "t’accompagne.",
-  text: "Ton CV refait en PDF, les offres de Côte d’Ivoire qui te correspondent chaque jour et des candidatures prêtes en quelques minutes.",
+  text: "Un CV professionnel en PDF, les offres qui te correspondent et le suivi de tes candidatures. Tout sur ton téléphone.",
   cta: "Commencer gratuitement",
   ctaSignedIn: "Ouvrir mon espace",
-  reassurance: "Gratuit · sans carte · fonctionne sur tous les Android",
+  secondary: "Voir comment ça marche",
+  reassurance: [
+    "Gratuit pour commencer",
+    "Sans carte bancaire",
+    "Android et iPhone",
+  ],
 } as const;
+
+export const SHOTS_NOTE =
+  "Captures réelles de l’application, avec des données d’exemple.";
 
 export const TRUST = [
   { icon: "map", title: "Pensé pour la Côte d’Ivoire" },
@@ -36,19 +44,42 @@ export const TRUST = [
 ] as const;
 
 export const STEPS = {
+  eyebrow: "Comment ça marche",
   title: "3 étapes vers ton prochain emploi",
+  cta: "Créer mon CV gratuitement",
   items: [
     {
-      title: "Dépose ton CV",
-      text: "PDF, Word ou simple photo. Radar le lit et te pose quelques questions.",
+      title: "Fais un CV qui donne envie de t’appeler",
+      text: "Dépose ton CV ou réponds à quelques questions. Radar le met en forme.",
+      points: [
+        "20 modèles, avec ou sans photo",
+        "Rien n’est inventé : tu valides chaque changement",
+        "PDF lisible par les logiciels de recrutement",
+      ],
+      shot: "modeles-cv",
+      alt: "Écran de choix du modèle de CV",
     },
     {
-      title: "Radar le refait",
-      text: "Un CV clair, en PDF, mis en valeur. Rien n’est inventé : tu valides chaque changement.",
+      title: "Trouve les offres faites pour toi",
+      text: "Radar compare chaque offre à ce que tu cherches et te dit pourquoi elle te va.",
+      points: [
+        "Compétences, ville et contrat vérifiés d’un coup d’œil",
+        "Les offres suspectes sont signalées",
+        "Alertes quand une offre te correspond",
+      ],
+      shot: "offres",
+      alt: "Écran de la liste des offres avec une offre signalée suspecte",
     },
     {
-      title: "Postule aux bonnes offres",
-      text: "Chaque jour, les offres qui te correspondent, avec un score sur 100 expliqué.",
+      title: "Suis tes candidatures jusqu’à l’embauche",
+      text: "Tu sais où tu as postulé, qui relancer et comment préparer l’entretien.",
+      points: [
+        "Un statut pour chaque candidature",
+        "Des rappels pour relancer au bon moment",
+        "Des questions d’entretien pour t’entraîner",
+      ],
+      shot: "candidatures",
+      alt: "Écran de suivi des candidatures",
     },
   ],
 } as const;
@@ -59,7 +90,7 @@ export const FEATURES = {
     {
       icon: "file",
       title: "CV refait en PDF",
-      text: "Deux modèles lisibles par les recruteurs, prêts à envoyer.",
+      text: "20 modèles lisibles par les recruteurs, prêts à envoyer.",
     },
     {
       icon: "target",

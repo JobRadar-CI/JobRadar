@@ -1,3 +1,4 @@
+import { ThemeChoice } from "@/components/features/theme/ThemeSwitch";
 import Link from "next/link";
 import { Wordmark } from "@/components/ui/Logo";
 import { FOOTER, SLOGAN } from "@/lib/landing/content";
@@ -37,6 +38,9 @@ export function SiteFooter() {
             </ul>
           </nav>
         ))}
+      </div>
+      <div className="mx-auto max-w-xs px-4 pb-4">
+        <ThemeChoice />
       </div>
       <p className="border-t border-white/10 py-4 text-center text-sm text-white/70">
         © {new Date().getFullYear()} JobRadar

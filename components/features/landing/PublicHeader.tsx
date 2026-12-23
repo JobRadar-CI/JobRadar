@@ -36,7 +36,9 @@ export function PublicHeader() {
           ))}
         </nav>
         <nav aria-label="Compte" className="flex items-center gap-0.5">
-          <ThemeButton />
+          <span className="hidden sm:block">
+            <ThemeButton />
+          </span>
           <AccountLinks />
         </nav>
       </div>

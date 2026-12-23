@@ -314,3 +314,22 @@ html:has(#site-header) {
     transform: scaleY(0);
   }
 }
+
+/* Home page: the two phones of the first screen, in slight 3D. */
+.hero-phones {
+  perspective: 1200px;
+}
+.hero-phones > div:first-of-type {
+  position: relative;
+  z-index: 1;
+  animation: hero-float 7s ease-in-out infinite;
+}
+.hero-back {
+  transform: rotateY(-18deg) scale(0.88);
+  opacity: 0.85;
+}
+@keyframes hero-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { ChevronRight, MessageCircleQuestion, PencilLine } from "lucide-react";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { PaywallSheet } from "@/components/features/billing/PaywallSheet";
 import { CvUpload } from "@/components/features/onboarding/CvUpload";
-import { Stepper } from "@/components/ui/Stepper";
 import { startFromForm, startWithoutCv } from "@/lib/cv/actions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,14 +33,23 @@ export default async function CvUploadPage({
       ) : null}
       <ScreenHeader title="Mon CV" backHref="/accueil" />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-8">
-        <Stepper total={4} current={3} />
         <div>
           <h2 className="font-display text-[26px] leading-tight font-extrabold text-navy">
-            Dépose ton CV
+            Ton CV en 3 étapes
           </h2>
-          <p className="mt-1 text-muted">
-            Radar le lit, repère ce qui manque et te pose quelques questions.
-          </p>
+          <ol className="mt-3 grid grid-cols-3 gap-2">
+            {["Dépose-le", "Réponds à Radar", "Télécharge"].map((label, i) => (
+              <li
+                key={label}
+                className="flex flex-col items-center gap-1 text-center"
+              >
+                <span className="grid size-9 place-items-center rounded-full bg-mint-100 font-display font-extrabold text-mint-700">
+                  {i + 1}
+                </span>
+                <span className="text-sm font-semibold text-navy">{label}</span>
+              </li>
+            ))}
+          </ol>
         </div>
         {erreur ? (
           <p
@@ -51,29 +60,52 @@ export default async function CvUploadPage({
           </p>
         ) : null}
         <CvUpload needsConsent={!profile?.consent_ai_at} />
-        <form
-          action={startWithoutCv}
-          className="rounded-card border border-mint-200 bg-mint-100 p-4"
-        >
-          <p className="font-bold text-navy">Pas de CV ?</p>
-          <p className="mt-1 text-navy">
-            Pas de souci. Réponds à 8 questions et Radar te crée ton premier CV.
+        <form action={startWithoutCv} className="flex flex-col gap-3">
+          <p className="font-bold text-navy">
+            Pas de fichier ? Deux autres façons
           </p>
-          <button
-            type="submit"
-            className="mt-2 inline-flex min-h-11 items-center font-bold text-blue underline-offset-4 hover:underline"
-          >
-            Créer mon CV avec Radar →
-          </button>
-          <button
-            type="submit"
+          <Way
+            icon={<MessageCircleQuestion aria-hidden="true" size={22} />}
+            title="Créer mon CV avec Radar"
+            hint="Réponds à 8 questions, Radar rédige pour toi."
+          />
+          <Way
             formAction={startFromForm}
-            className="mt-2 ml-0 inline-flex min-h-11 items-center font-bold text-blue underline-offset-4 hover:underline sm:ml-5"
-          >
-            Remplir moi-même →
-          </button>
+            icon={<PencilLine aria-hidden="true" size={22} />}
+            title="Remplir moi-même"
+            hint="Tu écris tes informations et choisis un modèle."
+          />
         </form>
       </div>
     </>
+  );
+}
+
+function Way({
+  icon,
+  title,
+  hint,
+  formAction,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  formAction?: () => void | Promise<void>;
+}) {
+  return (
+    <button
+      type="submit"
+      formAction={formAction}
+      className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-white p-4 text-left transition-transform active:scale-[0.98]"
+    >
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint-100 text-mint-700">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold text-navy">{title}</span>
+        <span className="block text-sm text-muted">{hint}</span>
+      </span>
+      <ChevronRight aria-hidden="true" size={20} className="text-muted" />
+    </button>
   );
 }
