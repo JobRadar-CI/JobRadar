@@ -1,5 +1,10 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## Lecture des CV en PDF (23 décembre 2026)
+
+- **Panne** : en production, tout PDF était annoncé « Texte illisible ». Le déploiement n’embarquait ni le worker PDF ni `@napi-rs/canvas` (`DOMMatrix is not defined`).
+- **Corrigé** : `pdf-parse/worker` fournit les deux ; un PDF sans texte (scan) est lu par le modèle, comme une photo.
+
 ## Accueil, chat et données fictives (23 décembre 2026)
 
 - **Fait** : page « Merci, ton compte est confirmé » (`/bienvenue`) puis tableau de bord avec « Comment ça marche » ; chat Radar en plein écran façon messagerie (bulles, heures, champ qui grandit) ; exemples fictifs retirés de l’accueil et des formulaires ; 5 comptes de démonstration supprimés de la base de production à la demande du responsable.

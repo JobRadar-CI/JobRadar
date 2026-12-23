@@ -8,8 +8,13 @@ export async function readCvText(
   bytes: Uint8Array,
 ): Promise<ReadResult> {
   if (kind === "pdf") {
+    // The worker module first: it carries the PDF worker and the canvas pieces that a
+    // serverless deployment does not ship on its own (pdf-parse troubleshooting).
+    const { CanvasFactory, getData } = await import("pdf-parse/worker");
     const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: bytes });
+    PDFParse.setWorker(getData());
+    // A copy: the worker takes ownership of the buffer it receives.
+    const parser = new PDFParse({ data: bytes.slice(), CanvasFactory });
     try {
       const result = await parser.getText();
       // pdf-parse separates pages with "-- 1 of 2 --" lines: not part of the CV.

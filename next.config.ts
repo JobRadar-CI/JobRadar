@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: [
     "pdf-parse",
     "pdfjs-dist",
+    "@napi-rs/canvas",
     "mammoth",
     "@react-pdf/renderer",
   ],
