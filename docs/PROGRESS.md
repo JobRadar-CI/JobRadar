@@ -1324,3 +1324,10 @@ Reste à faire / points ouverts :
 - Fait : `lib/cv/templates/recommend.ts` propose 3 modèles selon le métier et l'expérience (règles, sans IA, au plus un modèle payant pour un compte gratuit), affichés sur `/onboarding/cv-refait` avec le CV de la personne.
 - Reste à faire : validation visuelle des 20 modèles par le responsable ; test sur un compte connecté ; création d'un CV sans fichier ; rédaction par l'IA.
 - Question : quels modèles garder, retoucher ou rendre plus distincts ?
+
+## CV · cadrage automatique de la photo (23/12/2026)
+
+- Fait : au choix d'une photo, le visage est détecté dans le navigateur et le carré est centré dessus (`lib/cv/face.ts`), réglable à la main. La photo n'est pas envoyée pour la détection.
+- Dépendance ajoutée : `tracking` 1.1.3 (BSD), environ 250 Ko non compressés, chargée seulement quand une photo est choisie. Bibliothèque ancienne, plus maintenue.
+- Reste à faire : essai sur un téléphone avec de vraies photos (visages à peau foncée et contre-jour en priorité).
+- En attente de validation : 4 maquettes haut de gamme (Signature, Éditorial, Horizon, Épure) avant de les intégrer au moteur de modèles.

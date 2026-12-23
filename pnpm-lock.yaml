@@ -65,6 +65,9 @@ importers:
       resend:
         specifier: ^6.47.0
         version: 6.47.0
+      tracking:
+        specifier: 1.1.3
+        version: 1.1.3
       web-push:
         specifier: ^3.6.7
         version: 3.6.7
@@ -2813,6 +2816,9 @@ packages:
   to-regex-range@5.0.1:
     resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
     engines: {node: '>=8.0'}
+
+  tracking@1.1.3:
+    resolution: {integrity: sha512-XS9CVMzjp6AHT5e7oRamU8U5Lz3k6BIRTkBVs0XqepwgwXQ4kbbmxrWzTG2v6RMvJC/9MKuSBQiX/5hwsQFcCQ==}
 
   ts-algebra@2.0.0:
     resolution: {integrity: sha512-FPAhNPFMrkwz76P7cdjdmiShwMynZYN6SgOujD1urY4oNm80Ou9oMdmbR45LotcKOXoy7wSmHkRFE6Mxbrhefw==}
@@ -5822,6 +5828,8 @@ snapshots:
   to-regex-range@5.0.1:
     dependencies:
       is-number: 7.0.0
+
+  tracking@1.1.3: {}
 
   ts-algebra@2.0.0: {}
 
