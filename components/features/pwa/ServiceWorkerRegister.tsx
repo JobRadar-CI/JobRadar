@@ -1,101 +1,95 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { promptsForUpdate } from "@/lib/pwa/update";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { canReload, isNewVersion, STALE_AFTER_MS } from "@/lib/pwa/update";
 
 const VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "dev";
-let updateRequested = false;
-let reloaded = false;
+const CHECK_EVERY_MS = 2 * 60_000;
 
 /**
- * Registers the service worker (production builds only) and, when a new version of
- * JobRadar is deployed, offers « Nouvelle version disponible · Mettre à jour » (M14).
- * The version in the URL makes each deployment install a fresh worker.
+ * Keeps an open JobRadar up to date (M14) without anything to press: the service worker
+ * takes over as soon as a new one is installed, the page reloads by itself when a new
+ * version is online, and data is read again when the user comes back to it.
  */
 export function ServiceWorkerRegister() {
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const outdated = useRef(false);
+  const touched = useRef(false);
+
+  // A change of screen is a safe moment: nothing typed is left behind.
+  useEffect(() => {
+    touched.current = false;
+    if (outdated.current) window.location.reload();
+  }, [pathname]);
 
   useEffect(() => {
-    if (
-      process.env.NODE_ENV !== "production" ||
-      !("serviceWorker" in navigator)
-    )
-      return;
-    // Reload only after « Mettre à jour »: on a first visit the new worker also takes
-    // control, and reloading then would cut the user off in the middle of an action.
-    const onControllerChange = () => {
-      if (!updateRequested || reloaded) return;
-      reloaded = true;
-      window.location.reload();
+    if (process.env.NODE_ENV !== "production") return;
+    let hiddenAt: number | null = null;
+    const touch = () => {
+      touched.current = true;
     };
-    navigator.serviceWorker.addEventListener(
-      "controllerchange",
-      onControllerChange,
-    );
+    const check = async () => {
+      try {
+        const response = await fetch("/api/version", { cache: "no-store" });
+        if (!response.ok) return;
+        const { version } = (await response.json()) as { version?: unknown };
+        if (isNewVersion(VERSION, version)) outdated.current = true;
+      } catch {
+        return; // offline: try again later
+      }
+      if (
+        canReload({ outdated: outdated.current, touched: touched.current }) &&
+        document.visibilityState === "visible"
+      )
+        window.location.reload();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt !== null && Date.now() - hiddenAt > STALE_AFTER_MS)
+        router.refresh(); // fresh data, what is typed stays
+      hiddenAt = null;
+      void check();
+    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void check();
+    }, CHECK_EVERY_MS);
+    const events = ["pointerdown", "keydown", "input"] as const;
+    for (const name of events) document.addEventListener(name, touch, true);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", check);
 
-    navigator.serviceWorker
-      .register(`/sw.js?v=${encodeURIComponent(VERSION)}`, { scope: "/" })
-      .then((reg) => {
-        const check = () => {
-          if (promptsForUpdate(reg.waiting, navigator.serviceWorker.controller))
-            setWaiting(reg.waiting);
-        };
-        check();
-        reg.addEventListener("updatefound", () => {
-          const worker = reg.installing;
-          worker?.addEventListener("statechange", () => {
-            if (worker.state === "installed") check();
+    if ("serviceWorker" in navigator) {
+      // Pages are read from the network first, so a new worker can take over at once.
+      const activate = (worker: ServiceWorker | null) =>
+        worker?.postMessage("skip-waiting");
+      navigator.serviceWorker
+        .register(`/sw.js?v=${encodeURIComponent(VERSION)}`, { scope: "/" })
+        .then((reg) => {
+          activate(reg.waiting);
+          reg.addEventListener("updatefound", () => {
+            const worker = reg.installing;
+            worker?.addEventListener("statechange", () => {
+              if (worker.state === "installed") activate(worker);
+            });
           });
+        })
+        .catch(() => {
+          // Installability is a progressive enhancement: ignore registration failures.
         });
-        // Long-lived app windows: look for a new version when coming back to it.
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") void reg.update();
-        });
-      })
-      .catch(() => {
-        // Installability is a progressive enhancement: ignore registration failures.
-      });
-    return () =>
-      navigator.serviceWorker.removeEventListener(
-        "controllerchange",
-        onControllerChange,
-      );
-  }, []);
+    }
+    return () => {
+      window.clearInterval(timer);
+      for (const name of events)
+        document.removeEventListener(name, touch, true);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", check);
+    };
+  }, [router]);
 
-  if (!waiting) return null;
-  return (
-    <div
-      role="status"
-      className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:bottom-6"
-    >
-      <div className="flex w-full max-w-md animate-rise items-center gap-3 rounded-card bg-navy py-2 pr-2 pl-4 text-white shadow-xl">
-        <RefreshCw
-          aria-hidden="true"
-          size={20}
-          className="shrink-0 text-mint"
-        />
-        <p className="min-w-0 flex-1 text-sm font-semibold">
-          Nouvelle version disponible
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            updateRequested = true;
-            waiting.postMessage("skip-waiting");
-          }}
-          className="min-h-11 rounded-full bg-mint px-4 text-sm font-extrabold text-navy transition-transform duration-150 ease-soft active:scale-[0.97]"
-        >
-          Mettre à jour
-        </button>
-        <button
-          type="button"
-          onClick={() => setWaiting(null)}
-          className="min-h-11 rounded-full px-3 text-sm font-semibold text-white/80"
-        >
-          Plus tard
-        </button>
-      </div>
-    </div>
-  );
+  return null;
 }

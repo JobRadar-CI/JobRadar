@@ -1,10 +1,18 @@
+/** Pages left in the background longer than this get fresh data on return. */
+export const STALE_AFTER_MS = 60_000;
+
+/** Whether the version online differs from the one this page runs. */
+export function isNewVersion(running: string, online: unknown): boolean {
+  return typeof online === "string" && online !== "" && online !== running;
+}
+
 /**
- * A new service worker is waiting and an older one controls the page: offer the update.
- * On the very first visit there is no controller and the worker starts at once.
+ * A new version is applied by reloading the page. Never under the user's hands: only
+ * when they have not touched this screen yet, or when they move to another one.
  */
-export function promptsForUpdate(
-  waiting: unknown | null,
-  controller: unknown | null,
-): boolean {
-  return waiting !== null && controller !== null;
+export function canReload(state: {
+  outdated: boolean;
+  touched: boolean;
+}): boolean {
+  return state.outdated && !state.touched;
 }

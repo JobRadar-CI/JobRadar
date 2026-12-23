@@ -1,5 +1,9 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## Mise à jour automatique du site (23 décembre 2026)
+
+- **Fait** : une page ouverte détecte la nouvelle version (`/api/version`, toutes les 2 minutes et au retour sur l'application) et se recharge seule si l'écran n'a pas été touché, sinon au changement d'écran. Les données sont relues au retour après une minute. Le bouton « Mettre à jour » est retiré.
+
 ## CV : refonte des 20 modèles (23 décembre 2026)
 
 - **Fait** : moteur de mise en page réécrit (`lib/cv/templates/layout.tsx`). Les 20 modèles gardent leurs noms et leur offre (gratuit ou Pass), mais ont chacun leur structure (une colonne, colonne latérale gauche ou droite, deux colonnes, titres en marge), leur en-tête, leurs titres, leur présentation des postes et des compétences, leurs couleurs et leurs décors. Photo cadrée, pictogrammes, jauges de langues (seulement si le niveau est écrit dans le CV), chiffres clés calculés depuis le CV (Horizon).
