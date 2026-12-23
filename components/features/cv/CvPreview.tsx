@@ -247,6 +247,7 @@ export function CvPreview({
     <article
       aria-label={label}
       className={cn(
+        "theme-light",
         "overflow-hidden rounded-[18px] border border-line bg-white leading-relaxed text-navy",
         look.text,
       )}

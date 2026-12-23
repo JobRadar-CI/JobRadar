@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ServiceWorkerRegister } from "@/components/features/pwa/ServiceWorkerRegister";
 import { InstallCapture } from "@/components/features/pwa/install-store";
+import { THEME_SCRIPT } from "@/lib/ui/theme";
 import { appleStartupImages } from "@/lib/pwa/install";
 
 const inter = Inter({
@@ -46,7 +47,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={`${inter.variable} ${poppins.variable}`}>
+    <html
+      lang="fr"
+      className={`${inter.variable} ${poppins.variable}`}
+      // The theme script sets data-theme before React starts.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegister />

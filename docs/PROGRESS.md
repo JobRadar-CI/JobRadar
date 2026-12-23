@@ -1,5 +1,12 @@
 # JobRadar · Coordination Codex et Claude Code
 
+## Administration, partie 1, et mots de passe (23 décembre 2026)
+
+- **Fait** : menu latéral (tiroir animé sur téléphone), thème sombre, installation comme application, tableau de bord par période (migration `20270110000000_admin_dashboard`), page `/admin-connexion`, mot de passe choisi dans le profil, apparence claire, sombre ou automatique pour tout le site.
+- **Décision** : pas de mot de passe par défaut (« 12345678 » demandé) : il donnerait accès aux comptes d’autrui. Chacun choisit le sien.
+- **Demandé par le responsable** : chaque correction est mise en ligne dès que ses vérifications sont au vert.
+- **Reste** : fiche utilisateur et abonnements, paiements détaillés, paramètres du site, envoi de notifications, annonces programmées, journal filtrable.
+
 ## Lecture des CV en PDF (23 décembre 2026)
 
 - **Panne** : en production, tout PDF était annoncé « Texte illisible ». Le déploiement n’embarquait ni le worker PDF ni `@napi-rs/canvas` (`DOMMatrix is not defined`).

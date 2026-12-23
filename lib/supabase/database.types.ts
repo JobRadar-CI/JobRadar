@@ -1622,6 +1622,10 @@ export type Database = {
         Returns: string;
       };
       admin_compliance: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_dashboard: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
+      };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_payments: {
         Args: { p_limit?: number; p_status?: string };

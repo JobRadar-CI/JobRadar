@@ -8,6 +8,7 @@ import {
   CircleHelp,
   CreditCard,
   FileText,
+  KeyRound,
   Search,
   ShieldCheck,
   Smartphone,
@@ -18,6 +19,7 @@ import {
 import { SignOutButton } from "@/components/features/auth/SignOutButton";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { Avatar, CompletenessBar } from "@/components/features/profile/Avatar";
+import { ThemeChoice } from "@/components/features/theme/ThemeSwitch";
 import { Card } from "@/components/ui/Card";
 import { userSession } from "@/lib/applications/queries";
 import { COMPLETE_ENOUGH } from "@/lib/profile/completeness";
@@ -77,6 +79,12 @@ const ITEMS: Item[] = [
     label: "Confidentialité",
     hint: "Analyse par Radar, visibilité, tes données",
     icon: ShieldCheck,
+  },
+  {
+    href: "/profil/mot-de-passe",
+    label: "Mot de passe",
+    hint: "Te connecter sans attendre d’e-mail",
+    icon: KeyRound,
   },
   {
     href: "/installer",
@@ -181,6 +189,12 @@ export default async function ProfilePage() {
               </Link>
             ))}
           </nav>
+          <section aria-labelledby="look-title" className="flex flex-col gap-2">
+            <h2 id="look-title" className="font-bold text-navy">
+              Apparence
+            </h2>
+            <ThemeChoice />
+          </section>
           <SignOutButton />
         </div>
       </div>

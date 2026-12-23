@@ -162,3 +162,155 @@ html:has(#site-header) {
     navigation: none;
   }
 }
+
+/* Dark appearance (chosen, or the device's in automatic mode). The same colour names
+   with dark values; « white » stays white for text on dark buttons, and only white
+   backgrounds become dark cards. */
+:root[data-theme="dark"],
+:root[data-theme="dark"] body {
+  color-scheme: dark;
+  --color-navy: #e8f1ff;
+  --color-bg: #050d1a;
+  --color-muted: #93a7c6;
+  --color-line: #1d3557;
+  --color-mint-600: #3ee6b0;
+  --color-mint-700: #3ee6b0;
+  --color-mint-100: #0d2f2a;
+  --color-mint-200: #1b5747;
+  --color-blue: #7aa7ff;
+  --color-blue-50: #11264a;
+  --color-warn-50: #2e2308;
+  --color-danger: #ff7b80;
+  --color-danger-50: #331318;
+}
+:root[data-theme="dark"] .bg-white {
+  background-color: #0c1a30;
+}
+:root[data-theme="dark"] .bg-white\/95,
+:root[data-theme="dark"] .bg-white\/90 {
+  background-color: rgb(12 26 48 / 0.94);
+}
+:root[data-theme="dark"] .bg-white\/60 {
+  background-color: rgb(12 26 48 / 0.6);
+}
+/* Navy buttons and bands stay dark blue, so white and mint text remain readable. */
+:root[data-theme="dark"] .bg-navy {
+  background-color: #1b4679;
+}
+:root[data-theme="dark"] .bg-navy\/40,
+:root[data-theme="dark"] .bg-navy\/50,
+:root[data-theme="dark"] .backdrop\:bg-navy\/50::backdrop {
+  background-color: rgb(0 0 0 / 0.65);
+}
+:root[data-theme="dark"] .bg-mint,
+:root[data-theme="dark"] .bg-mint.text-navy,
+:root[data-theme="dark"] .bg-mint .text-navy {
+  color: #04121f;
+}
+:root[data-theme="dark"] .bg-\[\#f0f2f5\],
+:root[data-theme="dark"] .bg-\[\#e9efec\] {
+  background-color: #081424;
+}
+:root[data-theme="dark"] .text-\[\#b3262b\],
+:root[data-theme="dark"] .text-\[\#7a1a1e\] {
+  color: #ffa0a4;
+}
+:root[data-theme="dark"] .text-\[\#8a5300\],
+:root[data-theme="dark"] .text-\[\#9a5b00\] {
+  color: #ffc15e;
+}
+/* A CV is paper: it stays light in both appearances. */
+:root[data-theme="dark"] .theme-light {
+  color-scheme: light;
+  --color-navy: #081d35;
+  --color-bg: #f5f7fa;
+  --color-muted: #53647a;
+  --color-line: #dfe6ee;
+  --color-mint-600: #0e9f74;
+  --color-mint-700: #0b7f5d;
+  --color-mint-100: #ddf8ee;
+  --color-blue: #2563eb;
+  color: #081d35;
+}
+:root[data-theme="dark"] .theme-light.bg-white,
+:root[data-theme="dark"] .theme-light .bg-white {
+  background-color: #fff;
+}
+:root[data-theme="dark"] .theme-light .bg-navy {
+  background-color: #081d35;
+}
+
+/* Back-office: « control room » look, light or dark like the rest. */
+.admin-theme {
+  --panel: #fff;
+  --panel-2: #eef3f9;
+  background-image:
+    radial-gradient(
+      60rem 30rem at 90% -10%,
+      rgb(39 217 160 / 0.12),
+      transparent
+    ),
+    radial-gradient(50rem 30rem at -10% 20%, rgb(37 99 235 / 0.1), transparent);
+}
+:root[data-theme="dark"] .admin-theme {
+  --panel: #10213d;
+  --panel-2: #081324;
+}
+.admin-panel {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+}
+.admin-active {
+  background: linear-gradient(90deg, rgb(39 217 160 / 0.2), transparent);
+  box-shadow: inset 3px 0 0 #27d9a0;
+}
+.admin-card {
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--panel), var(--panel-2));
+  box-shadow: 0 18px 40px -26px rgb(8 29 53 / 0.45);
+}
+.admin-drawer {
+  transform-origin: left center;
+  animation: admin-swing 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.admin-drawer .admin-item {
+  animation: rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.admin-veil {
+  animation: admin-fade 250ms ease-out both;
+}
+.admin-line {
+  animation: admin-draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.admin-bar {
+  transform-origin: bottom;
+  animation: admin-grow 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes admin-swing {
+  from {
+    opacity: 0.4;
+    transform: rotateY(-55deg) translateX(-40%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes admin-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes admin-draw {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+@keyframes admin-grow {
+  from {
+    transform: scaleY(0);
+  }
+}

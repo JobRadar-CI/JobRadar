@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AuthForm } from "@/components/features/auth/AuthForm";
 import { ScreenHeader } from "@/components/features/auth/ScreenHeader";
 import { isPhoneAuthEnabled } from "@/lib/supabase/env";
@@ -25,6 +26,12 @@ export default async function SignInPage({
             : undefined
         }
       />
+      <Link
+        href={`/connexion/mot-de-passe?next=${encodeURIComponent(safeNextPath(next, "/accueil"))}`}
+        className="mx-auto mb-4 inline-flex min-h-11 items-center px-4 text-sm font-bold text-navy underline underline-offset-4"
+      >
+        Me connecter avec un mot de passe
+      </Link>
     </>
   );
 }
