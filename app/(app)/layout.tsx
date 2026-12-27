@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <div className="min-h-dvh lg:pl-60">
       <SiteAnnouncement />
       <OfflineSync />
-      <main className="mx-auto w-full max-w-5xl animate-page-in pb-40 has-[[data-wide]]:max-w-[1440px] lg:pb-12">
+      <main className="mx-auto w-full max-w-5xl animate-page-in pb-40 has-[[data-chat]]:animate-none has-[[data-wide]]:max-w-[1440px] lg:pb-12">
         {children}
       </main>
       <Fab />
