@@ -5,6 +5,7 @@ import { UpgradeSheet } from "@/components/features/billing/UpgradeSheet";
 import { passHref, type SheetOffer } from "@/lib/payments/paywall";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, SendHorizontal } from "lucide-react";
+import { chatSegments } from "@/lib/agent/format";
 import type { Starter } from "@/lib/agent/starters";
 import { dayLabel, timeLabel } from "@/lib/agent/chat-time";
 import type { AgentEvent, ChatContext, ChatMessage } from "@/lib/agent/types";
@@ -361,7 +362,17 @@ function Bubble({ message }: { message: ChatMessage }) {
         )}
       >
         <span className="sr-only">{mine ? "Toi : " : "Radar : "}</span>
-        {message.content.text}
+        {message.role === "assistant"
+          ? chatSegments(message.content.text).map((segment, i) =>
+              segment.style === "bold" ? (
+                <strong key={i}>{segment.text}</strong>
+              ) : segment.style === "italic" ? (
+                <em key={i}>{segment.text}</em>
+              ) : (
+                segment.text
+              ),
+            )
+          : message.content.text}
         {message.content.links?.length ? (
           <span className="mt-3 flex flex-col items-start gap-1">
             {message.content.links.map((l) => {
