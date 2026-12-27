@@ -35,7 +35,7 @@
 
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --animate-page-in: page-in 220ms var(--ease-soft) both;
+  --animate-page-in: page-in 220ms var(--ease-soft) backwards;
   --animate-rise: rise 240ms var(--ease-soft) both;
   --animate-sweep: sweep 1.6s linear infinite;
   --animate-panel-in: panel-in 200ms var(--ease-soft) both;

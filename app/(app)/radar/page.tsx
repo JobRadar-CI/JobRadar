@@ -46,7 +46,10 @@ export default async function RadarPage({
   ]);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-bg lg:left-60">
+    <div
+      data-chat
+      className="fixed inset-0 z-40 flex flex-col bg-bg lg:left-60"
+    >
       <header className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         <Link
           href="/accueil"
